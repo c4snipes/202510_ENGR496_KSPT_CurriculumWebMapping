@@ -37,9 +37,8 @@ with pdfplumber.open(PDF_FILE) as pdf:
 
 # === PARSE OBJECTIVES ===
 code_pattern = re.compile(r"^\d+[A-Z]\d*", re.MULTILINE)  # objective codes at start of line
-update_pattern = re.compile(r"(.*?)(?:\s+Updated.*)?$")  # matches text before "Updated"
-
-update_pattern = re.compile(r"(.*?)(?:\s+Final version: Adopted.*)?$")  # matches text before "Updated"
+# update_pattern = re.compile(r"(.*?)(?:\s+Updated.*)?$")  # matches text before "Updated"
+update_pattern = re.compile(r"(.*?)(?:\s+Final version: Adopted.*)?$")  # matches text before "Final version"
 
 objectives = []
 current_code = None
