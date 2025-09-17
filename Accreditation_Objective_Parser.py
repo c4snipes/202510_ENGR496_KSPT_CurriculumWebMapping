@@ -1,5 +1,6 @@
 """
 to run, type this in terminal
+pip install pdfplumber
 $ python Accreditation_Objective_Parser.py
 $ sqlite3 CAPTE_Objectives.db
 $ .tables
