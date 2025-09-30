@@ -1,5 +1,6 @@
 """
 to run, type this in terminal
+pip install pdfplumber # if you haven't done so already
 $ python Accreditation_Objective_Parser.py
 $ sqlite3 CAPTE_Objectives.db
 $ .tables
@@ -7,10 +8,10 @@ $ .headers on
 $ .mode column
 $ SELECT * FROM objectives;
 """
-
 import re
 import sqlite3
 import pdfplumber
+import os
 
 PDF_FILE = "2024CAPTEAccreditationRequirements.pdf"
 DB_FILE = "CAPTE_Objectives.db"
@@ -18,29 +19,36 @@ DB_FILE = "CAPTE_Objectives.db"
 # === SETUP DB ===
 conn = sqlite3.connect(DB_FILE)
 cur = conn.cursor()
+# Ensure table exists with UNIQUE constraint on objective_code
 cur.execute("""
 CREATE TABLE IF NOT EXISTS objectives (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    objective_code TEXT,
+    objective_code TEXT UNIQUE,
     objective_text TEXT
 )
 """)
+# Clear existing data for new file processing
+cur.execute("DELETE FROM objectives")
 conn.commit()
 
 # === EXTRACT TEXT FROM PDF ===
 text_content = ""
-with pdfplumber.open(PDF_FILE) as pdf:
-    for page in pdf.pages:
-        page_text = page.extract_text()
-        if page_text:
-            text_content += page_text + "\n"
+try:
+    with pdfplumber.open(PDF_FILE) as pdf:
+        for page in pdf.pages:
+            page_text = page.extract_text()
+            if page_text:
+                text_content += page_text + "\n"
+except FileNotFoundError:
+    print(f"Error: {PDF_FILE} not found")
+    conn.close()
+    exit(1)
 
 # === PARSE OBJECTIVES ===
-# Examples it matches: "1A", "1A1", "12B3." or "2C) "
-code_pattern   = re.compile(r"^(\d+[A-Z]\d*)(?:[.)-])?\s*", re.MULTILINE)
+code_pattern = re.compile(r"^(\d+[A-Z]\d*)(?:[.)-])?\s*", re.MULTILINE)
 update_pattern = re.compile(r"(.*?)(?:\s+(?:Final version: Adopted|Updated).*)?$")
 
-objectives   = []
+objectives = []
 current_code = None
 current_text = ""
 
@@ -57,8 +65,8 @@ for raw_line in text_content.splitlines():
             objectives.append((current_code, cleaned_text))
 
         # start a new objective
-        current_code = m.group(1)                 # the code token (e.g., "1A1")
-        current_text = line[m.end():].strip()     # text AFTER the code token
+        current_code = m.group(1)
+        current_text = line[m.end():].strip()
     else:
         # continuation of the current objective
         if current_text:
@@ -71,13 +79,16 @@ if current_code:
     cleaned_text = update_pattern.match(current_text).group(1).strip()
     objectives.append((current_code, cleaned_text))
 
-# insert into DB
+# insert into DB, ignoring duplicates
+inserted_count = 0
 for code, text in objectives:
     cur.execute("""
-        INSERT INTO objectives (objective_code, objective_text)
+        INSERT OR IGNORE INTO objectives (objective_code, objective_text)
         VALUES (?, ?)
     """, (code, text))
+    if cur.rowcount > 0:
+        inserted_count += 1
 
 conn.commit()
 conn.close()
-print(f"✅ {len(objectives)} objectives parsed and saved into {DB_FILE}")
+print(f"{inserted_count} objectives parsed and saved into {DB_FILE}")
