@@ -10,6 +10,11 @@ from keys import GEMINI_API_KEY
 from pdf2image import convert_from_path
 from PIL import Image
 
+"""
+You need to run these two commands 
+$ sudo apt-get update
+$ sudo apt-get install poppler-utils
+"""
 SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
 
 def authenticate(service_account_file):
@@ -34,7 +39,7 @@ def download_file(file_id, service_account_file, download_folder="downloads"):
         done = False
         while not done:
             status, done = downloader.next_chunk()
-            print(f"⬇️  Downloading {file_name}: {int(status.progress() * 100)}%")
+            print(f"Downloading {file_name}: {int(status.progress() * 100)}%")
 
     print(f"Download complete: {file_path}")
     return file_path
@@ -110,7 +115,7 @@ SERVICE_ACCOUNT_FILE = "ds-kspt-fa369f3d21c5.json"
 
 def main():
 
-    # 1️⃣ Download the file
+    # Download the file
     try:
         file_path = download_file(TEST_FILE_ID, SERVICE_ACCOUNT_FILE)
         print(f"File downloaded to: {file_path}")
@@ -118,7 +123,7 @@ def main():
         print(f"Error downloading file: {e}")
         return
 
-    # 2️⃣ Analyze the file with Gemini
+    # Analyze the file with Gemini
     try:
         text_output = analyze_file(file_path, GEMINI_API_KEY)
         print("Gemini extracted text:")
