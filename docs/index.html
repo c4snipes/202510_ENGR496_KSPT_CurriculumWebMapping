@@ -1,137 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CAPTE Accreditation Dashboard</title>
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link href="https://fonts.googleapis.com/css?family=Roboto:400,700" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPTE Accreditation Dashboard</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link href="https://fonts.googleapis.com/css?family=Roboto:400,700" rel="stylesheet">
 </head>
 <body>
-    <!-- Filter Section -->
+  <!-- Filter Section -->
+  <header class="top-bar">
+    <img src="assets/images/PrimaryLogoUIndy_Stacked_Red.png">
+  </header>
     <header class="filter-bar">
-        <select id="capte-year">
-            <option>CAPTE Year</option>
-            <option>2024</option>
-            <option>2025</option>
-        </select>
+      <select id="capte-year">
+        <option>CAPTE Year</option>
+        <option>2024</option>
+        <option>2025</option>
+      </select>
         <select id="course-year">
-            <option>Course Year</option>
-            <option>1</option>
-            <option>2</option>
-            <option>3</option>
+          <option>Course Year</option>
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
         </select>
         <select id="semester">
-            <option>Semester</option>
-            <option>Fall</option>
-            <option>Spring</option>
-            <option>Summer</option>
+          <option>Semester</option>
+          <option>Fall</option>
+          <option>Spring</option>
+          <option>Summer</option>
         </select>
     </header>
 
     <!-- Key Alerts Section -->
     <section class="key-alerts">
-        <div class="alert-card">12<br><span>Unmet Criteria</span></div>
-        <div class="alert-card">21<br><span>Courses Linked</span></div>
-        <div class="alert-card">5<br><span>Pending Reviews</span></div>
-        <div class="alert-card">13<br><span>Updated</span></div>
-        <div class="alert-card">2<br><span>In Progress</span></div>
+      <div class="alert-card">12<br><span>Unmet Criteria</span></div>
+      <div class="alert-card">21<br><span>Courses Linked</span></div>
+      <div class="alert-card">5<br><span>Pending Reviews</span></div>
+      <div class="alert-card">13<br><span>Updated</span></div>
+      <div class="alert-card">2<br><span>In Progress</span></div>
     </section>
 
     <!-- Tabs Section -->
     <section class="tabs">
-        <div class="tab-buttons">
-            <button id="tab-accreditation" class="active">Accreditation</button>
-            <button id="tab-course">Course</button>
-        </div>
+      <div class="tab-buttons">
+        <button id="tab-accreditation" class="active">Accreditation</button>
+        <button id="tab-course">Course</button>
+      </div>
 
         <!-- Tab Content -->
-        <div id="accreditation-content" class="tab-content active">
-            <!-- Accreditation Table -->
-            <table>
-                <thead>
-                    <tr>
-                        <th>Accreditation Code</th>
-                        <th>Description</th>
-                        <th>Status</th>
-                        <th>Linked Courses</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>CAPTE 1A</td>
-                        <td>Faculty Qualifications</td>
-                        <td>Met</td>
-                        <td>PT101, PT202</td>
-                    </tr>
-                    <tr>
-                        <td>CAPTE 2B</td>
-                        <td>Clinical Experience Standards</td>
-                        <td>Unmet</td>
-                        <td>PT303</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+      <div id="accreditation-content" class="tab-content active">
+        <!-- Accreditation Table -->
+        <table>
+          <thead>
+            <tr>
+              <th>Accreditation Code</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Linked Courses</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CAPTE 1A</td>
+              <td>Faculty Qualifications</td>
+              <td>Met</td>
+              <td>PT101, PT202</td>
+            </tr>
+            <tr>
+              <td>CAPTE 2B</td>
+              <td>Clinical Experience Standards</td>
+              <td>Unmet</td>
+              <td>PT303</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <div id="course-content" class="tab-content">
+      <div id="course-content" class="tab-content">
             <!-- Course Table -->
-            <table>
-                <thead>
-                    <tr>
-                        <th>Course Code</th>
-                        <th>Course Title</th>
-                        <th>Instructor</th>
-                        <th>Accreditation Links</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>PT101</td>
-                        <td>Introduction to PT</td>
-                        <td>Dr. Smith</td>
-                        <td>CAPTE 1A, 2B</td>
-                    </tr>
-                    <tr>
-                        <td>PT202</td>
-                        <td>Patient Care Principles</td>
-                        <td>Dr. Johnson</td>
-                        <td>CAPTE 1A</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Course Code</th>
+              <th>Course Title</th>
+              <th>Instructor</th>
+              <th>Accreditation Links</th>
+            </tr>
+          </thead>
+            <tbody>
+              <tr>
+                <td>PT101</td>
+                <td>Introduction to PT</td>
+                <td>Dr. Smith</td>
+                <td>CAPTE 1A, 2B</td>
+              </tr>
+              <tr>
+                <td>PT202</td>
+                <td>Patient Care Principles</td>
+                <td>Dr. Johnson</td>
+                <td>CAPTE 1A</td>
+              </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Accreditation Overview (Visible under both tabs) -->
     <section class="overview">
-        <h3>Accreditation Overview</h3>
+      <h3>Accreditation Overview</h3>
         <table>
-            <thead>
-                <tr>
-                    <th>Standard</th>
-                    <th>Criteria</th>
-                    <th>Status</th>
-                    <th>Last Updated</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Standard 1</td>
-                    <td>Program Mission & Goals</td>
-                    <td>Met</td>
-                    <td>2024-09-12</td>
-                </tr>
-                <tr>
-                    <td>Standard 2</td>
-                    <td>Faculty Performance</td>
-                    <td>Unmet</td>
-                    <td>2024-09-15</td>
-                </tr>
-            </tbody>
-        </table>
+          <thead>
+            <tr>
+              <th>Standard</th>
+              <th>Criteria</th>
+              <th>Status</th>
+              <th>Last Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td>Standard 1</td>
+            <td>Program Mission & Goals</td>
+            <td>Met</td>
+            <td>2024-09-12</td>
+          </tr>
+          <tr>
+            <td>Standard 2</td>
+            <td>Faculty Performance</td>
+            <td>Unmet</td>
+            <td>2024-09-15</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
 
-    <script src="assets/script.js"></script>
+  <script src="assets/script.js"></script>
 </body>
 </html>
