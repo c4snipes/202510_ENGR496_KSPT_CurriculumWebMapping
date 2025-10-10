@@ -10,10 +10,10 @@ body {
 .top-bar{
     display: flex;
     justify-content: left;
-    gap: 20px;
-    background-color: #a51d36;
+    gap: 15px;
+    background-color: #222222;
     padding: 15px;
-    border-bottom: 2px solid #6d0c1e;
+    border-bottom: 2px solid #000000;
 }
 /* Filter Bar */
 .filter-bar {
