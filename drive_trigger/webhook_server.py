@@ -4,6 +4,16 @@ from pathlib import Path
 from googleapiclient.discovery import build
 from config import get_credentials, FOLDER_ID, CHANNEL_TOKEN
 
+# >>> added
+import threading
+# Try to import your analyzer. Prefer a function that accepts file_id; fall back to main().
+try:
+    from main import run_pipeline as _analyze   # change 'main' if your analyzer file has a different name
+    _ANALYZE_TAKES_FILE_ID = True
+except Exception:
+    from main import main as _analyze           # change 'main' if needed
+    _ANALYZE_TAKES_FILE_ID = False
+
 STATE_PATH = Path("state.json")
 app = Flask(__name__)
 
@@ -18,6 +28,17 @@ def _save_state(data):
 def get_drive_service():
     creds = get_credentials()
     return build("drive", "v3", credentials=creds)
+
+# >>> added
+def _kickoff_analysis(file_id: str | None):
+    """Run your analyzer off-thread so the webhook returns immediately."""
+    try:
+        if _ANALYZE_TAKES_FILE_ID:
+            _analyze(file_id=file_id)
+        else:
+            _analyze()
+    except Exception as e:
+        print("Analyzer error:", e)
 
 @app.route("/drive/webhook", methods=["POST"])
 def drive_webhook():
@@ -34,7 +55,6 @@ def drive_webhook():
         return ("Ignored", 200)
 
     # ACK fast; do heavy work after verifying minimal headers.
-    # But here we do the light delta pull inline for clarity.
     try:
         process_changes_delta()
     except Exception as e:
@@ -46,7 +66,7 @@ def drive_webhook():
 def process_changes_delta():
     """
     Pulls changes since last stored pageToken and prints any new files
-    added under FOLDER_ID. No analyzer invoked here.
+    added under FOLDER_ID. Now also triggers your analyzer.
     """
     state = _load_state()
     if "startPageToken" not in state:
@@ -71,7 +91,10 @@ def process_changes_delta():
             # Filter: new file under the target folder
             parents = f.get("parents", [])
             if FOLDER_ID in parents:
-                print(f"[NEW FILE IN FOLDER] {f['name']} ({f['mimeType']}) id={ch['fileId']} created={f.get('createdTime')}")
+                file_id = ch["fileId"]
+                print(f"[NEW FILE IN FOLDER] {f['name']} ({f['mimeType']}) id={file_id} created={f.get('createdTime')}")
+                # >>> added: fire your analyzer asynchronously
+                threading.Thread(target=_kickoff_analysis, args=(file_id,), daemon=True).start()
 
         # Advance the page token
         page_token = changes.get("nextPageToken")
@@ -85,4 +108,4 @@ def process_changes_delta():
 
 if __name__ == "__main__":
     # Run: FLASK_APP=webhook_server.py flask run --port 5000
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5050)
