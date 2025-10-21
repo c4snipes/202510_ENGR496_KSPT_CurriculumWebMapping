@@ -1,4 +1,6 @@
-$ pip install -r requirements.txt
+# $ sudo apt update
+# $ sudo apt install libpoppler-cpp-dev pkg-config cmake
+# $ pip install -r requirements.txt
 
 # Google API and authentication
 google-api-python-client
@@ -10,6 +12,7 @@ google-auth-oauthlib
 google-generativeai
 
 # PDF handling
+python-poppler
 pdf2image
 pillow
 
