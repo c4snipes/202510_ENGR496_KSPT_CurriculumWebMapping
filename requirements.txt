@@ -1,5 +1,7 @@
 # $ sudo apt update
 # $ sudo apt install libpoppler-cpp-dev pkg-config cmake
+# $ sudo apt install poppler-utils
+# $ sudo apt install tesseract-ocr
 # $ pip install -r requirements.txt
 
 # Google API and authentication
@@ -15,6 +17,7 @@ google-generativeai
 python-poppler
 pdf2image
 pillow
+pytesseract
 
 langchain-text-splitters
 
