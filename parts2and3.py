@@ -29,9 +29,11 @@ def main():
         print(f"Error analyzing file: {e}")
     
     try:
+        file_name = text_output.splitlines()[3] + ".txt"
+        file_name = file_name.replace(" ", "_")
         split_text(text_output)
         print("Text Split")
-        with open("output.txt", "a", encoding="utf-8") as f:
+        with open(file_name, "a", encoding="utf-8") as f:
             f.write(text_output)
             f.write("\n")
     except Exception as e:

@@ -1,0 +1,493 @@
+University of Indianapolis
+Krannert School of Physical Therapy
+Doctor of Physical Therapy Program
+PT612-01 Clinical Medicine I
+Semester 1 2025-2026
+
+**Course Description:**
+The first course in this two-course sequence begins with an overview of cell structure and function as
+related to the major physiologic systems. The first semester of this course then presents the fundamental
+physiology of the endocrine, musculoskeletal, nervous, and cardiovascular systems. Fundamentals of
+pathology for each system are presented from various perspectives: etiology; pathogenesis; signs and
+symptoms; diagnosis, including laboratory tests and diagnostic imaging; and treatment options,
+including pharmacological intervention. Emphasis is placed on identifying "red flags" that would
+indicate to a physical therapist that treatment may be contraindicated or referral to another health care
+provider is warranted. Multiple formats including lecture, discussion and problem-solving scenarios are
+used to assist students making clinical correlations.
+
+| Course Delivery Method | Contact Hours | Credit Hours |
+|------------------------|---------------|--------------|
+| Lecture                | 75            |              |
+| Lab                    | 0             |              |
+| Written Exam           | 4             |              |
+| Lab (Practical) Exam   | 0             |              |
+| Calculated Credit Hours|               | 5            |
+| Assigned Credit Hours  |               | 5            |
+
+**Description of Teaching Methods and Learning Experiences:** PT612 will be delivered entirely on-
+line in recorded asynchronous sessions.
+
+**Class Times and Location:** All course content will be delivered asynchronously through the University
+on-line. All examinations will be held in-person in HP 406 or TBA. Refer to the course calendar for
+examination dates and times.
+
+**Course Prerequisites:** Successful completion of all prior DPT courses.
+
+**Course Coordinator:** Jim Bellew, PT, EdD, MS
+**Course Faculty: Course Faculty:**
+
+| Name                | Role                 | Credentials    | Contact information       |
+| :------------------ | :------------------- | :------------- | :------------------------ |
+| James W. Bellew     | Course Coordinator   | PT, EdD, MS    | bellewj@uindy.edu         |
+|                     | Co-primary instructor|                |                           |
+| Jill Henderzahs-Mason | Co-primary instructor| PT, DHSc, OCS  | henderzahsmasonj@uindy.edu |
+| Kathy Martin        | Instructor           | PT, DHSc, PCS  | kmartin@uindy.edu         |
+
+**Office Hours:**
+Drs. Jim Bellew and Jill Henderzahs-Mason will each have a regularly scheduled office hour each week on Thursdays 1:30-2:30.
+
+Additionally, course instructors will be available for meetings with students by appointment. Students are encourage to contact instructors directly via email to schedule a phone, virtual, or in-person meeting.
+
+**Required Resources:**
+
+Goodman CC, Fuller KS. *Pathology: Implications for the Physical Therapist.* 5th ed. Missouri, SL: Saunders/Elsevier, 2020. ISBN: 978-0-3236-7355-6 (E-book available)
+
+**Recommended Resources:**
+
+Goodman CC, Heick J, Lazaro RT. *Differential Diagnosis for Physical Therapists: Screening for Referral.* 6th ed. St. Louis, MO: Elsevier Saunders, 2017. ISBN: 978-0-3234-7849-6 (E-book available)
+
+Ciccone CD. *Pharmacology in Rehabilitation.* 5th ed. Philadelphia, PA: F.A. Davis Company 2015. ISBN: 978-0-8036-4029-0 (the “Updated 5th ed, 2022 as alternative)
+
+Sherwood L. *Human Physiology: From Cells to Systems.* 7th ed. Pacific Grove, CA: Brooks/Cole, 2010. ISBN: 978-0-495-39184-5
+
+Pagana KD and Pagana TJ. *Mosby’s Manual of Diagnostic / Laboratory Tests.* 6th ed. St. Louis, MO: Elsevier Mosby, 2017. ISBN: 978-0-3234-4663-1
+
+**Course Learning Objectives:**
+
+**University Learning Goals:** This course strives to meet the following university outcomes.
+Here is the extracted text from the scanned document page:
+
+*   Critical Thinking - Students will be able to employ the use of reason or criteria in order to make a judgment.
+*   Creativity - Students will be able to develop or apply something new, innovative, imaginative or divergent.
+*   Social Responsibility - Students will develop the self, moral consciousness, and responsiveness to others.
+*   Performance - Students will be able to convey the expression, demonstration, exhibition, or enactment of meaning.
+
+**Professional and Behavioral Objectives:** Consistent with all program courses, students will:
+1.  Demonstrate critical thinking by using logical problem solving and appraising the evidence to identify, develop and implement solutions for addressing challenges within the profession of physical therapy. (Critical thinking, Problem solving, Effective use of time and resources)
+2.  Interact and communicate effectively across diverse groups exemplifying inclusiveness for individual, cultural, and social differences. (Communication and Interpersonal Skills)
+3.  Demonstrate accountability for personal and professional actions with appropriate follow through on commitments. (Responsibility)
+4.  Exhibit professional conduct in accordance with the APTA Code of Ethics. (Professionalism)
+5.  Display active listening skills and a positive attitude and openness to modifying behavior when receiving constructive feedback on performance. (Use of constructive feedback)
+6.  Demonstrate flexibility and timely completion of tasks. (Effective use of time and resources)
+7.  Identify sources of stress and develop effective coping strategies for personal and professional interactions. (Stress management)
+8.  Adapt learning through self-directed identification of needs, gaps, and resources to progress knowledge and mastery of content. (Commitment to learning)
+9.  Always uphold academic integrity as outlined in the Academic Integrity Policy within the UIndy and KSPT Student Handbooks. (Responsibility and Professionalism)
+
+**Content Learning Objectives:** Upon completion of this course, students will;
+
+**Physiology Component:**
+1.  Describe the normal physiological processes of each of the major body systems.
+2.  Describe the relationship of the major body systems to one another and identify how normal function is predicated on normal physiology in each system.
+3.  Identify how variations in normal physiological processes underlie disease processes commonly encountered in clinical practice.
+4.  Identify the contribution of physiology and exercise physiology to the practice of physical therapy.
+
+**Pathology Component:**
+Here is the extracted text from the scanned document page:
+
+5. Relate a variety of pathological conditions as well as signs and symptoms that may be indicative of problems amenable to physical therapy intervention or of problems that require medical consultation or emergency attention.
+6. Interpret epidemiological factors (e.g. incidence, prognosis, prevalence, and risk factors) for common conditions that occur in patients receiving physical therapy.
+7. Recognize the influence of biological, psychological, cognitive, social, and cultural factors on the development of disease and disability.
+8. Identify the role of prevention, health promotion, and maintenance activities in the prevention of disease and disability.
+
+**Diagnostics and Imaging Component:**
+9. Interpret various laboratory values; recognize the possible impact abnormal values may have on patients receiving physical therapy.
+10. Identify various diagnostic tests and imaging techniques and explain what information can be gleaned from these procedures.
+
+**Pharmacology Component:**
+11. Differentiate the primary pharmacokinetic factors involved in drug therapy: drug administration, absorption, distribution, interaction, and elimination.
+12. Describe factors that can alter normal pharmacokinetics.
+13. Identify and describe how specific physical therapy interventions can affect drug pharmacokinetics.
+14. Differentiate major drug categories used to treat specific problems commonly seen in patients receiving physical therapy.
+15. Identify the beneficial effects of major categories of drugs and their potential adverse effects. (
+16. Distinguish conditions reflecting critical (life-threatening) drug interactions in patients receiving physical therapy.
+
+**Instructor/Course Communication:**
+Messages to the instructor, whether posted in a Discussion Forum or via an email, will be answered by the end of the next business day during the normal, non-holiday workweek. Messages to the instructor that are posed by noon Eastern on Friday (or the day prior to a holiday in which the University is closed)
+Here is all the text extracted from the scanned document page:
+
+will be answered by 11:55 p.m. Eastern that day. Messages sent after noon Eastern on a Friday (or the
+day prior to a holiday in which the University is closed) may not be answered until the next non-holiday
+business day (e.g., the Monday after a weekend or the next business day following a holiday break). **It is
+the instructor’s prerogative to respond on weekends or holidays, but students should not expect
+this of the instructor.**
+
+If an instructor is not going to be available for a given period of time during the normal workweek,
+students will be notified of the instructor's departure and return dates and alternative means of
+communication, if appropriate. Specific times through the course may be designated as a time for
+synchronous communication among students and the instructor(s). However, this will be based on a time
+that is available for most or all students in the course.
+
+**Students should initiate all communication with their course instructor(s) using the instructor’s
+UIndy email or the course Brightspace Messaging. Course communication will be made via the
+cohort Google email, Brightspace Messaging and/or Brightspace Announcements. All students are
+encouraged to download the Brightspace app “Brightspace Pulse” in order to receive notifications
+when announcements are made.**
+
+Updates, check-ins, and any changes in the class will frequently be posted in Announcements on or sent
+via an Email. It is your responsibility to monitor and pay attention to the announcements and check your
+UIndy email regularly.
+
+**Classroom and Laboratory Safety and Expectations:**
+
+Students can use electronic course materials provided within the curriculum (e.g. lectures handouts,
+pictures, videos, video conference recordings, etc.) for **personal** educational use only. For any future use
+of such materials, students must obtain **express written permission** from the copyright holder. Students
+must obtain informed consent to make images, videos and/or voice recordings or the course instructor(s)
+and/or course materials
+
+**Non-Discrimination Policies**
+
+The University of Indianapolis does not discriminate on the basis of race, color, national origin, religion,
+sex, disability, sexual orientation (or gender identity or expression) or age in its programs and activities.
+The University complies with the Rehabilitation Act of 1973 and the Americans with Disabilities Act.
+
+The University is committed to the prohibition of sex discrimination, sexual harassment and sexual
+violence and complies with all requirements of Title IX of the Education Amendments of 1972
+(“Title IX”), which forbids discrimination on the basis of sex in education programs or activities
+(https://www.uindy.edu/campus-life/titleIX). Questions about the University’s policies and
+procedures and any complaint about sex discrimination should be directed to the Title IX
+Coordinator: Cari Freed, Title IX Coordinator, (317) 791-5612, Email: freedc@uindy.edu.
+All forms of harassment will not be tolerated and will result in an immediate dismissal from the
+classroom. Further consequences may apply depending on the situation. The student must meet with the
+instructor after class has concluded to initiate the process of returning to class.
+
+**Academic Integrity and Academic Misconduct:**
+The students, faculty, and administrators of the University of Indianapolis commit themselves to the
+highest level of ethical conduct in academic affairs. The University of Indianapolis, therefore, adopts
+regulations concerning Academic Misconduct to safeguard the academic integrity of the institution.
+Academic Misconduct includes, but is not limited to, the following circumstances: *Copyright Violation,
+File Sharing, Cheating, Fabrication, Plagiarism, Interference, Violation of Course Rules, Facilitating
+Academic Dishonesty, and Abuse of Confidentiality*. For a full statement of the policy refer to the UIndy
+Student Handbook, Academic Misconduct Section and the KSPT Student Handbook, Academic
+Integrity Policy.
+
+**ADA/Disabilities Statement:**
+Students with a disability or who think they have a disability (e.g. attention, health, hearing, learning,
+mobility, physical, psychiatric, vision) that may require accommodations for classroom and/or clinical
+experiences must register with Services for Students with Disabilities (SSD) for disability verification
+and for determination of reasonable academic accommodations. Students must contact SSD (Schwitzer
+Center 206, Mon-Fri, 8:00 AM - 4:30 PM / 317-788-3536 / www.uindy.edu/ssd) to disclose the
+disability and complete the necessary documentation (http://www.uindy.edu/ssd/forms-resources). It is
+the student's responsibility to distribute copies for their *Memorandum for Accommodations* each
+semester to their course instructors as appropriate. Course instructors cannot make accommodations
+until official documentation from SSD has been provided by the student. Students must initiate
+arrangements for accommodations for tests, labs, clinical experiences and other assignments at least one
+week prior to the activity or due date in order to allow adequate time for the course instructor to meet the
+needs for the accommodation. Otherwise, it is not guaranteed that the accommodation can be provided
+in a timely manner. Students are encouraged to discuss their concerns and needs with course faculty at
+their earliest opportunity.
+
+**Technology:**
+If you need assistance with course technology, first contact the University of Indianapolis Help Desk at
+317-788-3318 or help@uindy.edu. You may also contact Brightspace Help directly by clicking on the
+"Help" button in any of your Brightspace course sites. If your problem is not resolved, then contact the
+course instructor(s).
+
+**Virtual Meeting Software:**
+Here is the extracted text from the scanned document:
+
+This course will use virtual meeting software for any scheduled synchronous meetings. These types of software require you to have Internet access using either a computer or a smart phone. It is recommended that you use headphones with a microphone whether you are using a computer or a smart phone. This will cut-down on the background noise that can disrupt the meeting. Note that the small screen of a smart phone may limit your ability to see what is being shown on the screen.
+
+**Policy on Absences and Tardiness:**
+Regular and prompt attendance is expected of all students for class and clinical experiences. Students are to notify the instructor(s) in *advance* for a planned absence, or in the case of an emergency or illness to notify the instructor(s) *prior* to the scheduled class period or *as soon as possible* after the missed class. Absences will be determined excused or unexcused by the individual course instructors. Students should “call-in” as they would for a job when they will be unavoidably absent or late. Ideally, students should email all instructors who will be affected by the absence. If unable to send an email, then students should call each instructor’s office phone and leave a voicemail message. The main Krannert School of Physical Therapy phone number, 317-788-3500, may be used if students do not have faculty phone numbers, but this voicemail may not get forwarded to the proper person before the start of class.
+
+**Learner Responsibilities:** Learners are expected to…
+1. Check UIndy email on a consistent basis, outside of scheduled class times.
+2. Arrive promptly for and actively participate in *all* classroom lectures, labs, activities, and discussions.
+3. Prepare ahead for class by having accessed and reviewed posted course materials prior to engagement in on-line lessons.
+4. Successfully complete *all* assignments, quizzes, and exams according to stated instructions.
+5. Work cooperatively with other students.
+6. Communicate with the course coordinator if you have course-related concerns.
+7. Assist the instructor in providing a safe classroom environment that is conducive to learning.
+8. Place food and drink within designated space.
+9. Behave professionally and follow the policies and procedures outlined in the KSPT student handbook and UIndy student handbook.
+
+**Instructor Responsibilities:** Instructors are expected to…
+1. Start and end class on time.
+2. Communicate changes to the course outline (if any) as soon as changes are made.
+3. Respond to email promptly (within 24 hours Monday – Thursday and by Monday for emails sent Friday – Sunday).
+4. Provide appropriate learning experiences.
+5. Provide opportunity for additional assistance (discussions/lab practice) as appropriate.
+6. Provide timely feedback on assignments and examinations.
+Grading Scale:
+
+| Letter Grade | Percentage    | Letter Grade | Percentage    |
+|--------------|---------------|--------------|---------------|
+| A            | 93.0-100.0%   | C            | 73.0-76.99%   |
+| A-           | 90.0-92.99%   | C-           | 70.0-72.99%   |
+| B+           | 87.0-89.99%   | D+           | 67.0-69.99%   |
+| B            | 83.0-86.99%   | D            | 63.0-66.99%   |
+| B-           | 80.0-82.99%   | D-           | 60.0-62.99%   |
+| C+           | 77.0-79.99%   | F            | 0-59.99%      |
+
+The cumulative final percentage for the course will be calculated to 1/100th of a point. Cumulative percentages 0.50 and above will be rounded up to the next letter grade. Cumulative percentages 0.49 and below will be rounded down.
+
+Evaluation Methods:
+
+| Exams  | Points/Percentage of Grade |
+|--------|----------------------------|
+| Exam 1 | 100 pts (25%)              |
+| Exam 2 | 100 pts (25%)              |
+| Exam 3 | 100 pts (25%)              |
+| Exam 4 | 100 pts (25%)              |
+| **Total** | **400 pts (100%)**         |
+
+**Professional Behaviors: Satisfactory/Unsatisfactory**
+Students are expected to exhibit classroom and clinical behaviors appropriate to the profession of physical therapy. Expected behaviors are delineated in the document entitled "Expectations for Professional Behavior of Physical Therapy Students" included in the KSPT Student Handbook and the Professional and Behavior Objectives outlined in this course syllabus. If a student demonstrates unsatisfactory professional behavior, then the Student Professional Standing policy in the KSPT Student
+Handbook will be followed by the course instructor(s). Students must receive a satisfactory grade in
+professional behavior to pass the course.
+
+Written Examinations:
+
+Prior to all examinations, students must leave all personal belongings along the left, right, or front of the
+classroom. All smart devices, including cell phones and smartwatches, must be set on Airplane mode
+and placed face down at the front of the student’s desk. Electronic earbuds/headphones will not be
+allowed during an exam. Food/drink and KSPT clipboards will be allowed on the desk in front of the
+student. Examinations will typically be administered using Examplify.
+
+Exams delivered via ExamSoft will be available to download approximately 24 hours before the
+scheduled exam time. It is the student's responsibility to download the exam prior to the scheduled exam
+time. Failure to download the exam during the allotted download window may result in a 0% on the
+exam. The exception to this is if a technology error results in the inability to download an exam. In this
+case, the student must contact the course coordinator by email no later than 30 minutes before the
+scheduled exam time identifying the error. Failure to inform the course coordinator of a technology issue
+30 minutes prior to the exam may result in a failing grade on the exam. It is the student's responsibility
+to arrive at the exam with a computer. If, for some unexpected reason that is not possible (e.g., computer
+is stolen morning of exam), it is the student's responsibility to contact the course coordinator by email no
+later than 30 minutes before the scheduled exam time. These issues will be handled on an individual
+basis; students who meet the above requirements will be accommodated accordingly to allow the exam
+to occur.
+
+It is the student’s responsibility to confirm the exam has been submitted via Examplify prior to leaving
+the classroom. If an exam is not clearly submitted via Examplify, it is similar to not turning in your
+exam and a failing grade may be recorded.
+
+For exams taken in the classroom if a student is not present during the exam, but accesses the test via
+Examplify outside the classroom, the student will receive an automatic 0% on the exam. If the student
+accesses the exam at any time other than during a scheduled testing period, the student will receive an
+automatic 0% on the exam. Additionally, accessing the exam at a time other than scheduled is
+considered a violation of academic integrity and the academic integrity policy will be followed. Students
+are reminded that unauthorized replication of exams and quizzes including, but not limited to recording,
+transcription, or documentation of assessment material for future use by self or others is considered
+cheating. According to the Academic Integrity Policy in the KSPT Student Handbook, this includes, but
+is not limited to copying, taking screenshots or photos of the material, or documenting/recreating
+assessment content from memory (including questions and/or answers from examinations, practicals,
+quizzes, etc.).
+
+Unsatisfactory performance (less than 73%) on a written examination will require the student to
+demonstrate command of that course material in a manner to be determined by the course instructors. It
+is the student’s responsibility to contact the course coordinator in the event their exam score falls
+below a 73%. Under these circumstances, the original grade stands.
+
+uizzes:
+
+Quizzes in this course are considered optional. They are ungraded and are designed for you to test your understanding of the material prior to a graded examination. You can locate and take these quizzes online in Brightspace. The quizzes are listed on the course schedule following the content that they cover.
+
+COURSE SCHEDULE:*
+
+| Week | Dates | Topic(s) | Associated Reading | Instructor |
+| :--: | :----: | :-------------------------------------------: | :-----------------------: | :--------: |
+|      |        | Unit 1: Introduction to Cell Physiology, Endocrine System |                           |            |
+|  1   | 8/25-8/29 | Cellular Physiology: Homeostasis, Cellular Structure and Function | Sherwood (S): Ch 1-3 |    JB      |
+|      |        | Cellular Physiology: Cellular Communication, Energy Balance | S: Ch 2-4, 17            |    JB      |
+|      |        | Energy Production                               |                           |    JB      |
+|  2   | 9/1-9/5  | Introduction to Pharmacology                    | Ciccone (C): Ch 1-4     |    JB      |
+|      |        | Endocrine Physiology: Central Endocrine Glands  | S: Ch 18                  |    JB      |
+|      |        | Endocrine Physiology: Peripheral                | S: Ch 19                  |    JB      |
+Here is all the text extracted from the scanned document page:
+
+Endocrine Glands
+Endocrine Pathology: Aging, Diabetes, Pituitary Gland Disorders
+Goodman & Fuller (G&F): Ch 11
+JM
+3
+9/8-9/12
+Endocrine Pathology: Thyroid & Parathyroid Gland Disorders, Addison Disease, Cushing Syndrome
+G&F: Ch 11
+JM
+Endocrine Pharmacology
+C: Ch 28-29, 31-32
+JB
+Unit 2: Musculoskeletal System
+4
+9/15-9/19
+Muscle Physiology: Structure & Contraction of Skeletal Muscle
+S: Ch 8
+JB
+Exam 1: Thur 9/18
+EXAM 1
+Room 406
+1:30pm
+Muscle Physiology: Skeletal, Smooth, & Cardiac Muscle
+S: Ch 8
+JB
+5
+9/22-9/26
+Bone & Cartilage Physiology
+S: Ch 13-15, 17
+JB
+Here is all the text extracted from the scanned document:
+
+Musculoskeletal Pathology: Adult MSK Conditions
+G&F: Ch 22, 24-25, 27
+JM
+
+Pathology: Pediatric Muscular Conditions
+G&F: Ch 23
+KM
+
+Pathology: Pediatric Skeletal Conditions
+G&F: Ch 23
+KM
+
+6
+9/29-10/3
+Musculoskeletal Pharmacology
+C: Ch 11-16
+JB
+
+Musculoskeletal Diagnostics
+JM
+
+Unit 3: Nervous System
+
+Nervous System Physiology: Peripheral Nervous System
+S: Ch 6-7
+JB
+
+7
+10/6-10/10
+Exam 2: Thur 10/9
+EXAM 2
+Room 406
+1:30pm
+
+Nervous System Physiology: Central Nervous System, Neural Communication
+S: Ch 5-7
+JB
+
+Fall Break
+
+8
+10/13-10/17
+Nervous System Physiology: Pain
+JB
+Here is all the text extracted from the scanned document page:
+
+Nervous System Physiology: Pain
+Dr. Nathan Eckert
+9
+10/20-10/24
+Nervous System Pathology: Aging, CNS Degenerative Disorders
+G&F: Ch 28, 31
+JM
+Nervous System Pathology: Stroke, Spinal Cord Injury
+G&F: Ch 32, 34
+JM
+Nervous System Pathology: TBI, Epilepsy, Headache
+G&F: Ch 33, 36-37
+JM
+10
+10/27-10/31
+Nervous System Pathology: Peripheral Nervous System
+G&F: Ch 39
+JM
+Nervous System Pathology: Congenital Disorders
+G&F: Ch 23, 35
+KM
+Nervous System Pharmacology: epilepsy and psychotherapeutics
+C: Ch 9,11
+JB
+Nervous System Diagnostics
+JM
+Unit 4: Cardiovascular System
+11
+11/3-11/7
+Cardiovascular Anatomy
+JB
+Exam 3: Thur 11/6
+EXAM 3
+Room 380
+1:30pm
+
+Cardiovascular
+Physiology: Prt I
+S: Ch 10
+JB
+
+Cardiovascular
+Physiology: Prt II
+S: Ch 10
+JB
+
+12
+11/10-11/14
+Cardiovascular
+Pathology: Aging,
+CAD, Myocardial
+Infarction
+G&F: Ch 12
+JM
+
+Cardiovascular
+Pathology:
+Hypertensive
+Heart Disease,
+Heart Failure,
+Dysrhythmias,
+Valve Disease,
+etc.
+G&F: Ch 12
+JM
+
+13
+11/17-11/21
+Cardiovascular
+Pathology:
+Pericardial
+Disease,
+Aneurysm,
+Vascular Disease,
+Lymphatic System
+G&F: Ch 12-13
+JM
+
+Cardiovascular
+Pathology:
+Congenital Heart
+Disease
+G&F: Ch 12
+KM
+
+Cardiovascular
+Diagnostic Studies
+JM
+
+14
+11/24-11/28
+Cardiovascular
+C: Ch 18, 20-25
+JB
+Here is the extracted text from the document:
+
+Pharmacology
+Thanksgiving Break
+OPEN
+JM
+15
+12/1-12/5
+Exam 4: Thur 12/4
+EXAM 4
+Room 406
+1:30pm
+* Course schedule subject to change as needed
