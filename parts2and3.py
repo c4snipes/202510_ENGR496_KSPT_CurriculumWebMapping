@@ -31,6 +31,9 @@ def main():
     try:
         split_text(text_output)
         print("Text Split")
+        with open("output.txt", "a", encoding="utf-8") as f:
+            f.write(text_output)
+            f.write("\n")
     except Exception as e:
         print(f"Error splitting text: {e}")
 
