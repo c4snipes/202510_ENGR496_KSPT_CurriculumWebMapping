@@ -1,4 +1,4 @@
-# file_processor.py
+# techdemo.py
 import io
 import os
 import json
@@ -167,7 +167,7 @@ def process_new_files():
         state["pageToken"] = get_start_page_token(service)
         save_state(state)
 
-    print("🚀 Watching for new files in Drive folder...")
+    print("Watching for new files in Drive folder...")
     while True:
         try:
             response = service.changes().list(
@@ -184,8 +184,17 @@ def process_new_files():
                 # Filter: only files inside your folder
                 parents = f.get("parents", [])
                 if FOLDER_ID in parents:
-                    file_id = change["fileId"]  # Correct way to get ID
+                # if f.get("mimeType") != "application/vnd.google-apps.folder" and FOLDER_ID in f.get("parents", []):
+                    # file_id = change['fileId']  # Correct way to get ID
+                    # file_id = f["id"]
+                    # file_name = f.get("name", "Unknown")
+                    file_id = f.get("id") or change.get("fileId")
+                    if not file_id:
+                        print("Skipping change — missing file ID.")
+                        continue
+
                     file_name = f.get("name", "Unknown")
+
 
                     print(f"New file detected: {file_name} ({f.get('mimeType')}) id={file_id}")
 
@@ -199,15 +208,16 @@ def process_new_files():
                         print("Error processing file:", e)
 
                 # Only process new files added under your folder
+                '''
                 parents = f.get("parents", [])
                 if FOLDER_ID in parents:
                     print(f" New file detected: {f['name']} ({f['mimeType']}) id={change['fileId']}")
-                    file_path = download_file(f["id"], service)
+                    file_path = download_file(f['fileId'], service)
                     text_output = analyze_file(file_path, GEMINI_API_KEY)
                     print("Gemini extracted text:")
                     print(text_output[:500])  # preview
                     print("Analysis complete.\n")
-
+                '''
             # Advance the page token
             if "nextPageToken" in response:
                 state["pageToken"] = response["nextPageToken"]
