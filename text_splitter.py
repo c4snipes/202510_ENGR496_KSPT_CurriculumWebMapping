@@ -14,7 +14,4 @@ def split_text(text):
     )
     text_splitted = text_splitter.create_documents([text])
     return [doc.page_content for doc in text_splitted]
-    '''
-    for document in text_splitted:
-        print(document.page_content)
-'''
+    

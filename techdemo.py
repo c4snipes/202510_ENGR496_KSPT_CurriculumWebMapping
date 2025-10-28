@@ -13,14 +13,15 @@ from pdf2image import convert_from_path
 from PIL import Image
 from keys import GEMINI_API_KEY
 import pytesseract
+from text_splitter import split_text
 
 # --- CONFIG ---
 SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
 SERVICE_ACCOUNT_FILE = "ds-kspt-fa369f3d21c5.json"
-FOLDER_ID = "1OgMJiekqIyOwKz5D7DP-JzbP9g5AO9fm"  # 🔹 Replace this with your Drive folder ID 
+FOLDER_ID = "1OgMJiekqIyOwKz5D7DP-JzbP9g5AO9fm"
 DOWNLOAD_FOLDER = "downloads"
 STATE_FILE = Path("state.json")
-
+PROCESSED_KEY = "processed_files"
 
 # =====================
 # Google Drive Functions
@@ -155,18 +156,41 @@ def analyze_file(file_path, gemini_api_key):
         return ""
 
 # =====================
+# Creates text file from analyzed document
+# =====================
+def txt_file_creator(file_name, text):
+    text_file = file_name + ".txt"
+    try:
+        with open(text_file, "w") as file:
+            file.write(text)
+            print("Text file created successfully.")
+    except Exception as e:
+        print("Error creating text file:", e)
+    if os.path.exists(text_file):
+        split_text(text_file)
+
+# =====================
 # Watch & Process Changes
 # =====================
 def process_new_files():
     """Continuously watch Drive for new files in the target folder."""
     service = authenticate(SERVICE_ACCOUNT_FILE)
+    '''
     state = load_state()
 
     # Initialize token
     if "pageToken" not in state:
         state["pageToken"] = get_start_page_token(service)
         save_state(state)
+    '''
+    state = load_state()
 
+    # Initialize page token and processed file list if not present
+    if "pageToken" not in state:
+        state["pageToken"] = get_start_page_token(service)
+    if PROCESSED_KEY not in state:
+        state[PROCESSED_KEY] = []
+    save_state(state)
     print("Watching for new files in Drive folder...")
     while True:
         try:
@@ -175,7 +199,7 @@ def process_new_files():
                 spaces="drive",
                 fields="nextPageToken,newStartPageToken,changes(fileId,file(name,parents,mimeType,createdTime))",
             ).execute()
-
+            '''
             for change in response.get("changes", []):
                 f = change.get("file")
                 if not f:
@@ -184,10 +208,6 @@ def process_new_files():
                 # Filter: only files inside your folder
                 parents = f.get("parents", [])
                 if FOLDER_ID in parents:
-                # if f.get("mimeType") != "application/vnd.google-apps.folder" and FOLDER_ID in f.get("parents", []):
-                    # file_id = change['fileId']  # Correct way to get ID
-                    # file_id = f["id"]
-                    # file_name = f.get("name", "Unknown")
                     file_id = f.get("id") or change.get("fileId")
                     if not file_id:
                         print("Skipping change — missing file ID.")
@@ -201,34 +221,66 @@ def process_new_files():
                     try:
                         file_path = download_file(file_id, service)
                         text_output = analyze_file(file_path, GEMINI_API_KEY)
-                        print("Gemini extracted text:")
+                        print("Gemini extracted text (first 500 chars):")
                         print(text_output[:500])
                         print("Analysis complete.\n")
+                        txt_file_creator(file["name"][:-4], text_output)
+                    except Exception as e:
+                        print("Error processing file:", e)
+            '''
+            for change in response.get("changes", []):
+                f = change.get("file")
+                if not f:
+                    continue
+
+                parents = f.get("parents", [])
+                if FOLDER_ID in parents:
+                    file_id = f.get("id") or change.get("fileId")
+                    if not file_id:
+                        print("Skipping change — missing file ID.")
+                        continue
+
+                    file_name = f.get("name", "Unknown")
+
+                    # 🛑 Skip if this file was already processed
+                    if file_id in state.get(PROCESSED_KEY, []):
+                        print(f"Skipping already processed file: {file_name}")
+                        continue
+
+                    print(f"New file detected: {file_name} ({f.get('mimeType')}) id={file_id}")
+
+                    try:
+                        file_path = download_file(file_id, service)
+                        text_output = analyze_file(file_path, GEMINI_API_KEY)
+                        print("Gemini extracted text (first 500 chars):")
+                        print(text_output[:500])
+                        print("Analysis complete.\n")
+
+                        txt_file_creator(file_name[:-4], text_output)
+
+                        # ✅ Mark this file as processed
+                        state[PROCESSED_KEY].append(file_id)
+                        save_state(state)
+
                     except Exception as e:
                         print("Error processing file:", e)
 
-                # Only process new files added under your folder
-                '''
-                parents = f.get("parents", [])
-                if FOLDER_ID in parents:
-                    print(f" New file detected: {f['name']} ({f['mimeType']}) id={change['fileId']}")
-                    file_path = download_file(f['fileId'], service)
-                    text_output = analyze_file(file_path, GEMINI_API_KEY)
-                    print("Gemini extracted text:")
-                    print(text_output[:500])  # preview
-                    print("Analysis complete.\n")
-                '''
-            # Advance the page token
+            # --- Advance the page token properly ---
             if "nextPageToken" in response:
                 state["pageToken"] = response["nextPageToken"]
-                save_state(state)
+            elif "newStartPageToken" in response:
+                # Happens when there are no more changes left
+                state["pageToken"] = response["newStartPageToken"]
 
-            # Sleep before checking again
-            time.sleep(10)  # every 10 seconds
+            save_state(state)
 
+            # --- Pause briefly before next poll ---
+            time.sleep(10)
+            print()
         except Exception as e:
             print("Error watching Drive:", e)
             time.sleep(30)
+
 
 
 # =====================
