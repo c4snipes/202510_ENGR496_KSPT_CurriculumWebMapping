@@ -51,8 +51,8 @@ def analyze_file(file_path, gemini_api_key):
     Analyze a file (text, image, or PDF) using Gemini API.
     Automatically handles scanned PDFs by converting pages to images.
     """
-    # --- add at the top ---
-import pytesseract
+
+
 
 # --- inside analyze_file ---
 def analyze_file(file_path, gemini_api_key):
@@ -197,7 +197,7 @@ def analyze_file(file_path, gemini_api_key):
     '''
 # === 🔧 CONFIG ===
 # Replace these with your own test values
-TEST_FILE_ID = "1xT5P2NogUQusGGFCEefsO8Izub6qKqo-"          # any file ID from Drive
+TEST_FILE_ID = "1hqw4eWVgnUVRS17DjsT35iuixsnITdHU"          # any file ID from Drive
 SERVICE_ACCOUNT_FILE = "ds-kspt-fa369f3d21c5.json"
 # GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
 
