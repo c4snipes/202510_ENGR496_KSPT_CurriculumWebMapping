@@ -17,7 +17,7 @@ import pytesseract
 # --- CONFIG ---
 SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
 SERVICE_ACCOUNT_FILE = "ds-kspt-fa369f3d21c5.json"
-FOLDER_ID = "1OgMJiekqIyOwKz5D7DP-JzbP9g5AO9fm"  # 🔹 Replace this with your Drive folder ID
+FOLDER_ID = "1OgMJiekqIyOwKz5D7DP-JzbP9g5AO9fm"  # 🔹 Replace this with your Drive folder ID 
 DOWNLOAD_FOLDER = "downloads"
 STATE_FILE = Path("state.json")
 
