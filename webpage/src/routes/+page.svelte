@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import Header from "$lib/components/Header.svelte";
   import FilterBar from "$lib/components/FilterBar.svelte";
   import Alerts from "$lib/components/Alerts.svelte";
@@ -29,6 +30,13 @@
     { standard: "Standard 1", criteria: "Program Mission & Goals", status: "Met", updated: "2024-09-12" },
     { standard: "Standard 2", criteria: "Faculty Performance", status: "Unmet", updated: "2024-09-15" }
   ];
+  let accreditations = [];
+
+  onMount(async () => {
+    const res = await fetch("http://localhost:8080/api/accreditations");
+    accreditations = await res.json();
+  });
+
 </script>
 
 <Header />
