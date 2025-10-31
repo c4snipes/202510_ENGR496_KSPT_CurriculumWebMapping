@@ -1,46 +1,64 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fetchFromAPI } from "$lib/api";
   import Header from "$lib/components/Header.svelte";
   import FilterBar from "$lib/components/FilterBar.svelte";
   import Alerts from "$lib/components/Alerts.svelte";
   import Tabs from "$lib/components/Tabs.svelte";
   import Overview from "$lib/components/Overview.svelte";
 
-  let activeTab: string = "accreditation";
+  let loading = true;
+  let error = "";
+  let activeTab = "accreditation";
 
-  const alerts = [
-    { value: 12, label: "Unmet Criteria" },
-    { value: 21, label: "Courses Linked" },
-    { value: 5, label: "Pending Reviews" },
-    { value: 13, label: "Updated" },
-    { value: 2, label: "In Progress" }
-  ];
+  // store fetched data
+  let accreditation: any[] = [];
+  let courses: any[] = [];
+  let overview: any[] = []; // ✅ added this (for Accreditation Overview table)
 
-  const accreditation = [
-    { code: "CAPTE 1A", desc: "Faculty Qualifications", status: "Met", linked: "PT101, PT202" },
-    { code: "CAPTE 2B", desc: "Clinical Experience Standards", status: "Unmet", linked: "PT303" }
-  ];
+  async function loadData() {
+    console.log("🚀 loadData() triggered for tab:", activeTab);
+    loading = true;
+    error = "";
 
-  const courses = [
-    { code: "PT101", title: "Introduction to PT", instructor: "Dr. Smith", links: "CAPTE 1A, 2B" },
-    { code: "PT202", title: "Patient Care Principles", instructor: "Dr. Johnson", links: "CAPTE 1A" }
-  ];
+    try {
+      if (activeTab === "accreditation") {
+        accreditation = await fetchFromAPI("/objectives");
+        overview = accreditation; // ✅ send the same data to Overview
+      } else if (activeTab === "course") {
+        courses = await fetchFromAPI("/courses");
+        overview = courses; // ✅ reuse Overview component for courses
+      }
+    } catch (err: any) {
+      console.error("❌ Error:", err);
+      error = err.message;
+    } finally {
+      loading = false;
+      console.log("🏁 loadData() finished for:", activeTab);
+    }
+  }
 
-  const overview = [
-    { standard: "Standard 1", criteria: "Program Mission & Goals", status: "Met", updated: "2024-09-12" },
-    { standard: "Standard 2", criteria: "Faculty Performance", status: "Unmet", updated: "2024-09-15" }
-  ];
-  let accreditations = [];
+  // reactive reload when tab changes
+  $: if (activeTab) loadData();
 
-  onMount(async () => {
-    const res = await fetch("http://localhost:8080/api/accreditations");
-    accreditations = await res.json();
-  });
+  function setActiveTab(tab: string) {
+    activeTab = tab;
+  }
 
+  onMount(loadData);
 </script>
 
-<Header />
-<FilterBar />
-<Alerts {alerts} />
-<Tabs bind:activeTab {accreditation} {courses} />
-<Overview {overview} />
+{#if loading}
+  <p class="text-center text-gray-500">Loading {activeTab} data...</p>
+{:else if error}
+  <p class="text-center text-red-600">Error: {error}</p>
+{:else}
+  <Header />
+  <FilterBar />
+  <Alerts />
+
+  <Tabs bind:activeTab={activeTab} {setActiveTab} {accreditation} {courses} />
+
+  <!-- ✅ Overview gets proper data -->
+  <Overview {overview} />
+{/if}
