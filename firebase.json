@@ -1,7 +1,11 @@
 {
   "hosting": {
-    "public": "webpage/build",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+  "public": "webpage/build",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
   },
   "functions": {
     "source": "functions",
