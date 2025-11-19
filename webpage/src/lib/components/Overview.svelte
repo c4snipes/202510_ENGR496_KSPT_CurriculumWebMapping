@@ -1,10 +1,22 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { fetchFromAPI } from "$lib/api";
+  import { formatDescription } from "$lib/utils/textFormatter";
+  import Pagination from "./Pagination.svelte";
 
   export let overview: any[] = [];
   let loading = true;
   let error = "";
+  
+  // Pagination state
+  let currentPage = 1;
+  let itemsPerPage = 25;
+  
+  // Paginated data
+  $: paginatedOverview = overview.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   onMount(async () => {
     try {
@@ -28,18 +40,26 @@
     <table class="w-full border-collapse bg-white rounded-lg shadow">
       <thead class="bg-[#a51d36] text-white">
         <tr>
-          <th class="p-3 text-left">Standard</th>
-          <th class="p-3 text-left">Description</th>
+          <th class="p-4 text-left">Standard</th>
+          <th class="p-4 text-left">Description</th>
         </tr>
       </thead>
       <tbody>
-        {#each overview as o}
+        {#each paginatedOverview as o}
           <tr class="border-b hover:bg-gray-50">
-            <td class="p-3">{o.id}</td>
-            <td class="p-3">{o.description ?? "—"}</td>
+            <td class="p-4 align-top font-semibold">{o.id}</td>
+            <td class="p-4 align-top leading-relaxed wrap-break-word whitespace-pre-line">
+              {formatDescription(o.description ?? "—")}
+            </td>
           </tr>
         {/each}
       </tbody>
     </table>
+    
+    <Pagination 
+      totalItems={overview.length}
+      bind:currentPage
+      bind:itemsPerPage
+    />
   {/if}
 </section>
