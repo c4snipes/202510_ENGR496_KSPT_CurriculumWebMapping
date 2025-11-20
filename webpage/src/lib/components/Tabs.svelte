@@ -81,6 +81,7 @@
     (coursesCurrentPage - 1) * coursesItemsPerPage,
     coursesCurrentPage * coursesItemsPerPage
   );
+  let openIndex: number | null = null;
 
   async function loadData() {
     loading = true;
@@ -105,6 +106,13 @@
   onMount(() => {
     loadData();
   });
+  onMount(loadData);
+  $: if (activeTab) loadData();
+
+  function preview(text: string, limit = 220) {
+    if (!text) return "—";
+    return text.length > limit ? text.slice(0, limit) + "..." : text;
+  }
 </script>
 
 <section class="w-11/12 mx-auto mt-6">
@@ -134,62 +142,52 @@
     <p class="text-center text-gray-600">Loading {activeTab} data...</p>
   {:else if error}
     <p class="text-center text-red-600">Error: {error}</p>
-  {:else if activeTab === 'course'}
-    <table class="w-full border-collapse bg-white rounded-lg shadow">
-      <thead class="bg-[#a51d36] text-white">
-        <tr>
-          <th class="p-4 text-left">Course</th>
-          <th class="p-4 text-left">Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each paginatedCourses as c}
-          <tr class="border-b hover:bg-gray-50">
-            <td class="p-4 align-top font-semibold">{c.id}</td>
-            <td class="p-4 align-top leading-relaxed wrap-break-word whitespace-pre-line">
-              {formatDescription(c.description ?? "—")}
-            </td>
+  {:else if activeTab === 'accreditation'}
+    <section class="w-full border-collapse bg-white rounded-lg shadow">
+      <table class="w-full border-collapse">
+        <thead class="bg-[#a51d36] text-white">
+          <tr>
+            <th class="p-3 text-left w-1/5">Standard Code</th>
+            <th class="p-3 text-left">Description</th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
-    
-    <Pagination 
-      totalItems={courses.length}
-      bind:currentPage={coursesCurrentPage}
-      bind:itemsPerPage={coursesItemsPerPage}
-    />
-  {:else}
-    <table class="w-full border-collapse bg-white rounded-lg shadow">
-      <thead class="bg-[#a51d36] text-white">
-        <tr>
-          <th class="p-4 text-left">Standard Code</th>
-          <th class="p-4 text-left">Details</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each paginatedStandards as s}
-          <tr class="border-b hover:bg-gray-50">
-            <td class="p-4 align-top font-semibold">{s.code}</td>
-            <td class="p-4 align-top leading-relaxed wrap-break-word whitespace-pre-line">
-              {formatDescription(s.description ?? "—")}
-              {#if s.subItems.length > 0}
-                <ul class="mt-2 ml-4 list-disc space-y-1">
-                  {#each s.subItems as sub}
-                    <li><strong>{sub.code}:</strong> {sub.description}</li>
-                  {/each}
-                </ul>
-              {/if}
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-    
-    <Pagination 
-      totalItems={groupedStandards.length}
-      bind:currentPage={standardsCurrentPage}
-      bind:itemsPerPage={standardsItemsPerPage}
-    />
+        </thead>
+        <tbody>
+          {#each standards as s, i}
+            <tr class="border-b hover:bg-gray-50 align-top">
+              <td class="p-3 font-semibold text-[#a51d36]">{s.id}</td>
+              <td class="p-3 text-sm text-gray-800 leading-relaxed">
+                {#if openIndex === i}
+                  {s.description}
+                  {#if s.description && s.description.length > 220}
+                    <button
+                      class="ml-2 text-[#a51d36] text-xs hover:underline"
+                      on:click={() => (openIndex = null)}
+                    >
+                      ▲ Show less
+                    </button>
+                  {/if}
+                {:else}
+                  {preview(s.description)}
+                  {#if s.description && s.description.length > 220}
+                    <button
+                      class="ml-2 text-[#a51d36] text-xs hover:underline"
+                      on:click={() => (openIndex = i)}
+                    >
+                      ▼ Show more
+                    </button>
+                  {/if}
+                {/if}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </section>
   {/if}
 </section>
+
+<style>
+  button {
+    transition: color 0.2s ease;
+  }
+</style>

@@ -5,7 +5,6 @@
   import FilterBar from "$lib/components/FilterBar.svelte";
   import Alerts from "$lib/components/Alerts.svelte";
   import Tabs from "$lib/components/Tabs.svelte";
-  import Overview from "$lib/components/Overview.svelte";
 
   let loading = true;
   let error = "";
@@ -37,7 +36,7 @@
     }
   }
 
-  // reactive reload when tab changes
+  // reload data each time tab changes
   $: if (activeTab) loadData();
 
   function setActiveTab(tab: string) {
@@ -48,9 +47,11 @@
 </script>
 
 {#if loading}
-  <p class="text-center text-gray-500">Loading {activeTab} data...</p>
+  <p class="text-center text-gray-500 mt-10">Loading {activeTab} data...</p>
+
 {:else if error}
-  <p class="text-center text-red-600">Error: {error}</p>
+  <p class="text-center text-red-600 mt-10">Error: {error}</p>
+
 {:else}
   <Header />
   <FilterBar />
