@@ -15,12 +15,32 @@ app.use(cors({ origin: true }));
 app.get("/courses", async (req, res) => {
   try {
     const snapshot = await db.collection("courses").get();
-    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    // Expand each course (include objective text)
+    const data = await Promise.all(snapshot.docs.map(async (doc) => {
+      const course = doc.data();
+
+      // Fetch each linked objective
+      const objectiveDetails = await Promise.all(
+        (course.objectives || []).map(async (objId) => {
+          const objRef = await db.collection("objectives").doc(objId).get();
+          return objRef.exists ? objRef.data() : null;
+        })
+      );
+
+      return {
+        id: doc.id,
+        ...course,
+        objectives_expanded: objectiveDetails.filter(Boolean)
+      };
+    }));
+
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
+
 
 app.get("/objectives", async (req, res) => {
   try {
