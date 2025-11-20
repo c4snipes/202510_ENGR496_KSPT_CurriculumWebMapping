@@ -40,16 +40,16 @@
     <table class="w-full border-collapse bg-white rounded-lg shadow">
       <thead class="bg-[#a51d36] text-white">
         <tr>
-          <th class="p-4 text-left">Standard</th>
-          <th class="p-4 text-left">Description</th>
+          <th class="p-4 text-left">Standard Code</th>
+          <th class="p-4 text-left">Details</th>
         </tr>
       </thead>
       <tbody>
         {#each paginatedOverview as o}
           <tr class="border-b hover:bg-gray-50">
-            <td class="p-4 align-top font-semibold">{o.id}</td>
-            <td class="p-4 align-top leading-relaxed wrap-break-word whitespace-pre-line">
-              {formatDescription(o.description ?? "—")}
+            <td class="p-4 align-top font-semibold w-32 text-base">{o.objective_code ?? o.id}</td>
+            <td class="p-4">
+              <p class="leading-relaxed whitespace-pre-line">{formatDescription(o.objective_text ?? o.description ?? "—")}</p>
             </td>
           </tr>
         {/each}

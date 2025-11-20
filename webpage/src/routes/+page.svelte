@@ -5,6 +5,7 @@
   import FilterBar from "$lib/components/FilterBar.svelte";
   import Alerts from "$lib/components/Alerts.svelte";
   import Tabs from "$lib/components/Tabs.svelte";
+  import Overview from "$lib/components/Overview.svelte";
 
   let loading = true;
   let error = "";
@@ -13,6 +14,7 @@
   // store fetched data
   let accreditation: any[] = [];
   let courses: any[] = [];
+  let overview: any[] = [];
 
   async function loadData() {
     console.log("🚀 loadData() triggered for tab:", activeTab);
@@ -24,6 +26,7 @@
         accreditation = await fetchFromAPI("/objectives");
       } else if (activeTab === "course") {
         courses = await fetchFromAPI("/courses");
+        overview = await fetchFromAPI("/standards");
       }
     } catch (err: any) {
       console.error("❌ Error:", err);
@@ -54,4 +57,8 @@
   <Alerts />
 
   <Tabs bind:activeTab={activeTab} {setActiveTab} {accreditation} {courses} />
+  
+  {#if activeTab === 'course'}
+    <Overview bind:overview={overview} />
+  {/if}
 {/if}
