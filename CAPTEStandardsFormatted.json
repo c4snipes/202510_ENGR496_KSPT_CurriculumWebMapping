@@ -224,8 +224,76 @@
     "objective_text": "The clinical education component of the curriculum includes clinical education experiences for each student that encompass health and wellness, prevention, management of patients/clients with diseases and conditions representative of those commonly seen in practice across the life span and the continuum of care; in practice settings representative of those where physical therapy is practiced. Evidence of Compliance Narrative: ● Describe the clinical education practice settings in which all students are required to participate. ● Describe how the program monitors that each student has the required experiences. ● Describe the expectations for management of all aspects of patient and client services as appropriate to the specific clinical experience across the life span and continuum of care. For developing programs only: Address the bullets below: • Describe the clinical education practice settings in which all students are required to participate that are appropriate for the first full-time and any part-time clinical experiences. ● Describe how the program will monitor that each student has the required experiences. ● Describe the expectations for management of all aspects of patient and client services as appropriate to the specific clinical experience across the life span and continuum of care. Appendices and On-site Material: See Self-Study Report or Application for Candidacy Instructions and Forms"
   },
   {
-    "objective_code": "7A",
-    "objective_text": "The physical therapist professional curriculum includes content and learning experiences in the biological, physical, behavioral, and movement sciences necessary for entry-level practice. Topics covered include: ● Anatomy, physiology, pathology, and cellular/tissue health throughout the life span for the included body systems: • Cardiovascular. • Endocrine and metabolic. • Gastrointestinal. • Genital and reproductive. • Hematologic. • Hepatic and biliary. • Immune. • Integumentary. • Lymphatic. • Musculoskeletal. • Neurological. • Pulmonary. • Renal and urologic systems. ● Body system interactions. ● Differential diagnosis. ● Health and surgical conditions seen in physical therapy. ● Genetics. ● Exercise science."
+    "objective_code": "7A Cardiovascular",
+    "objective_text": "The curriculum includes content and learning experiences related to cardiovascular anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Endocrine and Metabolic",
+    "objective_text": "The curriculum includes content and learning experiences related to endocrine and metabolic anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Gastrointestinal",
+    "objective_text": "The curriculum includes content and learning experiences related to gastrointestinal anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Genital and Reproductive",
+    "objective_text": "The curriculum includes content and learning experiences related to genital and reproductive anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Hematologic",
+    "objective_text": "The curriculum includes content and learning experiences related to hematologic anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Hepatic and Biliary",
+    "objective_text": "The curriculum includes content and learning experiences related to hepatic and biliary anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Immune",
+    "objective_text": "The curriculum includes content and learning experiences related to immune anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Integumentary",
+    "objective_text": "The curriculum includes content and learning experiences related to integumentary anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Lymphatic",
+    "objective_text": "The curriculum includes content and learning experiences related to lymphatic anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Musculoskeletal",
+    "objective_text": "The curriculum includes content and learning experiences related to musculoskeletal anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Neurological",
+    "objective_text": "The curriculum includes content and learning experiences related to neurological anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Pulmonary",
+    "objective_text": "The curriculum includes content and learning experiences related to pulmonary anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Renal and Urologic",
+    "objective_text": "The curriculum includes content and learning experiences related to renal and urologic anatomy, physiology, pathology, and cellular/tissue health across the lifespan."
+  },
+  {
+    "objective_code": "7A Body System Interactions",
+    "objective_text": "The curriculum includes content on interactions among body systems as they relate to health, function, and physical therapy practice."
+  },
+  {
+    "objective_code": "7A Differential Diagnosis",
+    "objective_text": "The curriculum includes content and learning experiences in differential diagnosis relevant to physical therapy practice."
+  },
+  {
+    "objective_code": "7A Health and Surgical Conditions",
+    "objective_text": "The curriculum includes content on health conditions and surgical considerations commonly encountered in physical therapy."
+  },
+  {
+    "objective_code": "7A Genetics",
+    "objective_text": "The curriculum includes content and learning experiences related to genetics as it impacts patient health and physical therapy care."
+  },
+  {
+    "objective_code": "7A Exercise Science",
+    "objective_text": "The curriculum includes content and learning experiences related to exercise science necessary for entry-level practice."
   },
   {
     "objective_code": "7B",
