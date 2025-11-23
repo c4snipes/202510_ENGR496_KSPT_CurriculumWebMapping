@@ -304,8 +304,37 @@
     "objective_text": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care. Interventions"
   },
   {
-    "objective_code": "7D10",
-    "objective_text": "Select and perform physical therapy interventions for each of the following to achieve patient and client goals and outcomes: • Cardiovascular conditions • Pulmonary conditions. • Neurological conditions. • Musculoskeletal conditions. • Integumentary and lymphatic conditions. • Metabolic conditions. • Human development. • Pain and pain experiences. Management of the Delivery of Physical Therapy Services"
+      "objective_code": "7D10 Cardiovascular",
+      "objective_text": "Select and perform physical therapy interventions for Cardiovascular conditions to achieve patient and client goals and outcomes"
+    },
+  
+  {
+      "objective_code": "7D10 Pulmonary",
+      "objective_text": "Select and perform physical therapy interventions for Pulmonary conditions to achieve patient and client goals and outcomes.” 
+    },
+  {
+      "objective_code": "7D10 Neurological",
+      "objective_text": "Select and perform physical therapy interventions for Neurological conditions to achieve patient and client goals and outcomes.” 
+    },
+  {
+      "objective_code": "7D10 Musculoskeletal",
+      "objective_text": "Select and perform physical therapy interventions for Musculoskeletal conditions to achieve patient and client goals and outcomes.” 
+    },
+  {
+      "objective_code": "7D10 Human development ",
+      "objective_text": "Select and perform physical therapy interventions for Human development to achieve patient and client goals and outcomes."
+    },
+  {
+      "objective_code": "7D10 Pain and pain experiences",
+      "objective_text": "Select and perform physical therapy interventions for Pain and pain experiences to achieve patient and client goals and outcomes."
+    },
+  {
+      "objective_code": "7D10 Integumentary and Lymphatic",
+      "objective_text": "Select and perform physical therapy interventions for Integumentary and lymphatic conditions to achieve patient and client goals and outcomes.”
+    },
+  {
+      "objective_code": "7D10 Metabolic",
+      "objective_text": "Select and perform physical therapy interventions for Metabolic condition to achieve patient and client goals and outcomes.”   
   },
   {
     "objective_code": "7D11",
