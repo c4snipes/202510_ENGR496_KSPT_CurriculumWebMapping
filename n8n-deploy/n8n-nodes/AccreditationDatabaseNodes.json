@@ -1,0 +1,129 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        432,
+        128
+      ],
+      "id": "068f62e6-e855-4790-bdc8-0f7fe3aad45e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "https://drive.google.com/file/d/1uSJ3dknS9OM5eIw60q5vRFy64Opk7C_I/view?usp=drive_link",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        640,
+        128
+      ],
+      "id": "7cf5656b-f119-40d9-ad52-f5ce66374424",
+      "name": "Download file2",
+      "credentials": {
+        "googleApi": {
+          "id": "OZVFcL4Sg1ZdVql4",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "Please create a 3 column SQL table with the columns objective_code, objective_text, and application.\nPlease create insert statements for each accreditation standard in the file. The application should be Program or Course. If the accreditation standard could be mapped to a course, the value should be Course. If it can't, (graduation rate, faculty, etc.) it should be program.\nPlease make sure your text is strictly SQL with no comments or anything added.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        832,
+        128
+      ],
+      "id": "db725c12-c5f6-4108-a3a8-761317e68144",
+      "name": "Analyze document",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BUqb4pVFzDIsD0Z3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DROP TABLE IF EXISTS accreditation_objectives;\n{{ $json.content.parts[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1024,
+        128
+      ],
+      "id": "fc6286b0-f742-4f0e-b447-2bff0ddcaa23",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "DJDzKy0nH4ehvg04",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file2": {
+      "main": [
+        [
+          {
+            "node": "Analyze document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze document": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "558d88703fb65b2d0e44613bc35916258b0f0bf983c5d4730c00c424b77ca36a"
+  }
+}

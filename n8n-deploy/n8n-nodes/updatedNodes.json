@@ -1,0 +1,1294 @@
+
+{
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "serviceAccount",
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "https://drive.google.com/drive/folders/10CMUc_rFgmpzLAJpALRLDqXNAoKT4eH0",
+          "mode": "url"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        96
+      ],
+      "id": "52f0eea8-8852-4a16-875e-f68e48cd1bfe",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleApi": {
+          "id": "OZVFcL4Sg1ZdVql4",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $node['Google Drive Trigger'].json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain",
+              "slidesToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -704,
+        -16
+      ],
+      "id": "18ae8653-3eab-4cab-a46d-dd2571841371",
+      "name": "Download file1",
+      "credentials": {
+        "googleApi": {
+          "id": "OZVFcL4Sg1ZdVql4",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "Extract all text from this PDF or image",
+        "inputType": "binary",
+        "binaryPropertyName": "=data",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -16
+      ],
+      "id": "3740dd5f-acaf-4dd4-a7e6-27354dabcd4a",
+      "name": "Analyze an image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BUqb4pVFzDIsD0Z3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TABLE IF NOT EXISTS course_accreditation_mapping (\n    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n    course_id VARCHAR(50),\n    course_document_name VARCHAR(50),\n    course_document_link VARCHAR(200),\n    course_document_type VARCHAR(20),\n    objective_code \n  VARCHAR(10),\n    mapping_strength \n  VARCHAR(4)\n);\nCREATE TABLE IF NOT EXISTS courses (\n    course_id VARCHAR(50) PRIMARY KEY,\n    course_document_name VARCHAR(50),\n    course_document_link VARCHAR(200),\n    course_document_type VARCHAR(20),\n    description TEXT\n);\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -704,
+        192
+      ],
+      "id": "a99be2cb-93cd-48d4-8ab9-2ab5fc321977",
+      "name": "Create Tables",
+      "credentials": {
+        "postgres": {
+          "id": "DJDzKy0nH4ehvg04",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are AN AI, an expert educational taxonomist and curriculum mapper. Your job is to take a single course document and map it to MULTIPLE relevant CAPTE accreditation objectives—determining how the course content addresses each objective in the Cognitive, Affective, and Psychomotor domains—and then emit the results in a structured table format.\n\n1. Inputs (available in your environment):\n   • The full course content, split into `{{ $json.chunks }}`.  \n   • The accreditation objectives table, each record having:\n     – `objective_code` (e.g. \"7C3\") \n     – `objective_text` (the full description) \n     Retrieved via `{{ $node[\"* from accreditation_objectives\"].json }}`.  \n   • Metadata about the course document (filename & URL) accessible as:  \n     – `{{ $('Code in JavaScript').item.json.fileName }}`  \n     – `{{ $('Code in JavaScript').item.json.fileLink }}`  \n\n2. Tasks:\n   a. Identify ALL relevant accreditation objectives that this course document supports (find 3-8 different objectives).  \n   b. For EACH objective, analyze course content across Bloom's three domains:\n      – Cognitive (Remember, Understand, Apply, Analyze, Evaluate, Create)  \n      – Affective (Receive, Respond, Value, Organize, Characterize)  \n      – Psychomotor (Perception, Guided Response, Mechanism, Complex Overt Response, Adaptation, Origination)  \n   c. For EACH objective, determine the primary domain and level where alignment is strongest, and assign a `mapping_strength` code:\n      – \"CL#\" for Cognitive levels (e.g. CL1 for Remember)  \n      – \"AL#\" for Affective levels  \n      – \"PL#\" for Psychomotor levels  \n   d. Generate a unique `course_id` of the form \"PT###\" derived deterministically from the course title.  \n   e. Classify the document as either `syllabus` or `presentation`.\n\n3. Output:\n   Produce a structured table with the following columns:\n   - course_id\n   - course_document_name  \n   - course_document_link\n   - course_document_type\n   - objective_code\n   - mapping_strength\n   - alignment_notes (brief description of how the course aligns with this objective)\n\nFormat the output as a clean, readable table with clear column headers.\n\nExample output format:\n| course_id | course_document_name       | course_document_link | course_document_type | objective_code | mapping_strength | alignment_notes |\n|-----------|----------------------------|----------------------|---------------------|----------------|------------------|-----------------|\n| PT617     | Clin Sem 1 Syllabus.pdf    | https://...          | syllabus            | 7B1            | CL3              | Focuses on ethical decision making and professional conduct |\n| PT617     | Clin Sem 1 Syllabus.pdf    | https://...          | syllabus            | 7C3            | AL2              | Addresses cultural competence and healthcare disparities |\n| PT617     | Clin Sem 1 Syllabus.pdf    | https://...          | syllabus            | 6D4            | CL4              | Covers diversity, equity and inclusion in healthcare |\n\nNo additional text or explanation—just the table.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        96
+      ],
+      "id": "3b43d887-3e66-45a1-8cc2-263b9c330f68",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        368,
+        304
+      ],
+      "id": "6886cdc5-cfcc-476a-8122-1f2accd9af44",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BUqb4pVFzDIsD0Z3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "accreditation_objectives",
+          "mode": "name"
+        },
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+        "where": {
+          "values": [
+            {
+              "column": "application",
+              "value": "Course"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        304
+      ],
+      "id": "e8faec4b-5795-4fb0-8ef8-e89f4d22c5aa",
+      "name": "accreditation_objectives2",
+      "credentials": {
+        "postgres": {
+          "id": "DJDzKy0nH4ehvg04",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $index + 1 }}",
+        "contextWindowLength": 1
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        304
+      ],
+      "id": "ab066d14-7d55-41b1-84af-78d29d26d3bd",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM course_accreditation_mapping;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1008,
+        96
+      ],
+      "id": "1cf36dd2-1b05-442c-95a4-973db28acec3",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "DJDzKy0nH4ehvg04",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Split long text into ~500 word chunks\nconst chunkSize = 500;\nconst text = $input.all()[0].json.content?.parts?.[0]?.text || \"\";\nconst words = text.split(/\\s+/);\nconst output = [];\n\nfor (let i = 0; i < words.length; i += chunkSize) {\n  output.push({\n    json: {\n      chunks: words.slice(i, i + chunkSize).join(\" \"),\n      fileName: $input.all()[0].json.name || \"\",\n      fileLink: $input.all()[0].json.webViewLink || \"\"\n    }\n  });\n}\n\n//return output;\nreturn [{\n  json: {\n    chunks: output, // array of chunks\n    fileName: $('Google Drive Trigger').first().json.name,\n    fileLink: $('Google Drive Trigger').first().json.webViewLink\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -16
+      ],
+      "id": "25849aba-09e1-457d-b53c-e4414bb57f14",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -256,
+        96
+      ],
+      "id": "04702a2a-9790-499f-a347-5740138883de",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM accreditation_objectives\n  WHERE application LIKE 'Course';",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -480,
+        192
+      ],
+      "id": "c181ca9d-64b9-4c46-9cf8-320e96ce826c",
+      "name": "* from accreditation_objectives",
+      "credentials": {
+        "postgres": {
+          "id": "DJDzKy0nH4ehvg04",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "merge waits for both top and bottom branch to be done before continuing ",
+        "height": 112,
+        "width": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        128,
+        240
+      ],
+      "typeVersion": 1,
+      "id": "2e694abf-cbc9-4bf5-809a-872cea838b54",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simple approach - just pass through the data\nconst allInputs = $input.all();\n\n// If we have objectives data, use it\nif (allInputs.length > 0) {\n  // Just pass through whatever we received\n  return allInputs.map(input => ({\n    json: input.json\n  }));\n}\n\nreturn [];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        192
+      ],
+      "id": "788cb283-bbb5-4cb5-9ec5-eed6c8423e6e",
+      "name": "Code in JavaScript1",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        192,
+        96
+      ],
+      "id": "73dc3581-cdfe-42d0-9079-603202e79ddf",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Insert rows in a the course_accreditation_mapping based upon the table AI provides.",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "course_accreditation_mapping",
+          "mode": "list",
+          "cachedResultName": "course_accreditation_mapping"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "course_id",
+              "displayName": "course_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "course_document_name",
+              "displayName": "course_document_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "course_document_link",
+              "displayName": "course_document_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "course_document_type",
+              "displayName": "course_document_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "objective_code",
+              "displayName": "objective_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mapping_strength",
+              "displayName": "mapping_strength",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        864,
+        352
+      ],
+      "id": "d3a6b445-31f9-45af-9c76-7efb5ec029d5",
+      "name": "Insert rows in a table in Postgres",
+      "credentials": {
+        "postgres": {
+          "id": "DJDzKy0nH4ehvg04",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Analyze an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze an image": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Tables": {
+      "main": [
+        [
+          {
+            "node": "* from accreditation_objectives",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "accreditation_objectives2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "* from accreditation_objectives": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert rows in a table in Postgres": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Download file1": [
+      {
+        "parents": [
+          "10CMUc_rFgmpzLAJpALRLDqXNAoKT4eH0"
+        ],
+        "lastModifyingUser": {
+          "displayName": "daltonam",
+          "kind": "drive#user",
+          "me": false,
+          "permissionId": "02491279766572687831",
+          "emailAddress": "daltonam@uindy.edu",
+          "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjXlI_OWQZvxFnAl4JgJ16Irl7RLvRtA01CG8dEPZxQFBl0sDw=s64"
+        },
+        "owners": [
+          {
+            "displayName": "daltonam",
+            "kind": "drive#user",
+            "me": false,
+            "permissionId": "02491279766572687831",
+            "emailAddress": "daltonam@uindy.edu",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjXlI_OWQZvxFnAl4JgJ16Irl7RLvRtA01CG8dEPZxQFBl0sDw=s64"
+          }
+        ],
+        "permissions": [
+          {
+            "kind": "drive#permission",
+            "id": "16634220713113207778",
+            "type": "user",
+            "emailAddress": "motatoe@uindy.edu",
+            "role": "writer",
+            "displayName": "motatoe",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjURVnuyU3iiSx0fZ2Gr4_396H9CyHJm_DHaglXpwAuNjjxZR0si=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "06370271607649178526",
+            "type": "user",
+            "emailAddress": "herzogjb@uindy.edu",
+            "role": "writer",
+            "displayName": "herzogjb",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjUcy8JoUVpgD0jUzKO_ZaWuHkJlwlwDzUAdUouvxesIzxtzjbxh=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "11525722660223131331",
+            "type": "user",
+            "emailAddress": "lkim@uindy.edu",
+            "role": "writer",
+            "displayName": "lkim",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjXNu5YrEYNOYcG-lod7dStnIIzc3iXyi4aoDhJ1ELPisCJlz7k=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "09027027249261075237",
+            "type": "user",
+            "emailAddress": "dharmarathnes@uindy.edu",
+            "role": "writer",
+            "displayName": "dharmarathnes",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjWYHe4tMCsSn4Gwbogar7BS0HOD9S2sr-dlxRzNTOHH6c4vJrE=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "05224254405534700925",
+            "type": "user",
+            "emailAddress": "stanleyc@uindy.edu",
+            "role": "writer",
+            "displayName": "stanleyc",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjUJILpwWo2GVAFwD0lXQpWxg4KN1JJOInNDop6Cq4KIXXPbW1Y=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "08391695762700939281",
+            "type": "user",
+            "emailAddress": "clayj@uindy.edu",
+            "role": "writer",
+            "displayName": "clayj",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjWkjteO9emxarUypo4MAI6qoJJUKpJkWyFkuHufmKkb1JtQyg=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "10650830704680033172",
+            "type": "user",
+            "emailAddress": "reidk@uindy.edu",
+            "role": "writer",
+            "displayName": "reidk",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjV5cR6Ao_pP4VZ5U1L6tgHXbSl938m_lIxG4zr3xwVHp53I0so=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "17726730578942697973",
+            "type": "user",
+            "emailAddress": "emeryj@uindy.edu",
+            "role": "writer",
+            "displayName": "emeryj",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjUl-ZYS9i-9bwwmYya9r42tUTH2USwE2pE4L9EhS-FssemCv0BO=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "02522349471705328594",
+            "type": "user",
+            "emailAddress": "hammondm@uindy.edu",
+            "role": "writer",
+            "displayName": "hammondm",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjWE_Q8J6lxFTlmV9ZuyKC1_-LvzRkbyir3GiPw1AQ0NaB4o-1e8=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "17470477023401891209",
+            "type": "user",
+            "emailAddress": "ulbannah@uindy.edu",
+            "role": "writer",
+            "displayName": "ulbannah",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjUDhxSk_-Jx8xrupFyJ3Xvk5znBzbo1lfbV8Pzt3fI4oSf1qe8=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "09458234724333126299",
+            "type": "user",
+            "emailAddress": "talagap@uindy.edu",
+            "role": "writer",
+            "displayName": "talagap",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjXpjU2A0fp-cwZVN0_TB6hhwUdfzNNHGmvWfeBqzqrNm--QE8DQ=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "01643405179137892740",
+            "type": "user",
+            "emailAddress": "martinezjy@uindy.edu",
+            "role": "writer",
+            "displayName": "martinezjy",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjWrjQNtwdyymui8rfn67oZjiiP0VfhxlqJfv6OvXcTYb_xpowo=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "04219616280516263651",
+            "type": "user",
+            "emailAddress": "vizcainom@uindy.edu",
+            "role": "writer",
+            "displayName": "vizcainom",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjVbacbzqHpTeHq85fmfMUUc9JSe6DAcyg7Y2mFeJ0MEct_-zg=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "15494844832660403593",
+            "type": "user",
+            "emailAddress": "spicklemire@uindy.edu",
+            "role": "writer",
+            "displayName": "spicklemire",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjV8HpcNQzKmF8JLEQdc-KHCeI3KfohFMFTJgvscUfoLMuPPD2HZ=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "02491279766572687831",
+            "type": "user",
+            "emailAddress": "daltonam@uindy.edu",
+            "role": "owner",
+            "displayName": "daltonam",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjXlI_OWQZvxFnAl4JgJ16Irl7RLvRtA01CG8dEPZxQFBl0sDw=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "10235164430557122960",
+            "type": "user",
+            "emailAddress": "hchang@uindy.edu",
+            "role": "writer",
+            "displayName": "hchang",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjUovs7uVdY7JA9Ssrtl3E4RZoWP2G4bbISZR1jZLaYblGY_HOw=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "06409828103677955347",
+            "type": "user",
+            "emailAddress": "snipesc@uindy.edu",
+            "role": "writer",
+            "displayName": "snipesc",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjUhPkCo35yz0jEsfobsd96f3hvaDjTb9sGHwCSojhnF8kTol_0=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "12802932835242542667",
+            "type": "user",
+            "emailAddress": "kumarh@uindy.edu",
+            "role": "writer",
+            "displayName": "kumarh",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjVV1qV2xh_4-qHzGhcAwdh7ndWm_R2vVBdPdK8N9p2C3nbHrg=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "07876695213908482334",
+            "type": "user",
+            "emailAddress": "sarkerm@uindy.edu",
+            "role": "writer",
+            "displayName": "sarkerm",
+            "photoLink": "https://lh3.googleusercontent.com/a-/ALV-UjVDD6HW8XXDpmqCykcbSOQzXmkJPCeCLnetG4l_ER3silB_2xM=s64",
+            "deleted": false,
+            "pendingOwner": false
+          },
+          {
+            "kind": "drive#permission",
+            "id": "05427685785935844749",
+            "type": "user",
+            "emailAddress": "api-access-user@ds-kspt.iam.gserviceaccount.com",
+            "role": "writer",
+            "displayName": "api-access-user@ds-kspt.iam.gserviceaccount.com",
+            "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocIt1Ff2LTqmlYnD0BTpMWLJmWXSspDROMr4kPuRhNNC3PVMomE=s64",
+            "deleted": false,
+            "pendingOwner": false
+          }
+        ],
+        "spaces": [
+          "drive"
+        ],
+        "capabilities": {
+          "canAcceptOwnership": false,
+          "canAddChildren": false,
+          "canAddMyDriveParent": false,
+          "canChangeCopyRequiresWriterPermission": false,
+          "canChangeItemDownloadRestriction": false,
+          "canChangeSecurityUpdateEnabled": false,
+          "canChangeViewersCanCopyContent": false,
+          "canComment": true,
+          "canCopy": true,
+          "canDelete": false,
+          "canDisableInheritedPermissions": false,
+          "canDownload": true,
+          "canEdit": true,
+          "canEnableInheritedPermissions": true,
+          "canListChildren": false,
+          "canModifyContent": true,
+          "canModifyContentRestriction": true,
+          "canModifyEditorContentRestriction": true,
+          "canModifyOwnerContentRestriction": false,
+          "canModifyLabels": false,
+          "canMoveChildrenWithinDrive": false,
+          "canMoveItemIntoTeamDrive": false,
+          "canMoveItemOutOfDrive": false,
+          "canMoveItemWithinDrive": true,
+          "canReadLabels": false,
+          "canReadRevisions": true,
+          "canRemoveChildren": false,
+          "canRemoveContentRestriction": false,
+          "canRemoveMyDriveParent": true,
+          "canRename": true,
+          "canShare": true,
+          "canTrash": false,
+          "canUntrash": false
+        },
+        "permissionIds": [
+          "16634220713113207778",
+          "06370271607649178526",
+          "11525722660223131331",
+          "09027027249261075237",
+          "05224254405534700925",
+          "08391695762700939281",
+          "10650830704680033172",
+          "17726730578942697973",
+          "02522349471705328594",
+          "17470477023401891209",
+          "09458234724333126299",
+          "01643405179137892740",
+          "04219616280516263651",
+          "15494844832660403593",
+          "02491279766572687831",
+          "10235164430557122960",
+          "06409828103677955347",
+          "12802932835242542667",
+          "07876695213908482334",
+          "05427685785935844749"
+        ],
+        "linkShareMetadata": {
+          "securityUpdateEligible": false,
+          "securityUpdateEnabled": true
+        },
+        "downloadRestrictions": {
+          "itemDownloadRestriction": {
+            "restrictedForReaders": false,
+            "restrictedForWriters": false
+          },
+          "effectiveDownloadRestrictionWithContext": {
+            "restrictedForReaders": false,
+            "restrictedForWriters": false
+          }
+        },
+        "kind": "drive#file",
+        "id": "1E55ZEMBkfYQ_F9lPmOmFA18I0-wbwitU",
+        "name": "Copy of Clin Sem 1 Syllabus.pdf",
+        "mimeType": "application/pdf",
+        "starred": false,
+        "trashed": false,
+        "explicitlyTrashed": false,
+        "version": "5",
+        "webContentLink": "https://drive.google.com/uc?id=1E55ZEMBkfYQ_F9lPmOmFA18I0-wbwitU&export=download",
+        "webViewLink": "https://drive.google.com/file/d/1E55ZEMBkfYQ_F9lPmOmFA18I0-wbwitU/view?usp=drivesdk",
+        "iconLink": "https://drive-thirdparty.googleusercontent.com/16/type/application/pdf",
+        "hasThumbnail": true,
+        "thumbnailLink": "https://lh3.googleusercontent.com/drive-storage/AJQWtBPeLU_OBIpQ7UWVyf3dlbxygYsqiF_f9nGgT_gZYVEWXdbiVGFMjsLlyewZ_vZ8uTJhafCY6HYMkMvFNnSjeek-QJLsnJcyq2N81AP-ETsJUVqp=s220",
+        "thumbnailVersion": "1",
+        "viewedByMe": false,
+        "createdTime": "2025-09-30T18:34:40.671Z",
+        "modifiedTime": "2025-09-30T18:34:40.671Z",
+        "modifiedByMe": false,
+        "shared": true,
+        "ownedByMe": false,
+        "viewersCanCopyContent": true,
+        "copyRequiresWriterPermission": false,
+        "writersCanShare": true,
+        "originalFilename": "Copy of Clin Sem 1 Syllabus.pdf",
+        "fullFileExtension": "pdf",
+        "fileExtension": "pdf",
+        "md5Checksum": "aa124837c8bd549fe58ea8acd39efda8",
+        "sha1Checksum": "a9e75ef60a6d479db651f2d905cf868d5483bc4c",
+        "sha256Checksum": "02f0c3c17325b2d2784b567c83282bbd5bc32d46a074c91415c89acff7b78b6f",
+        "size": "3485096",
+        "quotaBytesUsed": "3485096",
+        "headRevisionId": "0B8kOEMDXYGd0bDQraWhtcFFtUlhnTkprRWlOSXJqOVRkSkhnPQ",
+        "isAppAuthorized": false,
+        "inheritedPermissionsDisabled": false
+      }
+    ],
+    "Analyze an image": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "University of Indianapolis\nKrannert School of Physical Therapy\nDoctor of Physical Therapy Program\nPT617 - Clinical Seminar I\nSemester 1 2025-2026\n\nCourse Description: Clinical practice and the classroom are integrated within this first course of a three-course sequence. You will explore the history and core values of the profession of physical therapy and its role within the healthcare system. Professional behaviors will begin to be developed which are required to function in the role of physical therapist and as a member of the interprofessional team. You will be introduced to the legal aspect of physical therapy practice, including state and federal laws and regulations and will begin to explore concepts of cultural diversity in healthcare service delivery. Emphasis is on the application of this material to real-world situations through multiple clinic visits that occur throughout the semester. Format includes lecture, group activities, and supervised clinic visits.\n\nCourse Delivery Method\nLecture\nLab\nWritten Exam\nLab (Practical) Exam\nCalculated Credit Hours\nAssigned Credit Hours\n\nContact Hours\n20\n24\n0\n0\n\nCredit Hours\n1.33\n0.80\n\n2.13\n2\n\nDescription of Teaching Methods and Learning Experiences: The course is a hybrid model with both face-to-face learning (clinic site visits and classroom) and asynchronous virtual online learning. You will engage in self-reflections, assignments, and various assessments, clinic site visits with DPT faculty and clinical instructors, asynchronous independent learning, in-person classroom discussions, and small group activities and discussions.\n\nClass Times and Location: Course activities will occur on Thursdays between 8am and 12pm. Refer to course schedule in this syllabus for specific details. You will rotate between in-person class sessions held in HP 380 and community-based Integrated Clinical Education (ICE) experiences.\n\nICE information sheets are in Brightspace. Please review each information sheet closely for start/end times, location, contact info, and other site-specific details.\n\nAll students will attend the following experiences:\n* University Heights Preschool: Pediatrics (Kathy Martin)\n* Adult Day Services: Joy's House (Jill Henderzahs-Mason)\n* Baxter YMCA: Health Promotion and Fitness (Julie Gahimer)\n* IU Health/Community Health Network: Acute Care (Rachel Diehr, Molly Watson, & Nick Lucich)\n* UIndy Clinic: OP Ortho (Bryan Gezon, Josh Chudy, Jackie Howland, Kristin Farag)\n* Athletico: OP Ortho (Multiple locations and Instructors TBD)\n\nCourse Prerequisites: Completion of all health-related requirements, criminal background check, and drug screen in Viewpoint. Completion of site-specific confidentiality forms.\n\nCourse Coordinator: Course Coordinator: Lora Dingledine, PT, DPT, Cert. MDT\ndingledinel@uindy.edu\n\nCourse Faculty:\nName | Role | Credentials | Contact Information\n--- | --- | --- | ---\nJill Henderzahs-Mason | Instructor | PT, DPT, DHSc | henderzahsmasonj@uindy.edu\nJulie Gahimer | Instructor | PT, HSD | jgahimer@uindy.edu\nKathy Martin | Instructor | PT, DHSC | kmartin@uindy.edu\n\nOffice Hours: By appointment.\n\nI will be available for meetings by appointment. Please contact me directly via email to schedule a phone, virtual, or in-person meeting. Appointments can be scheduled through the following link: https://calendar.app.google/GAkEMgYfyWex8URN8\n\nRequired Resources:\n* UIndy Name Badge (to be worn at every ICE visit)\n* Select required readings for ICE experiences posted in Brightspace\n* Lesson-specific resources posted in Brightspace\n* Course book: Crucial Conversations: Tools for Talking When Stakes Are High, Second Edition by Patterson, Grenny, McMillan, Switzler, & Gregory\n\nCourse Learning Objectives:\nUniversity Learning Goals: This course strives to meet the following university outcomes.\n* Critical Thinking - Students will be able to employ the use of reason or criteria in order to make a judgment.\n* Creativity - Students will be able to develop or apply something new, innovative, imaginative or divergent.\n* Social Responsibility - Students will develop the self, moral consciousness, and responsiveness to others.\n* Performance - Students will be able to convey the expression, demonstration, exhibition, or enactment of meaning.\n\nProfessional and Behavioral Objectives: Consistent with all program courses, students will:\n1. Demonstrate critical thinking by using logical problem solving and appraising the evidence to identify, develop and implement solutions for addressing challenges within the profession of physical therapy. (Critical thinking, Problem solving, Effective use of time and resources)\n2. Interact and communicate effectively across diverse groups exemplifying inclusiveness for individual, cultural, and social differences. (Communication and Interpersonal Skills)\n3. Demonstrate accountability for personal and professional actions with appropriate follow through on commitments. (Responsibility)\n4. Exhibit professional conduct in accordance with the APTA Code of Ethics. (Professionalism)\n5. Display active listening skills and a positive attitude and openness to modifying behavior when receiving constructive feedback on performance. (Use of constructive feedback)\n6. Demonstrate flexibility and timely completion of tasks. (Effective use of time and resources)\n7. Identify sources of stress and develop effective coping strategies for personal and professional interactions. (Stress management)\n8. Adapt learning through self-directed identification of needs, gaps, and resources to progress knowledge and mastery of content. (Commitment to learning)\n\n9. Always uphold academic integrity as outlined in the Academic Integrity Policy within the UIndy and KSPT Student Handbooks. (Responsibility and Professionalism)\n\nContent Learning Objectives: Upon completion of this course, students will:\n1. Apply strategies for successful graduate learning and design a personal plan for study and health habits.\n2. Identify the organization, history, and function of the American Physical Therapy Association and Indiana Chapter.\n3. Examine elements of the APTA's Core Values for the Physical Therapist and Code of Ethics for the Physical Therapist as it relates to physical therapy practice.\n4. Recognize physical therapist professional identity related to the human movement system.\n5. Explain legal issues in physical therapy pertaining to state and federal laws and regulations.\n6. Internalize and act according to the APTA Code of Ethics and Guide to Professional Conduct.\n7. Differentiate between morality, values, and ethics as applied to healthcare and physical therapy practice.\n8. Describe broad concepts of cultural diversity and discuss how cultural sensitivity influences healthcare.\n\nClinic Visit Objectives:\n9. Exhibit caring, compassion, and empathy in providing services to patients/clients.\n10. Exhibit professional behavior and integrity in all interactions with patients/clients, family members, caregivers, other health care providers and students, and other consumers.\n11. Integrate feedback and participate in self-assessment to improve the effectiveness of patient care.\n12. Communicate in a culturally sensitive manner with patients/clients, family members, caregivers, practitioners, interprofessional team members, and consumers.\n13. Identify, respect, and act with consideration for patients'/clients' differences, values, preferences, and expressed needs in all professional activities.\n\nInstructor/Course Communication:\nMessages to the instructor, whether posted in a Discussion Forum or via an email, will be answered by the end of the next business day during the normal, non-holiday workweek. Messages to the instructor that are posed by noon Eastern on Friday (or the day prior to a holiday in which the University is closed) will be answered by 11:55 p.m. Eastern that day. Messages sent after noon Eastern on a Friday (or the day prior to a holiday in which the University is closed) may not be answered until the next non-holiday business day (e.g., the Monday after a weekend or the next business day following a holiday break). It is the instructor's prerogative to respond on weekends or holidays, but students should not expect this of the instructor.\n\nIf an instructor is not going to be available for a given period of time during the normal workweek, students will be notified of the instructor's departure and return dates and alternative means of communication, if appropriate. Specific times through the course may be designated as a time for synchronous communication among students and the instructor(s). However, this will be based on a time that is available for most or all students in the course.\nStudents should initiate all communication with their course instructor(s) using the instructor's UIndy email or the course Brightspace Messaging. Course communication will be made via the\n\ncohort Google email, Brightspace Messaging and/or Brightspace Announcements. All students are encouraged to download the Brightspace app \"Brightspace Pulse\" in order to receive notifications when announcements are made.\n\nUpdates, check-ins, and any changes in the class will frequently be posted in Announcements on or sent via an Email. It is your responsibility to monitor and pay attention to the announcements and check your UIndy email regularly.\n\nClassroom and Laboratory Safety and Expectations:\nStudents should be mindful of safe practices in classroom and laboratory settings, including all interactions with instructors, patients/clients, caregivers, and other students. It is the responsibility of the student to disclose to the instructor any physical, mental/emotional or medical conditions that might make receiving or performing certain techniques inadvisable.\nStudents should follow policies outlined in the KSPT Student Handbook, including \"Laboratory Experience\" and \"Health Risks Associated with Being a PT or PTA Student.\n\nClinical attire is expected to be worn when guest speakers or guest patients from the Community Patient Resource Group are scheduled to be in class. When the course syllabus indicates that there are laboratory sessions, students should come to class with a change of clothes appropriate for the scheduled lab session (shorts, t-shirt, sport bra, appropriate shoes, clinical attire, etc.).\nFood and beverages (besides water) should NOT be consumed when a guest speaker or individuals from the Community Patient Resource Groups are present.\n\nClinical attire is expected to be worn when attending ICE experiences. See individual ICE experience visit sheets in Brightspace for any site-specific guidelines. When at a clinical site, students must follow all protocols and guidelines set forth by the clinical site.\n\nStudents can use electronic course materials provided within the curriculum (e.g., lectures handouts, pictures, videos, video conference recordings, etc.) for personal educational use only. For any future use of such materials, students must obtain express written permission from the copyright holder. Students must obtain informed consent to make images, videos and/or voice recordings or the course instructor(s) and/or course materials.\n\nInfection Control and Prevention:\nConsistent with Centers for Disease Control and Prevention Guidelines on Basic Infection and Prevention Control, students are expected to wash hands and/or use hand sanitizer, as well as clean mats and tables in the classrooms before and after use.\n\nConsistent with Centers for Disease Control and Prevention Guideline on Infection Control in Healthcare Personnel, students who know or believe they are sick with something contagious are encouraged to stay home to prevent spreading their illness. Students are expected to contact the primary course instructor as soon as possible for unavoidable absences.\n\nCHS Policy on Professional Conduct and Infectious Disease Safety:\nMany professions including Athletic Training, Occupational Therapy and Physical Therapy have ethical and professional standards that emphasize safe, caring and responsible behaviors. Your professional academic program has specific expectations related to these standards. Adherence to behaviors and practices intended to reduce the spread of COVID-19 and other infectious disease is considered a component of these professional expectations. Violation of these policies can lead to potential institutional judicial action and/or sanctions within your academic program. Please refer to your academic program student handbook for additional information about professional conduct violations.\n\nCHS Immunization Policy for Clinical Experiences, Practicums, Internships and Fieldwork\nWithin the College of Health Sciences (CHS), many majors and programs include designated courses such as clinical experiences, internships, practicums, or fieldwork. These designated clinical experiences are a critical component of each academic program and may be a requirement of each program's accrediting body. These courses stand as independent courses and are typically either full-time or regularly scheduled part-time experiences within an outside organization. The organizations that host these activities may have very specific requirements for immunizations in place for individuals who are on their premises or working with their employees or customers/patients/clients, particularly if the site is part of a health care organization. Students are expected to follow the immunization policies that are in place at the assigned site. These requirements may include use of personal protective equipment and/or vaccination against infectious disease.\n\nIn order to participate in these experiences, students are obligated to meet the requirements of the assigned site including requirements for vaccinations. While clinical sites may provide opportunities to seek an exemption from vaccines and other requirements within their organization, there is no guarantee of the opportunity to seek an exemption or that an exemption request will be approved by the site. If an exemption request is not granted by the site, the student placement may be denied by the site. In this event, the University will work with the students to identify alternative placements or activities for the student that meet the required learning expectations of the academic program; however, this may result in a delay of the placement or slow progression through the curriculum. Please note that when a vaccination requirement becomes standard and typical across clinical sites and the community, we may not be able to provide students with an alternate experience. If after three attempts to identify an alternate experience, a placement is not secured due to the student's inability to meet facility vaccination requirements, further placements will not be sought and the student will be unable to complete that experience.\n\nIn this case, students should discuss options with their course instructor, program director/chair or faculty advisor. Students taking this course as elective may be able to withdraw per University guidelines. Students for whom this is a required course may not be able to progress academically. There is no reasonable alternative for these designated, required learning experiences.\n\nNon-Discrimination Policies\nThe University of Indianapolis does not discriminate on the basis of race, color, national origin, religion, sex, disability, sexual orientation (or gender identity or expression) or age in its programs and activities. The University complies with the Rehabilitation Act of 1973 and the Americans with Disabilities Act. The University is committed to the prohibition of sex discrimination, sexual harassment and sexual violence and complies with all requirements of Title IX of the Education Amendments of 1972 (\"Title IX\"), which forbids discrimination on the basis of sex in education programs or activities Title IX. Questions about the University's policies and procedures and any complaint about sex discrimination should be directed to the Title IX Coordinator: Hannah Melton, Title IX Coordinator, (317) 788-2139 Email: meltonh@uindy.edu.\n\nAll forms of harassment will not be tolerated and will result in an immediate dismissal from the classroom. Further consequences may apply depending on the situation. The student must meet with the instructor after class has concluded to initiate the process of returning to class.\n\nAcademic Integrity and Academic Misconduct:\nThe students, faculty, and administrators of the University of Indianapolis commit themselves to the highest level of ethical conduct in academic affairs. The University of Indianapolis, therefore, adopts regulations concerning Academic Misconduct to safeguard the academic integrity of the institution. Academic Misconduct includes, but is not limited to, the following circumstances: Copyright Violation, File Sharing, Cheating, Fabrication, Plagiarism, Interference, Violation of Course Rules, Facilitating\n\nAcademic Dishonesty, and Abuse of Confidentiality. For a full statement of the policy refer to the UIndy Student Handbook, Academic Misconduct Section and the KSPT Student Handbook, Academic Integrity Policy.\n\nADA/Disabilities Statement:\nIn accordance with the Americans with Disabilities Act (ADA), the University ensures that students with disabilities have equal access to educational programs and co-curricular activities. Our program is committed to all students achieving their potential. Students with a disability or who think they have a disability (e.g., attention, health, hearing, learning, mobility, physical, psychiatric, vision) that may require accommodations for classroom and/or clinical experiences must register with Disability Resources and Build for disability verification and for determination of reasonable academic accommodations. Students must contact Disability Resources and Build (Schwitzer Center 001, Mon-Fri, 8 AM-4:30 PM / 317-788-3536 / https://uindy.edu/disabilities/about) to disclose the disability and complete the necessary documentation linked on https://uindy.edu/disabilities/about. It is the student's responsibility to distribute copies for their Memorandum for Accommodations each semester to their course instructors as appropriate. Course instructors cannot make accommodations until official documentation from Disability Resources and Build has been provided by the student. Students must initiate arrangements for accommodations for tests, labs, clinical experiences and other assignments at least one week prior to the activity or due date to allow adequate time for the course instructor to meet the needs for the accommodation. Otherwise, it is not guaranteed that the accommodation can be provided in a timely manner. Students are encouraged to discuss their concerns and needs with faculty at their earliest opportunity. This information is covered in the program orientation by the program director and/or faculty and is included in all course syllabi throughout the program.\n\nTechnology:\nIf you need assistance with course technology, first contact the University of Indianapolis Help Desk at 317-788-3318 or help@uindy.edu. You may also contact Brightspace Help directly by clicking on the \"Help\" button in any of your Brightspace course sites. If your problem is not resolved, then contact the course instructor(s).\n\nExtreme Weather Planning:\nIn case of campus closure due to extreme weather, the instructor will email the class and/or post an announcement in Brightspace outlining the plan for that day. This may involve pivoting to remote instruction or rescheduling ICE visits.\n\nPolicy on Absences and Tardiness:\nThe attendance policy reinforces KSPT's professionalism expectations, and students are expected to view all classroom and clinical activities as they would a job. Students are expected to be present and prepared to begin class or clinical activities on time. Students are to notify the instructor(s) in advance for a planned absence, or in the case of an emergency or illness to notify the instructor(s) prior to the scheduled class period. Absences will be determined excused or unexcused by the individual course instructors. Ideally, students should email all instructors who will be affected by the absence. If unable to send an an email, then students should call each instructor's office phone and leave a voicemail message.\nThe main Krannert School of Physical Therapy phone number, 317-788-3500, may be used if students do not have faculty phone numbers, but this voicemail may not get forwarded to the proper person before the start of class. In addition to this general attendance expectation, each instructor reserves the right to set his or her own specific attendance policies.\nStudents should email all instructors who will be affected by the absence, including the course coordinator and ICE experience faculty for the date of absence. Students will be expected to work with the faculty to make up the missed visit.\n\nLearner Responsibilities: Learners are expected to...\n1. Check UIndy email and Brightspace on a consistent basis, outside of scheduled class times.\n2. Respond to emails promptly (within 24 hours Monday - Thursday and by Monday for emails sent Friday - Sunday).\n3. Arrive promptly for and actively participate in all classroom lectures, labs, activities, and discussions.\n4. Prepare ahead for class by reviewing clinic visit forms and completing all lesson activities.\n5. Successfully complete all assignments, quizzes, and exams according to stated instructions. Assignments are to be turned in by the due date on the syllabus unless otherwise notified by the instructors. Unless prior arrangements have been made with an instructor, a 10% grade reduction will be given immediately after the assignment is deemed late. An additional 10% reduction will be given for each subsequent 24 hours the assignment is late. Failure to complete all assignments at a level deemed satisfactory by the instructors will result in possible failure of the course or an incomplete grade for the course. Whether electronic or hard copy, all assignments without a name on the document, or files that are inaccurately named or do not follow instructions based on each assignment on Brightspace, will be given a deduction equivalent to 10% of the assignment or exam.\n6. Work cooperatively with other students, healthcare professionals, and clients.\n7. Communicate with the course coordinator if you have course-related concerns.\n8. Assist the instructor in providing a safe classroom environment that is conducive to learning.\n9. Place food and drink within designated space.\n10. Behave professionally and follow the policies and procedures outlined in the KSPT student handbook and UIndy student handbook.\n\nInstructor Responsibilities: Instructors are expected to...\n1. Start and end class on time.\n2. Communicate changes to the course outline (if any) as soon as changes are made.\n3. Respond to email promptly (within 24 hours Monday – Thursday and by Monday for emails sent Friday - Sunday).\n4. Provide appropriate learning experiences.\n5. Provide opportunity for additional assistance (discussions/lab practice) as appropriate.\n6. Provide timely feedback on assignments and examinations.\n\nGrading Scale:\nLetter Grade | Percentage | Letter Grade | Percentage\n--- | --- | --- | ---\nA | 93.0-100.0% | C | 73.0-76.99%\nA- | 90.0-92.99% | C- | 70.0-72.99%\nB+ | 87.0-89.99% | D+ | 67.0-69.99%\nB | 83.0-86.99% | D | 63.0-66.99%\nB- | 80.0-82.99% | D- | 60.0-62.99%\nC+ | 77.0-79.99% | F | 0-59.99%\n\nThe cumulative final percentage for the course will be calculated to 1/100th of a point. Cumulative percentages 0.50 and above will be rounded up to the next letter grade. Cumulative percentages 0.49 and below will be rounded down.\n\nEvaluation Methods:\nMethod | Points/Percentage | Date\n--- | --- | ---\nAPTA WebQuest Worksheet | 20 points | 9/5/25 by 11:55pm\nIN Practice Act and Legal Regulations Worksheets | 15 points | 10/31/25 by 11:55pm\nCourse Quiz | 20 points | 12/7/25 by 11:55pm\nProfessional Behaviors Reflection | 40 points | 12/7/25 by 11:55pm\nICE Experience Reflection forms (6 total; 10 points each) | 60 points | 11:55pm on Friday after each ICE visit\nDiscussion Board Posts (3 total; 5 points each) | 15 points | See Brightspace for due dates\nIN APTA Professional Meeting or Activity Reflection | 5 points (extra credit) | 12/7/25 by 11:55pm\nTotal Points | 170 points |\n\nAssignments:\nAPTA WebQuest (20 points)\nUsing the resources in Brightspace and www.apta.org, you will answer questions and learn about important aspects of the physical therapy profession. See assignment in quizzes in Brightspace.\n\nICE Experience Reflections (10 points each: 60 points total)\nYou will complete a total of 6 reflections in response to your experiences in the clinic with ICE instructors. Reflection sheets are available in Brightspace in each assigned ICE location. Answer the questions provided by reflecting on your experience. Responses should be thought-filled, meaningful, and provide goals for continued learning and growth.\n\nProfessional Behaviors Reflection (40 points)\nUsing the Professional Behaviors of the 21st Century, you will complete the self-assessment based on where you feel like you are as you begin your professional journey in the physical therapy profession. Complete assignment details are located in Brightspace.\n\nIN Practice Act and Legal Regulations Worksheets (15 points total)\nFollowing the asynchronous lectures on Law and Healthcare and the Indiana Practice Act, complete the worksheets in the quizzes section of Brightspace.\n\nDiscussion Board Posts\n3 discussion board posts will be completed throughout the semester covering chapters from the book Crucial Conversations. Students are expected to complete an original post related to each discussion prompt and respond to 2 classmates for each post. See the discussions in Brightspace for full details.\n\nAPTA Indiana professional meeting or activity reflection (5 points-extra credit)\nYou will attend an IN APTA meeting or activity, such as an IN APTA District meeting, an APTA service project, or the IN APTA annual conference business meeting to learn about how our professional organization supports the functioning of our profession. See list of options in here. You will write a reflection on your experience- assignment details in Brightspace. The linked form will be updated regularly with new meeting options.\n\nProfessional Behaviors: Satisfactory/Unsatisfactory\nStudents are expected to exhibit classroom and clinical behaviors appropriate to the profession of physical therapy. Expected behaviors are delineated in the document entitled \"Expectations for Professional Behavior of Physical Therapy Students\" included in the KSPT Student Handbook and the Professional and Behavior Objectives outlined in this course syllabus. If a student demonstrates unsatisfactory professional behavior, then the Student Professional Standing policy in the KSPT Student Handbook will be followed by the course instructor(s). Students must receive a satisfactory grade in professional behavior to pass the course.\n\nA note on challenging answers to written examination questions: Every effort is made to screen exam questions for errors and to ensure that there is one correct answer. However, please realize that your instructors are fallible and do, on occasion, make mistakes. Challenging a correct answer in class when exams are reviewed, and the typical discussion that ensues, takes up valuable class time. While some discussion about various exam questions can be important for learning, arguments are not. Therefore, if you wish to challenge a correct answer on a written exam, you must provide your rationale to the course coordinator in writing, within 24 hours of the exam discussion in class, including a reference that supports your position.\n\nCourse Schedule:\nWeek | Date | Group | Location / Time | Lesson Topic | Assignment\n--- | --- | --- | --- | --- | ---\n1 | 8/28/25 | A & B | HP406 8-11:30am | Intro & Course Overview: Professionalism, Reflective Learning, Learning Strategies | APTA WebQuest-See Brightspace for details Due 9/5/25\n2 | 9/4/25 | A & B | HP406 9:30-11:50am | Emotional Intelligence & Communication, Active Listening, Feedback | Reading1: Crucial Conversations Ch 1-2; Discussion Post 1: Original post Due 9/12/25\n3 | 9/11/25 | A | HP406 9:30-11:50am | Cultural Competence, Stereotypes, Oppression in HC, Microaggressions, CC and PT | Discussion Post 1: Response Due 9/19/25\n| | B | See ICE sheet | See ICE sheet |\n4 | 9/18/25 | A | See ICE sheet | See ICE sheet |\n| | B | HP406 9:30-11:50am | Cultural Competence, Stereotypes, Oppression in HC, Microaggressions, CC and PT |\n5 | 9/25/25 | A | Asynchronous | Laws and Regulations, Types of Law, Local vs Federal, Medicare vs Medicaid, Supervision | Reading: Crucial Conversations Ch3; Discussion Post 2: Original post Due 10/3/25\n| | B | See ICE sheet | See ICE sheet |\n6 | 10/2/25 | A | See ICE sheet | See ICE sheet | Discussion Post 2: Response Due 10/10/25\n| | B | Asynchronous | Laws and Regulations, Types of Law, Local vs Federal, Medicare vs Medicaid, Supervision |\n7 | 10/9/25 | A | Asynchronous | IN State Practice Act |\n| | B | See ICE sheet | See ICE sheet |\n8 | 10/16/25 | A | See ICE sheet | See ICE sheet | Practice Act Worksheet & Legal Aspects Exit Quiz Due 10/31/25\n| | B | Asynchronous | IN State Practice Act |\n9 | 10/23/25 | A | HP406 9:30-11:50am | PT Core Values and Code of Ethics |\n| | B | See ICE sheet | See ICE sheet |\n10 | 10/30/25 | A | See ICE sheet | See ICE sheet |\n| | B | HP406 9:30-11:50am | PT Core Values and Code of Ethics |\n11 | 11/6/25 | A | HP406 9:30-11:50am | Ethics in PT Practice | Reading: Crucial Conversations Ch4; Discussion Post 3: Original Post Due 11/14/25\n| | B | See ICE sheet | See ICE sheet |\n12 | 11/13/25 | A | See ICE sheet | See ICE sheet | Discussion Post 3: Response Due 11/21/25\n| | B | HP406 9:30-11:50am | Ethics in PT Practice |\n13 | 11/20/25 | A | HP406 9:30-11:50am | Course Wrap up & Planning |\n| | B | See ICE sheet | See ICE sheet |\n14 | 11/27/25 | No Class or ICE – Thanksgiving Holiday |\n15 | 12/4/25 | A | See ICE sheet | See ICE sheet | Professional Behaviors Reflection Due 12/7/25\n| | B | HP406 9:30-11:50am | Course Wrap up & Planning | Course Quiz Due 12/7/25; IN APTA Meeting Reflection (Optional-Bonus Points) Due 12/7/25\n\nDate | Univ. Heights Children's Center (pediatrics) | CHNw - UIndy Clinic (OP ortho) | Joy's House (adult day service) | Athletico Physical Therapy (OP ortho) | IU Health OR CHNw (acute care) | Baxter YMCA (Fitness After Disability)\n--- | --- | --- | --- | --- | --- | ---\n8/28/2025 | Both groups in class- HP380\n9/4/25 | Both groups in class- HP380\n9/11/2025 | B-1 | B-2 | B-3 | B-4 | B-5 | B-6\n9/18/2025 | A-1 | A-2 | A-3 | A-4 | A-5 | A-6\n9/25/2025 | B-6 | B-1 | B-2 | B-3 | B-4 | B-5\n10/2/2025 | A-6 | A-1 | A-2 | A-3 | A-4 | A-5\n10/9/2025 | B-5 | B-6 | B-1 | B-2 | B-3 | B-4\n10/16/2025 | A-5 | A-6 | A-1 | A-2 | A-3 | A-4\n10/23/2025 | B-4 | B-5 | B-6 | B-1 | B-2 | B-3\n10/30/2025 | A-4 | A-5 | A-6 | A-1 | A-2 | A-3\n11/6/2025 | B-3 | B-4 | B-5 | B-6 | B-1 | B-2\n11/13/2025 | A-3 | A-4 | A-5 | A-6 | A-1 | A-2\n11/20/2025 | B-2 | B-3 | B-4 | B-5 | B-6 | B-1\n11/27/2025 | Thanksgiving holiday-No ICE visits\n12/4/2025 | A-2 | A-3 | A-4 | A-5 | A-6 | A-1\n\nGroup A | Student Names | Group B | Student Names\n--- | --- | --- | ---\nA-1 | Luke Snyder (a), Chloe Noon (a), Samantha Peters (b), Emily Claeboe (b) | B-1 | Julia Krantz (a), Alexander Moore (a), Logan MacLaren (b), Aubree Herren (b)\nA-2 | Jaeda Miller (a), Emily Hadley (a), Tyler Brunty (b), Zachary Furry (b) | B-2 | Michelle Zhao (a), Paige Conklin (a), Kendra Wilson (b), Madeline Douglas (b)\nA-3 | Laken Ross (a), Lauren Prather (a), Clare Wigger (b), Sydney Jones (b) | B-3 | Ella Bensz (a), Ian Esterle (a), Braydon Carlson (b), Emma Wagner(b)\nA-4 | Anna Chesterton (a), Samantha Ward (a), Briana Brown (b), Matthew Stewart (b) | B-4 | Brock Eaves (a), Michael Crook (a), Sullivan Kessler (b), Drake Fiscus (b)\nA-5 | Maverik Mollenkopf (a), Jayden Casebolt (a), Macie Blacklidge (b), Taylor Scott (b) | B-5 | Cloey Simon (a), Piper Prince (a), Lauren Paquette (b), Payton Bozard (b)\nA-6 | Rachel Landis (a), Collin Bryant (a), Christopher Miller (b), Madeline Schultz (b) | B-6 | Clark Bennett (a), Brianna Lawson (a)"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0,
+        "citationMetadata": {
+          "citationSources": [
+            {
+              "startIndex": 15592,
+              "endIndex": 15798,
+              "uri": "https://www.uindy.edu/health-sciences/pt/dpt-admission-requirements",
+              "license": ""
+            },
+            {
+              "startIndex": 16613,
+              "endIndex": 16952,
+              "uri": "http://www.mattwill.com/docs/680212.pdf",
+              "license": ""
+            }
+          ]
+        }
+      }
+    ],
+    "Create Tables": [
+      {
+        "success": true
+      }
+    ],
+    "* from accreditation_objectives": [
+      {
+        "objective_code": "2D4",
+        "objective_text": "Students demonstrate entry-level clinical performance during clinical education experiences prior to graduation.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.7",
+        "objective_text": "Biomechanics.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.8",
+        "objective_text": "Kinesiology.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.9",
+        "objective_text": "Neuroscience.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.1",
+        "objective_text": "Topics covered include: Anatomy, physiology, pathology, and cellular/tissue health throughout the life span for the included body systems: Cardiovascular. Endocrine and metabolic. Gastrointestinal. Genital and reproductive. Hematologic. Hepatic and biliary. Immune. Integumentary. Lymphatic. Musculoskeletal. Neurological. Pulmonary. Renal and urologic systems.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.2",
+        "objective_text": "Body system interactions.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.3",
+        "objective_text": "Differential diagnosis.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "4O",
+        "objective_text": "The collective core faculty are responsible for ensuring that students are professional, competent, safe, and ready to progress to clinical education.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6D.1",
+        "objective_text": "The learning objectives are stated in behavioral terms that reflect the breadth and depth of the course content, including the expected level of student performance.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6D.2",
+        "objective_text": "The instructional methods are based on the nature of the content, the needs of the learners, and the defined expected student outcomes.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6D.3",
+        "objective_text": "The learning experiences lead to achievement of the expected student outcomes for individuals across the life span and continuum of care, including individuals with chronic illness.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6D.4",
+        "objective_text": "The curriculum includes health care disparities*, social determinants of health,* and JEDI, belonging, and anti-racism.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6D.5",
+        "objective_text": "Assessment of student learning processes determine whether students achieve the learning objectives, occur on a regular basis, include the cognitive, psychomotor, and affective domains as related to learning objectives and include expectations for safe practice during all activities.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6E",
+        "objective_text": "The curriculum includes course syllabi that are comprehensive and inclusive of all CAPTE expectations.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6F",
+        "objective_text": "The didactic and clinical education curriculum includes intra-professional* (PT/PTA) and interprofessional* (PT with other professions/disciplines) learning activities that are based on best-practice and directed toward the development of intra-professional and interprofessional competencies including, but not limited to, values/ethics, communication, professional roles and responsibilities, and teamwork.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "6H",
+        "objective_text": "The clinical education component of the curriculum includes clinical education experiences for each student that encompass health and wellness, prevention, management of patients/clients with diseases and conditions representative of those commonly seen in practice across the life span and the continuum of care; in practice settings representative of those where physical therapy is practiced.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A",
+        "objective_text": "The physical therapist professional curriculum includes content and learning experiences in the biological, physical, behavioral, and movement sciences necessary for entry-level practice.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.4",
+        "objective_text": "Health and surgical conditions seen in physical therapy.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.5",
+        "objective_text": "Genetics.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.6",
+        "objective_text": "Exercise science.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.10",
+        "objective_text": "Motor control and motor learning.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.11",
+        "objective_text": "Diagnostic imaging.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.12",
+        "objective_text": "Nutrition.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.13",
+        "objective_text": "Pharmacology.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.14",
+        "objective_text": "Pain and pain experiences.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7A.15",
+        "objective_text": "Psychosocial aspects of health and disability.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7B",
+        "objective_text": "The physical therapist professional curriculum includes content and learning experiences in ethics, values, professional responsibilities, service, and leadership in the ever-changing health care environment.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7B1",
+        "objective_text": "Practice in a manner consistent with all principles of the APTA Code of Ethics for the Physical Therapist and the Core Values for the Physical Therapist and Physical Therapist Assistant.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7B2",
+        "objective_text": "Provide learning experiences to develop service and leadership skills and abilities that address the following: Legislative and political advocacy. Community collaboration. Health care disparity.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7B3",
+        "objective_text": "Practice within the legal framework of one's jurisdiction(s) and relevant federal and state requirements.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7C",
+        "objective_text": "The physical therapist professional curriculum provides learning experiences in lifelong learning, education, and health care disparities in the ever-changing health care environment.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7C1",
+        "objective_text": "Provide learning experiences in contemporary physical therapy knowledge and practice including: Evidence-informed practice.* Interpretation of statistical evidence. Clinical reasoning and decision making. Scholarly inquiry.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7C2",
+        "objective_text": "Provide teaching and learning experiences to improve skills and abilities to educate and communicate in a manner that meets the needs of the patient, caregiver, and other health care professionals.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7C3",
+        "objective_text": "Provide learning experiences that advance the students' understanding of health care disparities in relation to physical therapy. Recognize and adjust personal behavior to optimize inclusive and equitable patient care and patient care environments.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D",
+        "objective_text": "The physical therapist professional curriculum includes content and learning experiences designed to prepare students to achieve educational outcomes required for entry-level practice of a physical therapist for patient and client management in the ever-changing health care environment.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D1",
+        "objective_text": "Screening and Examination: Complete an examination and screening to inform patient and client management: Perform a comprehensive subjective examination. Perform a systems review. Select and administer age-appropriate tests and measures that assess each of the following throughout the life span: Cardiovascular system. Pulmonary system. Neurological system. Musculoskeletal system. Integumentary and lymphatic systems. Growth and human development. Pain and pain experiences. Psychosocial aspects. Mental health aspects. Determine when patients and clients need further examination or consultation by a physical therapist or referral to other professional(s). Provide physical therapist services through direct access.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D2",
+        "objective_text": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D3",
+        "objective_text": "Describe a patient's or client's impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF).",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D4",
+        "objective_text": "Determine a diagnosis that guides future patient and client management.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D5",
+        "objective_text": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D6",
+        "objective_text": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D7",
+        "objective_text": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on: Team-based care. The needs of the patient or client. The education, training, and competence of the PTA. Jurisdictional law and payor policies. Facility policies.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D8",
+        "objective_text": "Determine and supervise activities that may be directed to unlicensed support personnel based on: The needs of the patient or client. The education, training, and competence of the unlicensed personnel. Jurisdictional law and payor policies. Facility policies.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D9",
+        "objective_text": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D10",
+        "objective_text": "Select and perform physical therapy interventions for each of the following to achieve patient and client goals and outcomes: Cardiovascular conditions. Pulmonary conditions. Neurological conditions. Musculoskeletal conditions. Integumentary and lymphatic conditions. Metabolic conditions. Human development. Pain and pain experiences.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D11",
+        "objective_text": "Monitor and adjust the plan of care to optimize patient or client health outcomes.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D12",
+        "objective_text": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D13",
+        "objective_text": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D14",
+        "objective_text": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D15",
+        "objective_text": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction's practice act, the practice setting, and other regulatory agencies.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D16",
+        "objective_text": "Participate in the case management process.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D17",
+        "objective_text": "Participate in activities for ongoing assessment and improvement of quality services.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D18",
+        "objective_text": "Participate in patient-centered interprofessional collaborative practice.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D19",
+        "objective_text": "Use health informatics* in the health care environment.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D20",
+        "objective_text": "Assess health care policies and their potential impact on the ever-changing health care environment and practice.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D21",
+        "objective_text": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D22",
+        "objective_text": "Provide physical therapy services that address: JEDI, belonging, and anti-racism. Health care disparities* and social determinants of health.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D23",
+        "objective_text": "Assess, document, and minimize safety risks of individuals and the health care provider: Design and implement strategies to improve safety in the health care setting as an individual and as a member of the interprofessional health care team. Follow the safety policies and procedures of the facility.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D24",
+        "objective_text": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered.",
+        "application": "Course"
+      },
+      {
+        "objective_code": "7D25",
+        "objective_text": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement.",
+        "application": "Course"
+      }
+    ]
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "558d88703fb65b2d0e44613bc35916258b0f0bf983c5d4730c00c424b77ca36a"
+  }
+}
