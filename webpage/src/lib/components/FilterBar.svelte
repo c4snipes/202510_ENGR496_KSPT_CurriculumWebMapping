@@ -4,7 +4,7 @@
     <select id="capte-year" class="rounded border border-gray-300 px-2 py-1">
       <option>Select Year</option>
       <option>2024</option>
-      <option>2025</option>
+      <option>2016</option>
     </select>
   </div>
 
@@ -12,8 +12,8 @@
     <label for="semester">Semester:</label>
     <select id="semester" class="rounded border border-gray-300 px-2 py-1">
       <option>Select Semester</option>
-      <option>Fall</option>
-      <option>Spring</option>
+      <option>Semester I</option>
+      <option>Semester II</option>
       <option>Summer</option>
     </select>
 
