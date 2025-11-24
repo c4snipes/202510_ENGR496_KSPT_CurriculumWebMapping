@@ -493,28 +493,6 @@
     }
   },
   {
-    "CourseID": "PT 658",
-    "Timeline": "Semester I",
-    "CourseName": "IPP",
-    "Objectives": {
-      "1": {
-        "Description": "Design a project to promote self-directed learning specific to a topic of the student's choosing.",
-        "BloomsLevel": "CL6",
-        "CAPTEStandards": ["7B1"]
-      },
-      "2": {
-        "Description": "Create a final portfolio that provides evidence of experiences and learning products specific to the theme of the student's chosen topic.",
-        "BloomsLevel": "CL6",
-        "CAPTEStandards": ["7C1"]
-      },
-      "3": {
-        "Description": "Formally present learning experiences and project outcomes to an audience of faculty, classmates, other DPT students, and other members of the University community.",
-        "BloomsLevel": "CL6",
-        "CAPTEStandards": ["7C1"]
-      }
-    }
-  },
-  {
     "CourseID": "PT 681",
     "Timeline": "Semester I",
     "CourseName": "Exam & Intervention_MSK III",
@@ -1444,28 +1422,6 @@
     }
   },
   {
-    "CourseID": "PT 658",
-    "Timeline": "Semester II",
-    "CourseName": "IPP",
-    "Objectives": {
-      "1": {
-        "Description": "Design a project to promote self-directed learning specific to a topic of the student's choosing.",
-        "BloomsLevel": "CL6",
-        "CAPTEStandards": ["7B1"]
-      },
-      "2": {
-        "Description": "Create a final portfolio that provides evidence of experiences and learning products specific to the theme of the student's chosen topic.",
-        "BloomsLevel": "CL6",
-        "CAPTEStandards": ["7C1"]
-      },
-      "3": {
-        "Description": "Formally present learning experiences and project outcomes to an audience of faculty, classmates, other DPT students, and other members of the University community.",
-        "BloomsLevel": "CL6",
-        "CAPTEStandards": ["7C1"]
-      }
-    }
-  },
-  {
     "CourseID": "PT 656",
     "Timeline": "Semester II",
     "CourseName": "Admin Roles",
@@ -1733,6 +1689,641 @@
         "Description": "Actively participates in caseload discussions with interprofessional colleagues to optimize patient/client outcomes; delegates tasks to support staff as appropriate; identifies patient/client complexity model of care when scheduling patients/clients with a physical therapist assistant versus a physical therapist",
         "BloomsLevel": ["CL4", "AL3", "PL4"],
         "CAPTEStandards": ["7D7", "7D8"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 601",
+    "Timeline": "Semester I",
+    "CourseName": "Surface Anatomy",
+    "Objectives": {
+      "1": {
+        "Description": "Develop tactile skills including, but not limited to, layer palpation, tension, discrimination, soft tissue vitality and inherent movement and resiliency.",
+        "BloomsLevel": ["PL3"],
+        "CAPTEStandards": ["7D1C4", "7D1C5"]
+      },
+      "2": {
+        "Description": "Identify basic surface anatomy landmarks of the axial and appendicular skeleton including, but not limited to bony anatomy, connective tissue, selected joint & muslces, nervous tissue, distal pulses, visceral orientation.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7D1C4", "7D1C5"]
+      },
+      "3": {
+        "Description": "Value and contrast the relationships between cadaver anatomy and living organisms.",
+        "BloomsLevel": ["AL3", "AL3"],
+        "CAPTEStandards": ["7A"]
+      },
+      "4": {
+        "Description": "Exhibit tactile and social sensitivity",
+        "BloomsLevel": ["PL3"],
+        "CAPTEStandards": ["7B1", "7C3"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 610",
+    "Timeline": "Semester I",
+    "CourseName": "Human Gross Anatomy",
+    "Objectives": {
+      "NULL": {
+        "Description": "NULL",
+        "BloomsLevel": ["NL0"],
+        "CAPTEStandards": []
+      }
+    }
+  },
+  {
+    "CourseID": "PT 612",
+    "Timeline": "Semester I",
+    "CourseName": "Clinical Medicine I",
+    "Objectives": {
+      "1": {
+        "Description": "Describe the normal physiological processes of each of the major body systems.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7D2"]
+      },
+      "2": {
+        "Description": "Describe the relationship of the major body systems to one another and identify how normal function is predicated on normal physiology in each system.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7ACardiovascular", "7AEndocrine&Metabolic", "7AIntegumentary", "7ALymphatic", "7AMusculoskeletal", "7ANeurological", "7D2", "7D4", "7D5"]
+      },
+      "3": {
+        "Description": "Identify how variations in normal physiological processes underlie disease processes commonly encountered in clinical practice.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7ACardiovascular", "7AEndocrine&Metabolic", "7AIntegumentary", "7ALymphatic", "7AMusculoskeletal", "7ANeurological", "7D2", "7D4", "7D5"]
+      },
+      "4": {
+        "Description": "Understand the contribution of physiology and exercise physiology to the practice of physical therapy.",
+        "BloomsLevel": ["CL2"],
+        "CAPTEStandards": ["7AExerciseScience"]
+      },
+      "5": {
+        "Description": "Relate a variety of pathological conditions as well as signs and symptoms that may be indicative of problems amenable to physical therapy intervention or of problems that require medical consultation or emergency attention.",
+        "BloomsLevel": ["CL5"],
+        "CAPTEStandards": ["7D1D", "7D2", "7D4"]
+      },
+      "6": {
+        "Description": "Interpret epidemiological factors (e.g. incidence, prognosis, prevalence, and risk factors) for common conditions that occur in patients receiving physical therapy.",
+        "BloomsLevel": ["CL4"],
+        "CAPTEStandards": ["7D4", "7D5"]
+      },
+      "7": {
+        "Description": "Recognize the influence of biological, psychological, cognitive, social, and cultural factors on the development of disease and disability.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7D4", "7D5"]
+      },
+      "8": {
+        "Description": "Identify the role of prevention, health promotion, and maintenance activities in the prevention of disease and disability.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7D4", "7D5", "7D21"]
+      },
+      "9": {
+        "Description": "Interpret various laboratory values; recognize the possible impact abnormal values may have on patients receiving physical therapy.",
+        "BloomsLevel": ["CL5"],
+        "CAPTEStandards": ["7ACardiovascular", "7AEndocrine&Metabolic", "7D2"]
+      },
+      "10": {
+        "Description": "Identify various diagnostic tests and imaging techniques and explain what information can be gleaned from these procedures.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7ADiagnosticImaging", "7D2"]
+      },
+      "11": {
+        "Description": "Differentiate the primary pharmacokinetic factors involved in drug therapy: drugs administration, absorption, distribution, interaction, and elimination.",
+        "BloomsLevel": ["CL4"],
+        "CAPTEStandards": ["7APharmacology"]
+      },
+      "12": {
+        "Description": "Describe factors that can alter normal pharmacokinetics.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7APharmacology"]
+      },
+      "13": {
+        "Description": "Identify and describe how specific physical therapy interventions can affect drug pharmacokinetics.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7APharmacology", "7D2"]
+      },
+      "14": {
+        "Description": "Differentiate major drug categories used to treat specific problems commonly seen in patients receiving physical therapy.",
+        "BloomsLevel": ["CL4"],
+        "CAPTEStandards": ["7APharmacology", "7D2"]
+      },
+      "15": {
+        "Description": "Identify the beneficial effects of major categories of drug and their potential adverse effects.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7APharmacology", "7D2"]
+      },
+      "16": {
+        "Description": "Distinguish conditions reflecting critical (life-threatening) drug interactions in patients receiving physical therapy.",
+        "BloomsLevel": ["CL2"],
+        "CAPTEStandards": ["7APharmacology", "7D2", "7D1D"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 615",
+    "Timeline": "Semester I",
+    "CourseName": "Health Promotion & Wellness I",
+    "Objectives": {
+      "1": {
+        "Description": "Describe the role of the physical therapist and other stakeholders in the promotion of health and wellness, and in disease prevention.",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7D21"]
+      },
+      "2": {
+        "Description": "Apply the dimensions of health to explain the impact of lifestyle behaviors on wellness using terminology associated with the field of health promotion.",
+        "BloomsLevel": ["CL3"],
+        "CAPTEStandards": ["7C1"]
+      },
+      "3": {
+        "Description": "Conduct a personal health risk appraisal including physical activity and reflect on person goals for health and wellness.",
+        "BloomsLevel": ["AL3"],
+        "CAPTEStandards": ["7D21"]
+      },
+      "4": {
+        "Description": "Locate and evaluate sources of information related to Health Promotion and Wellness.",
+        "BloomsLevel": ["CL5"],
+        "CAPTEStandards": ["7C1"]
+      },
+      "5": {
+        "Description": "Explain the factors that contribute to health disparities and discuss the potential role of physical therapists in reducing these disparities.",
+        "BloomsLevel": ["CL2"],
+        "CAPTEStandards": ["7D21"]
+      },
+      "6": {
+        "Description": "Conduct a health and wellness appraisal of a member of a community and consider possible topics for health promotion based on the evaluation.",
+        "BloomsLevel": ["AL3"],
+        "CAPTEStandards": ["7D21", "7C2"]
+      },
+      "7": {
+        "Description": "Illustrate the effects of health literacy on health promotion and disease management, health outcomes, and expenditures, and identify strategies to minimize negative effects.",
+        "BloomsLevel": ["CL4"],
+        "CAPTEStandards": ["7C2", "7C1", "7D13"]
+      },
+      "8": {
+        "Description": "Understand concepts of teaching and learning theories used by physical therapists in designing, implementing, and evaluating learning experiences used in the education of patients, students, colleagues, and the community.",
+        "BloomsLevel": ["CL2"],
+        "CAPTEStandards": ["7D21", "7C1", "7D13"]
+      },
+      "9": {
+        "Description": "(Demonstrate the ability to) Create and deliver educationally-based presentations and posters using culturally appropriate teaching methods that are commensurate with the needs of the learner.",
+        "BloomsLevel": ["CL6"],
+        "CAPTEStandards": ["7D13"]
+      },
+      "10": {
+        "Description": "Identify, respect, and act with consideration for patients/clients' differences, values, preferences, and expressed needs.",
+        "BloomsLevel": ["AL3"],
+        "CAPTEStandards": ["7C3", "7D21"]
+      },
+      "11": {
+        "Description": "Apply aspects of behavior change models and theories to personal/client behaviors.",
+        "BloomsLevel": ["AL3"],
+        "CAPTEStandards": ["7C1", "7D13"]
+      },
+      "12": {
+        "Description": "Identify resources for and examine the role of physical therapists in promoting fitness for persons with chronic diseases and disabilities.",
+        "BloomsLevel": ["CL2"],
+        "CAPTEStandards": ["7D21", "7C2"]
+      },
+      "13": {
+        "Description": "Analyze the role of physical therapists in nutrition and understand when to refer patients to registered dietitians.",
+        "BloomsLevel": ["CL4"],
+        "CAPTEStandards": ["7ANutrition"]
+      },
+      "14": {
+        "Description": "Describe components of personal financial wellness",
+        "BloomsLevel": ["CL1"],
+        "CAPTEStandards": ["7B1"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 617",
+    "Timeline": "Semester I",
+    "CourseName": "Clinical Seminar I",
+    "Objectives": {
+      "1.1": {
+        "Description": "Describe strategies for successful graduate learning and design a personal plan for study and health habits.",
+        "BloomsLevel": ["CL1", "CL6"],
+        "CAPTEStandards": ["7B1"]
+      },
+      "1.2": {
+        "Description": "Explain the concepts of resilience and coping relative to successful graduate learning.",
+        "BloomsLevel": "CL2",
+        "CAPTEStandards": ["7B1"]
+      },
+      "1.3": {
+        "Description": "Apply coping mechanisms to mitigate stressful situations during graduate school.",
+        "BloomsLevel": ["CL3", "AL2"],
+        "CAPTEStandards": ["7B1"]
+      },
+      "2": {
+        "Description": "Identify the organization and function of the American Physical Therapy Association and Indiana Chapter.",
+        "BloomsLevel": "CL1",
+        "CAPTEStandards": ["7B3"]
+      },
+      "3": {
+        "Description": "Discuss the history of the physical therapy profession and the core values that guide physical therapy practice.",
+        "BloomsLevel": "CL2",
+        "CAPTEStandards": ["7B1"]
+      },
+      "4": {
+        "Description": "Recognize benefits of APTA membership and explore physical therapy practice in contemporary healthcare and society.",
+        "BloomsLevel": "CL2",
+        "CAPTEStandards": ["7B2"]
+      },
+      "5": {
+        "Description": "Examine concepts of professionalism, accountability, altruism, excellence, integrity, duty, collaboration, and social responsibility.",
+        "BloomsLevel": ["CL4", "AL4"],
+        "CAPTEStandards": ["7B1", "7C2"]
+      },
+      "6": {
+        "Description": "Recognize physical therapist professional identity related to the human movement system.",
+        "BloomsLevel": ["CL1", "AL1"],
+        "CAPTEStandards": ["7B1"]
+      },
+      "7": {
+        "Description": "Examine Indiana Physical Therapy regulations for practice.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7B3"]
+      },
+      "8": {
+        "Description": "Examine legal issues in physical therapy including confidentiality, informed consent, negligence, and malpractice.",
+        "BloomsLevel": ["CL4", "AL4"],
+        "CAPTEStandards": ["7B1", "7B2", "7B3"]
+      },
+      "9": {
+        "Description": "Apply knowledge of legal issues in PT practice to case scenarios.",
+        "BloomsLevel": ["CL3", "AL4"],
+        "CAPTEStandards": ["7B1", "7B2", "7B3"]
+      },
+      "10": {
+        "Description": "Internalize and act accordingly to the APTA Code of Ethics and Guide to Professional Conduct.",
+        "BloomsLevel": ["CL3", "AL3", "PL3"],
+        "CAPTEStandards": ["7B1"]
+      },
+      "11": {
+        "Description": "Describe broad concepts of cultural diversity and discuss how cultural sensitivity influences healthcare.",
+        "BloomsLevel": ["CL1", "AL2"],
+        "CAPTEStandards": ["7C3", "7D21"]
+      },
+      "12": {
+        "Description": "Evaluate how race, ethnicity, religion, nationality, social class, gender, and sexual identity shape the experience of individuals in healthcare.",
+        "BloomsLevel": ["CL5", "AL3"],
+        "CAPTEStandards": ["7C3", "7D21"]
+      },
+      "13": {
+        "Description": "Exhibit caring, compassion, and empathy in providing services to patients/clients.",
+        "BloomsLevel": ["AL2", "PL3"],
+        "CAPTEStandards": ["7B1", "7C2", "7C3"]
+      },
+      "14": {
+        "Description": "Exhibit professional behavior and integrity in all interactions with patients/clients, family members, caregivers, other healthcare providers and students, and other consumers",
+        "BloomsLevel": ["AL2", "PL3"],
+        "CAPTEStandards": ["7B1", "7C2", "7C3"]
+      },
+      "15": {
+        "Description": "Integrate feedback and participate in self-assessment to improve the effectiveness of patient care.",
+        "BloomsLevel": ["CL4", "AL2", "PL4"],
+        "CAPTEStandards": ["7B1", "7C2"]
+      },
+      "16": {
+        "Description": "Communicate in a culturally sensitive manner with patients/clients, family members, caregivers, practitioners, interprofessional team members, and consumers.",
+        "BloomsLevel": ["AL3", "PL3"],
+        "CAPTEStandards": ["7B1", "7C2", "7C3", "7D18"]
+      },
+      "17": {
+        "Description": "Identify, respect, and act with consideration for patients'/clients' differences, values, preferences, and expressed needs in all professional activities.",
+        "BloomsLevel": ["CL1", "AL3", "PL3"],
+        "CAPTEStandards": ["7B1", "7C2", "7C3", "7D22"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 618",
+    "Timeline": "Semester I",
+    "CourseName": "Patient Care Skills",
+    "Objectives": {
+      "1": {
+        "Description": "Practice skills in a safe manner, minimizing risk to patients and others with all patient care skills, including bed mobility, transfers, locomotion and wheelchair/assistive device management.",
+        "BloomsLevel": "PL3",
+        "CAPTEStandards": ["7B1"]
+      },
+      "2": {
+        "Description": "Apply skills in history-taking for patients of various ages, cultures, and backgrounds.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D1A"]
+      },
+      "3": {
+        "Description": "Demonstrate competence through practical exams with techniques specific to patient care skills, including bed mobility, transfers, locomotion, and wheelchair/assistive device management.",
+        "BloomsLevel": ["CL3", "PL3"],
+        "CAPTEStandards": ["7D1C1", "7D1C2", "7D1C3", "7D1C4", "7D1C5", "7D1C6", "7D1C7", "7D1C8", "7D1C9", "7D10A", "7D10B", "7D10C", "7D10D", "7D10E", "7D10F", "7D10G", "7D10H"]
+      },
+      "4": {
+        "Description": "Modify patient care techniques when the ideal technique is not practical.",
+        "BloomsLevel": "PL6",
+        "CAPTEStandards": ["7D11"]
+      },
+      "5": {
+        "Description": "Identify concerns from patient verbal and non-verbal communication, including biopsychosocial issues, and clarify information as needed.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7C2", "7D11"]
+      },
+      "6": {
+        "Description": "Create realistic, functional, and measurable physical therapy goals with appropriate time frames based on the patient diagnosis, objective findings, and presentation.",
+        "BloomsLevel": "CL6",
+        "CAPTEStandards": ["7D15"]
+      },
+      "7": {
+        "Description": "Develop effective, organized oral and written communication of examination findings and clinical impressions with appropriate persons including patients/clients, families, caregivers, practitioners, and payers.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D2", "7D3", "7D4", "7D5", "7D6", "7D15"]
+      },
+      "8": {
+        "Description": "Integrate the Guide to PT Practice and its generic framework for completion of a patient initial examination; use the examination, evaluation, and subsequent diagnosis of impairments, activity limitations, and participation restrictions (according to the ICF model) as key components within in scope of physical therapist practice.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D5", "7D6", "7D7", "7D9"]
+      },
+      "9": {
+        "Description": "Through case studies and practical experiences, recognize personal, cultural, and biopsychosocial characteristics that may influence the effectiveness of patient/therapist interactions.",
+        "BloomsLevel": "CL1",
+        "CAPTEStandards": ["7C2", "7C3"]
+      },
+      "10": {
+        "Description": "Demonstrate beginning clinical reasoning and decision-making skills, including basic judgements about examination findings.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D2"]
+      },
+      "11": {
+        "Description": "Explain how identified impairments may affect function by hypothesizing functional difficulties based on examination findings.",
+        "BloomsLevel": "CL2",
+        "CAPTEStandards": ["7D2"]
+      },
+      "12": {
+        "Description": "Use the examination findings and basic clinical reasoning to begin the process of identifying physical therapy diagnoses and prognoses.",
+        "BloomsLevel": "CL2",
+        "CAPTEStandards": ["7D4", "7D5", "7C1"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 619",
+    "Timeline": "Semester I",
+    "CourseName": "Clinical Skills I",
+    "Objectives": {
+      "1": {
+        "Description": "Use appropriate verbal and non-verbal communication to obtain a relevant history from patients of various ages, cultures, and backgrounds.",
+        "BloomsLevel": ["CL3", "AL3", "PL3"],
+        "CAPTEStandards": ["7C2", "7D1A", "7D1B"]
+      },
+      "2": {
+        "Description": "Execute proper examination techniques specific to musculoskeletal, neuromuscular, cardiopulmonary, and integumentary systems by administering age-appropriate tests/measures applicable to given patient scenarios across the continuum of care.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D1C1", "7D1C2", "7D1C3", "7D1C4", "7D1C5", "7D1C6", "7D1C7", "7D1C8", "7D1C9"]
+      },
+      "3": {
+        "Description": "Modify the appropriate tests/measures when the ideal technique is not practical.",
+        "BloomsLevel": ["CL6", "PL4"],
+        "CAPTEStandards": ["7D1C1", "7D1C2", "7D1C3", "7D1C4", "7D1C5", "7D1C6", "7D1C7", "7D1C8", "7D1C9", "7D2"]
+      },
+      "4": {
+        "Description": "Identify \"red flags\" or problem areas during a system review, such as falls, SOB, and night pain, and use problem-solving skills that would call for a more in-depth physical therapy examination versus consultation with/or referral to another health professional.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D1B", "7D1D", "7D1A", "7D1C"]
+      },
+      "5": {
+        "Description": "Identify concerns from patient verbal and non-verbal communication, including biopsychosocial issues, and clarify information as needed.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7C2", "7D1A", "7D2"]
+      },
+      "6": {
+        "Description": "Write complete SOAP notes based on patient/client needs, setting and regulatory policies (i.e. initial, daily, progress, and discharge notes).",
+        "BloomsLevel": ["CL3", "PL3"],
+        "CAPTEStandards": ["7D15"]
+      },
+      "7": {
+        "Description": "Compose realistic, functional, and measurable physical therapy goals with appropriate time frames based on the patient diagnosis, objective findings, and presentation.",
+        "BloomsLevel": ["CL6", "PL4"],
+        "CAPTEStandards": ["7D15", "7D5"]
+      },
+      "8": {
+        "Description": "Use effective oral and written communication of examination findings and clinical impressions with appropriate private persons including patients/clients, families, caregivers, practitioners, and payers.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7C2", "7D4", "7D5", "7D15"]
+      },
+      "9": {
+        "Description": "Integrate the Guide to PT Practice and its generic framework for completion of a patient initial examination; use the examination, evaluation, and subsequent diagnosis of impairments, activity limitations, and participation restrictions (according to the ICF model) as key components within the scope of physical therapist practice.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D3", "7D4", "7D5"]
+      },
+      "10": {
+        "Description": "Recognize personal, cultural, and biopsychosocial characteristics that may influence the effectiveness of patient/therapist interactions, through case studies and practical experiences.",
+        "BloomsLevel": "CL1",
+        "CAPTEStandards": ["7C2", "7C3"]
+      },
+      "11": {
+        "Description": "Interpret examination findings to support clinical judgements.",
+        "BloomsLevel": "CL5",
+        "CAPTEStandards": ["7D2"]
+      },
+      "12": {
+        "Description": "Explain how identified impairments may affect function by hypothesizing functional difficulties based on examination findings.",
+        "BloomsLevel": "CL2",
+        "CAPTEStandards": ["7D2"]
+      },
+      "13": {
+        "Description": "Use the examination findings and basic clinical reasoning to begin the process of identifying physical therapy diagnoses and prognoses.",
+        "BloomsLevel": "CL5",
+        "CAPTEStandards": ["7D2", "7D4", "7D5"]
+      },
+      "14": {
+        "Description": "Identify similarities and differences for physical and occupational therapists for the process and content of an initial subjective history interview with a patient/client.",
+        "BloomsLevel": "CL1",
+        "CAPTEStandards": ["7D18"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 641",
+    "Timeline": "Semester I",
+    "CourseName": "Exam & Intervention_MSK I",
+    "Objectives": {
+      "1": {
+        "Description": "Identify when patients/clients presenting with apparent signs and symptoms of a musculoskeletal origin need further examination or consultation by a physical therapist or referral to another health care professional. This includes both patients who self-refer and those referred to physical therapy by another health care provider",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D1D", "7D1E"]
+      },
+      "2": {
+        "Description": "Select the elements required for a comprehensive musculoskeletal history and systems review and relevant information from the patient/client and from other sources needed.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D1A", "7D1B"]
+      },
+      "3": {
+        "Description": "Use appropriate standardized tests and measures that address impairments, functional status, and participation",
+        "BloomsLevel": ["CL3", "PL3"],
+        "CAPTEStandards": ["7D12"]
+      },
+      "4": {
+        "Description": "Select when imaging or additional testing might be appropriate in the management of a patient.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7AImaging", "7D1D"]
+      },
+      "5": {
+        "Description": "Select, and competently administer test and measures appropriate to the patient's age, diagnosis, and health status including, but not limited to, those that assess: Joint integrity and mobility, mobility (including Locomotion), Muscle Performance (including Strength, Power, Endurance, and Length), pain, posture, range of motion, reflex integrity, sensory integrity, skeletal integrity.",
+        "BloomsLevel": ["CL4", "PL4"],
+        "CAPTEStandards": ["7D1C1", "7D1C2", "7D1C3", "7D1C4", "7D1C5", "7D1C6", "7D1C7", "7D1C8", "7D1C9"]
+      },
+      "6": {
+        "Description": "Apply clinical reasoning to synthesize the examination data to determine a differential diagnosis, physical therapy diagnosis, prognosis and appropriate plan of care.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D2", "7D4", "7D5", "7D6"]
+      },
+      "7": {
+        "Description": "Select and administer musculoskeletal interventions consisting of but not limited to manual therapy techniques (including mobilization/manipulation thrust and non-thrust techniques), therapeutic exercise, patient/client education.",
+        "BloomsLevel": ["CL4", "PL3"],
+        "CAPTEStandards": ["7D10"]
+      },
+      "8": {
+        "Description": "Create a discontinuation of an episode of care plan that optimizes success for the patient in moving along the continuum of care.",
+        "BloomsLevel": "CL6",
+        "CAPTEStandards": ["7D9"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 642",
+    "Timeline": "Semester I",
+    "CourseName": "Exam & Intervention_Integ & Medical",
+    "Objectives": {
+      "1": {
+        "Description": "Differentiate the role of the physical therapist as a team member during the various phases of rehabilitation.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D18"]
+      },
+      "2": {
+        "Description": "Relate underlying pathophysiology to the signs and symptoms presented by the patient/client with integumentary, medical, and surgical conditions.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7AIntegumentary", "7ACardiovascular", "7D2", "7D4", "7AMusculoskeletal"]
+      },
+      "3": {
+        "Description": "Choose and apply appropriate and comprehensive examination procedures.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D1C1", "7D1C4", "7D1C5", "7D1C7"]
+      },
+      "4": {
+        "Description": "Develop a comprehensive physical therapy plan of care, including establishing and writing goals, using appropriate outcome measures, and prognostication.",
+        "BloomsLevel": "CL5",
+        "CAPTEStandards": ["7D5", "7D6", "7D12"]
+      },
+      "5": {
+        "Description": "Apply appropriate therapeutic interventions for patients presenting with integumentary, medical, and surgical conditions.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D10A", "7D10D", "7D10E", "7D10H"]
+      },
+      "6": {
+        "Description": "Evaluate the scientific evidence basis for therapeutic interventions.",
+        "BloomsLevel": "CL5",
+        "CAPTEStandards": ["7C1"]
+      },
+      "7": {
+        "Description": "Demonstrate sound clinical decision-making skills, including clinical reasoning and judgement.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7C1"]
+      },
+      "8": {
+        "Description": "Accurately document examination and intervention activities.",
+        "BloomsLevel": "CL6",
+        "CAPTEStandards": ["7D15"]
+      },
+      "9": {
+        "Description": "Discuss when to alter plan of care including discharge planning from episodes of care for these specific patient populations.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D9", "7D11"]
+      },
+      "10": {
+        "Description": "Demonstrate effective communication and interpersonal skills with all individuals involved in the plan of care, including patients/clients, family members, other health care professionals, and third party payers.",
+        "BloomsLevel": "AL5",
+        "CAPTEStandards": ["7C2", "7C3"]
+      },
+      "11": {
+        "Description": "Educate patients/clients and caregivers using a variety of teaching methods that are commensurate with the needs and unique characteristics of the learners.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7C2"]
+      },
+      "12": {
+        "Description": "Promote prevention of medical and integumentary disorders through screening and other educational programs.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7D21"]
+      },
+      "13": {
+        "Description": "Incorporate principles of cultural competence in management and delivery of physical therapy services.",
+        "BloomsLevel": ["CL3", "AL3"],
+        "CAPTEStandards": ["7B1", "7C3"]
+      }
+    }
+  },
+  {
+    "CourseID": "PT 643",
+    "Timeline": "Semester I",
+    "CourseName": "Exam & Intervention_Neuro I",
+    "Objectives": {
+      "1": {
+        "Description": "Demonstrate professional behaviors in all interactions with patients, clients, families, caregivers, other health care providers, students, and other consumers.",
+        "BloomsLevel": "AL3",
+        "CAPTEStandards": ["7B1"]
+      },
+      "2": {
+        "Description": "Demonstrate clinical decision-making skills and reflection including clinical reasoning, clinical judgement and interpretation of current literature as it relates to examination and intervention of patients with basic neurological dysfunction.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7C1"]
+      },
+      "3": {
+        "Description": "Integrate knowledge of science, theory and professional judgement into examination and intervention for patients with basic neurological dysfunction while utilizing the International Classification of Function to consider impairments, activity limits, participation limits and patient/client perspective.",
+        "BloomsLevel": "CL3",
+        "CAPTEStandards": ["7C1", "7D3"]
+      },
+      "4": {
+        "Description": "Develop skills in examination of patients/clients with neurological dysfunction by obtaining a pertinent history from the patient/client and/or from other relevant sources, by performing systems reviews, and by selecting and administering culturally appropriate and age-related standardized tests and measures under the supervision of an instructor.",
+        "BloomsLevel": ["CL3", "PL3"],
+        "CAPTEStandards": ["7D1D", "7D1A", "7D1B", "7D1C1", "7D1C2", "7D1C3", "7D1C4", "7D1C5", "7D1C7", "7D1C8", "7D1C9"]
+      },
+      "5": {
+        "Description": "Interpret examination results (history, systems review, and tests and measures) to make clinical judgements by identifying and prioritizing problems of patients with basic neurological dysfunction.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D2"]
+      },
+      "6": {
+        "Description": "Establish realistic goals and outcomes and write them using proper terminology and appropriate time frames based on the evaluation and identified problems of patients with basic neurological dysfunction.",
+        "BloomsLevel": "CL6",
+        "CAPTEStandards": ["7D5", "7D6"]
+      },
+      "7": {
+        "Description": "Develop skills in planning and performing physical therapy interventions to achieve patient/client goals and outcomes for patients with basic neurological dysfunction in collaboration with healthcare team.",
+        "BloomsLevel": "PL3",
+        "CAPTEStandards": ["7D10A", "7D10B", "7D10C", "7D10D", "7D10E", "7D10H"]
+      },
+      "8": {
+        "Description": "Provide effective culturally competent instruction to patients/clients with neurological dysfunction and caregivers to achieve goals and outcomes.",
+        "BloomsLevel": ["AL3", "AL3"],
+        "CAPTEStandards": ["7D13"]
+      },
+      "9": {
+        "Description": "Demonstrate ability to complete and produce organized written documentation that follows professional guidelines.",
+        "BloomsLevel": "CL6",
+        "CAPTEStandards": ["7D15"]
+      },
+      "10": {
+        "Description": "Demonstrate safety in your approach to patients with neurological deficits in order to minimize risk to patient, client, self, and others.",
+        "BloomsLevel": "PL3",
+        "CAPTEStandards": ["7D23"]
+      },
+      "11": {
+        "Description": "Collect and analyze data from selected standardized tests and measures in a manner that supports accurate analysis of individual patient/client outcomes.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D2", "7D12"]
+      },
+      "12": {
+        "Description": "Recognize the need to modify the plan of care based on patient response and analysis of individual outcome measurements for patients with neurological dysfunction.",
+        "BloomsLevel": "CL4",
+        "CAPTEStandards": ["7D12"]
       }
     }
   }
