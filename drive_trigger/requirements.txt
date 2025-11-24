@@ -1,9 +1,0 @@
-flask
-google-api-python-client
-google-auth
-google-auth-httplib2
-google-auth-oauthlib
-langchain-text-splitters
-google-generativeai
-pdf2image
-
