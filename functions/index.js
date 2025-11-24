@@ -54,7 +54,7 @@ app.get("/objectives", async (req, res) => {
 
 app.get("/standards", async (req, res) => {
   try {
-    const snapshot = await db.collection("standards").get();
+    const snapshot = await db.collection("capte_standards").get();
     const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     res.json(data);
   } catch (err) {

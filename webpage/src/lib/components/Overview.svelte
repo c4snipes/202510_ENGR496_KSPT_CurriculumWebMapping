@@ -91,8 +91,8 @@
   // Filtered standards by code or text
   $: filteredStandards = searchQuery.trim()
     ? standards.filter((s) => {
-        const code = (s.id ?? s.code ?? "").toString().toLowerCase();
-        const desc = (s.description ?? s.objective_text ?? "")
+        const code = (s.id ?? s.objective_code ?? "").toString().toLowerCase();
+        const desc = (s.description?? s.objective_text ?? "")
           .toString()
           .toLowerCase();
         const q = searchQuery.toLowerCase();
