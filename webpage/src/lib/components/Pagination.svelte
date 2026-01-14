@@ -1,42 +1,52 @@
 <script lang="ts">
+  import { createEventDispatcher } from 'svelte';
+
   export let totalItems: number = 0;
   export let currentPage: number = 1;
   export let itemsPerPage: number = 25;
-  
+
+  const dispatch = createEventDispatcher<{
+    pageChange: { page: number };
+    itemsPerPageChange: { itemsPerPage: number };
+  }>();
+
   // Calculate pagination values
   $: totalPages = Math.ceil(totalItems / itemsPerPage);
   $: startItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
   $: endItem = Math.min(currentPage * itemsPerPage, totalItems);
-  
+
   // Calculate which page numbers to show (max 7 buttons)
   $: pageNumbers = calculatePageNumbers(currentPage, totalPages);
-  
+
   function calculatePageNumbers(current: number, total: number): number[] {
     if (total <= 7) {
       return Array.from({ length: total }, (_, i) => i + 1);
     }
-    
+
     if (current <= 4) {
       return [1, 2, 3, 4, 5, -1, total];
     }
-    
+
     if (current >= total - 3) {
       return [1, -1, total - 4, total - 3, total - 2, total - 1, total];
     }
-    
+
     return [1, -1, current - 1, current, current + 1, -1, total];
   }
-  
+
   function goToPage(page: number) {
     if (page >= 1 && page <= totalPages) {
       currentPage = page;
+      dispatch('pageChange', { page });
     }
   }
-  
+
   function handleItemsPerPageChange(event: Event) {
     const target = event.target as HTMLSelectElement;
-    itemsPerPage = parseInt(target.value);
+    itemsPerPage = parseInt(target.value, 10);
     currentPage = 1; // Reset to first page when changing items per page
+    dispatch('itemsPerPageChange', { itemsPerPage });
+    dispatch('pageChange', { page: 1 });
   }
 </script>
 
@@ -96,10 +106,10 @@
     <!-- Next button -->
     <button
       on:click={() => goToPage(currentPage + 1)}
-      disabled={currentPage === totalPages}
+      disabled={currentPage === totalPages || totalPages === 0}
       class="px-3 py-1 rounded text-sm font-medium transition border border-gray-300
-             {currentPage === totalPages 
-               ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+             {currentPage === totalPages || totalPages === 0
+               ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                : 'bg-white text-gray-700 hover:bg-gray-50'}"
     >
       Next
