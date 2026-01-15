@@ -57,9 +57,7 @@ jobs:
             |----------|-------|
             | Performance | ${formatScore(results.categories.performance.score)} |
             | Accessibility | ${formatScore(results.categories.accessibility.score)} |
-            | Best Practices | ${formatScore(results.categories['best-practices'].score)} |
-            | SEO | ${formatScore(results.categories.seo.score)} |
-            `;
+            | Best Practices | ${formatScore(results.categories['best-practices'].score)} |            `;
 
             github.rest.issues.createComment({
               owner: context.repo.owner,
