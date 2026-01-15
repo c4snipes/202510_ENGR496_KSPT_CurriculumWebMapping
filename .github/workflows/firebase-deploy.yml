@@ -40,12 +40,15 @@ jobs:
         run: npm ci
         continue-on-error: true
 
+      - name: Create service account file
+        run: echo '${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}' > $HOME/gcloud.json
+
       - name: Deploy to Firebase
-        uses: w9jds/firebase-action@v13.22.1
+        uses: w9jds/firebase-action@v15.3.0
         with:
           args: deploy
         env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          GCP_SA_KEY: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}
 
       - name: Post deployment status
         if: success()
