@@ -1,16 +1,18 @@
-name: Auto-assign Reviewers
+name: PR Setup
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize, reopened]
 
 permissions:
+  contents: read
   pull-requests: write
 
 jobs:
-  assign:
+  assign-reviewers:
     name: Assign reviewers
     runs-on: ubuntu-latest
+    if: github.event.action == 'opened'
 
     steps:
       - name: Assign reviewers based on files changed
@@ -63,3 +65,24 @@ jobs:
 
               console.log(`Assigned reviewers: ${Array.from(reviewers).join(', ')}`);
             }
+
+  size-label:
+    name: Add size label
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Label PR by size
+        uses: CodelyTV/pr-size-labeler@4ec67706cd878fbc1c8db0a5dcd28b6bb412e85a # v1.10.3
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          xs_label: 'size/XS'
+          xs_max_size: 10
+          s_label: 'size/S'
+          s_max_size: 100
+          m_label: 'size/M'
+          m_max_size: 500
+          l_label: 'size/L'
+          l_max_size: 1000
+          xl_label: 'size/XL'
+          xl_min_size: 5000
+          remove_previous_size_label: true
