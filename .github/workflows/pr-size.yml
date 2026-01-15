@@ -13,8 +13,8 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Label PR by size
-        uses: codelytv/pr-size-labeler@v1
+      - name: Pull Request size labeler
+        uses: CodelyTV/pr-size-labeler@v1.11.0
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           xs_label: 'size/XS'
