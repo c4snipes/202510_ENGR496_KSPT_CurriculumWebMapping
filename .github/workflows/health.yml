@@ -1,4 +1,4 @@
-name: Performance & Health Check
+name: Health
 
 on:
   pull_request:
