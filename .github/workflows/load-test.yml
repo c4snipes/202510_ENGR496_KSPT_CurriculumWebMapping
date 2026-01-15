@@ -1,0 +1,99 @@
+name: Load Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - 'webpage/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  load-test:
+    name: Apache Benchmark
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: webpage/package-lock.json
+
+      - name: Install dependencies
+        working-directory: webpage
+        run: npm ci
+
+      - name: Build
+        working-directory: webpage
+        run: npm run build
+
+      - name: Install Apache Benchmark
+        run: sudo apt-get update && sudo apt-get install -y apache2-utils
+
+      - name: Start preview server
+        working-directory: webpage
+        run: npm run preview &
+        env:
+          CI: true
+
+      - name: Wait for server
+        run: sleep 5
+
+      - name: Run load test
+        id: benchmark
+        run: |
+          echo "Running Apache Benchmark: 100 requests, 10 concurrent..."
+          ab -n 100 -c 10 http://localhost:4173/ > ab_results.txt 2>&1 || true
+          cat ab_results.txt
+
+      - name: Parse and comment results
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const fs = require('fs');
+            const results = fs.readFileSync('ab_results.txt', 'utf8');
+
+            // Parse key metrics
+            const reqPerSec = results.match(/Requests per second:\s+([\d.]+)/)?.[1] || 'N/A';
+            const timePerReq = results.match(/Time per request:\s+([\d.]+)/)?.[1] || 'N/A';
+            const failedReq = results.match(/Failed requests:\s+(\d+)/)?.[1] || '0';
+            const transferRate = results.match(/Transfer rate:\s+([\d.]+)/)?.[1] || 'N/A';
+            const totalTime = results.match(/Time taken for tests:\s+([\d.]+)/)?.[1] || 'N/A';
+
+            const status = parseInt(failedReq) > 0 ? '⚠️ Warning' : '✅ Passed';
+
+            const comment = `## Load Test Results ${status}
+
+            | Metric | Value |
+            |--------|-------|
+            | Requests/sec | ${reqPerSec} |
+            | Time per request | ${timePerReq} ms |
+            | Failed requests | ${failedReq} |
+            | Transfer rate | ${transferRate} KB/sec |
+            | Total time | ${totalTime} sec |
+
+            <details>
+            <summary>Test configuration</summary>
+
+            - **Total requests:** 100
+            - **Concurrency:** 10
+            - **Target:** http://localhost:4173/
+
+            </details>
+            `;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: comment
+            });
+        continue-on-error: true
