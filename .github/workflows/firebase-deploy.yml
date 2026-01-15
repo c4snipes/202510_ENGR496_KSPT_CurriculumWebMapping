@@ -46,7 +46,7 @@ jobs:
       - name: Deploy to Firebase
         uses: w9jds/firebase-action@63ee92e6c6497f39f335d7980c3d0839023a826f # v15.3.0
         with:
-          args: deploy
+          args: deploy --only hosting,functions,firestore:rules,storage
         env:
           GCP_SA_KEY: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}
 
