@@ -9,13 +9,15 @@
   // Data
   let standards: any[] = [];
   let courses: any[] = [];
+  let courseObjectives: any[] = [];
 
   // UI state
   let loading = false;
   let error = "";
   let openIndex: number | null = null;
   let searchQuery = "";
-  let expandedRows = new Set<number>(); // Track which rows are expanded
+  let expandedRows = new Set<number>(); // Track which rows are expanded (accreditation)
+  let expandedCourseRows = new Set<number>(); // Track which course rows are expanded
   let textHeights = new Map<number, boolean>(); // Track if text needs expansion
 
   // Pagination state
@@ -60,6 +62,20 @@
     textHeights = textHeights; // Trigger reactivity
   }
 
+  function toggleCourseExpand(globalIndex: number) {
+    if (expandedCourseRows.has(globalIndex)) {
+      expandedCourseRows.delete(globalIndex);
+    } else {
+      expandedCourseRows.add(globalIndex);
+    }
+    expandedCourseRows = expandedCourseRows; // Trigger reactivity
+  }
+
+  function getCourseObjectives(courseCode: string) {
+    const found = courseObjectives.find(co => co.CourseID === courseCode);
+    return found?.Objectives ?? {};
+  }
+
   function setActiveTab(tab: "accreditation" | "course") {
     activeTab = tab;
   }
@@ -76,6 +92,7 @@
         standards = await fetchFromAPI("/standards");
       } else {
         courses = await fetchFromAPI("/courses");
+        courseObjectives = await fetchFromAPI("/course-objectives");
       }
     } catch (e: any) {
       error = e?.message ?? "Failed to fetch";
@@ -113,6 +130,17 @@
 
   // Reset to page 1 when search changes
   $: searchQuery, (currentPage = 1);
+
+  // Reset expansion state when page or tab changes to avoid stale state
+  $: currentPage, (() => {
+    expandedRows = new Set();
+    expandedCourseRows = new Set();
+  })();
+
+  $: activeTab, (() => {
+    expandedRows = new Set();
+    expandedCourseRows = new Set();
+  })();
 </script>
 
 <section class="w-11/12 mx-auto mt-6">
@@ -234,10 +262,28 @@
           </tr>
         </thead>
         <tbody>
-          {#each paginatedCourses as c}
+          {#each paginatedCourses as c, i}
+            {@const globalIndex = (currentPage - 1) * itemsPerPage + i}
+            {@const courseCode = c.code ?? c.course_code}
+            {@const objectives = getCourseObjectives(courseCode)}
+            {@const hasObjectives = Object.keys(objectives).length > 0}
             <tr class="border-b hover:bg-gray-50 align-top">
-              <td class="p-3 font-semibold text-[#a51d36]">
-                {text(c.code ?? c.course_code)}
+              <td class="p-3">
+                <button
+                  type="button"
+                  class="font-semibold text-[#a51d36] hover:underline cursor-pointer flex items-center"
+                  on:click={() => toggleCourseExpand(globalIndex)}
+                  aria-expanded={expandedCourseRows.has(globalIndex)}
+                  aria-controls={hasObjectives ? `course-objectives-${globalIndex}` : undefined}
+                  aria-label={hasObjectives ? `${expandedCourseRows.has(globalIndex) ? 'Collapse' : 'Expand'} objectives for ${text(courseCode)}` : undefined}
+                >
+                  {text(courseCode)}
+                  {#if hasObjectives}
+                    <span class="ml-2 text-gray-400 text-sm" aria-hidden="true">
+                      {expandedCourseRows.has(globalIndex) ? '▲' : '▼'}
+                    </span>
+                  {/if}
+                </button>
               </td>
 
               <td class="p-3">{text(c.name ?? c.course_name)}</td>
@@ -265,6 +311,20 @@
                 {/if}
               </td>
             </tr>
+            {#if expandedCourseRows.has(globalIndex) && hasObjectives}
+              <tr class="bg-gray-50 border-b" id={`course-objectives-${globalIndex}`}>
+                <td colspan="5" class="p-4">
+                  <div class="text-gray-700">
+                    <strong class="text-[#a51d36]">Course Objectives:</strong>
+                    <ol class="list-decimal ml-6 mt-2 space-y-1">
+                      {#each Object.entries(objectives).sort((a, b) => Number(a[0]) - Number(b[0])) as [num, objText]}
+                        <li>{objText}</li>
+                      {/each}
+                    </ol>
+                  </div>
+                </td>
+              </tr>
+            {/if}
           {/each}
         </tbody>
       </table>
