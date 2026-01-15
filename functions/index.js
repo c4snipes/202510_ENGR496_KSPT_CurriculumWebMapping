@@ -62,7 +62,7 @@ app.get("/standards", async (req, res) => {
   }
 });
 
-app.get("/course-objectives", async (req, res) => {
+app.get("/course_objectives", async (req, res) => {
   try {
     const snapshot = await db.collection("course_objectives").get();
     const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
