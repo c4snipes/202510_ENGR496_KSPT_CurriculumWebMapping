@@ -1,5 +1,10 @@
 # 202510_ENGR496_KSPT
 
+[![Build](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/build.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/build.yml)
+[![Deploy](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/deploy.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/deploy.yml)
+[![Health](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/health.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/health.yml)
+[![Triage](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/triage.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/triage.yml)
+
 GitHub repo for KSPT DS Project.
 
 *How to run db*
