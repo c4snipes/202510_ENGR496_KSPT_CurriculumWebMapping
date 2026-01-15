@@ -1,0 +1,65 @@
+name: Auto-assign Reviewers
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  assign:
+    name: Assign reviewers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Assign reviewers based on files changed
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+            const prAuthor = context.payload.pull_request.user.login;
+
+            // Get files changed in PR
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner,
+              repo,
+              pull_number: prNumber
+            });
+
+            const filePaths = files.map(f => f.filename);
+            const reviewers = new Set();
+
+            // Team mapping
+            const FRONTEND_REVIEWER = 'CherryCom';
+            const FULLSTACK_LEAD = 'allyssadalton';
+
+            // Check file paths and assign reviewers
+            for (const path of filePaths) {
+              if (path.startsWith('webpage/')) {
+                reviewers.add(FRONTEND_REVIEWER);
+              }
+              if (path.startsWith('functions/')) {
+                reviewers.add(FULLSTACK_LEAD);
+              }
+            }
+
+            // Always add team lead as fallback if no specific reviewer
+            if (reviewers.size === 0) {
+              reviewers.add(FULLSTACK_LEAD);
+            }
+
+            // Remove PR author from reviewers (can't review own PR)
+            reviewers.delete(prAuthor);
+
+            if (reviewers.size > 0) {
+              await github.rest.pulls.requestReviewers({
+                owner,
+                repo,
+                pull_number: prNumber,
+                reviewers: Array.from(reviewers)
+              });
+
+              console.log(`Assigned reviewers: ${Array.from(reviewers).join(', ')}`);
+            }
