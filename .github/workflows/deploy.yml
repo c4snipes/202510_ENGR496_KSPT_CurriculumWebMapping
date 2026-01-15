@@ -41,9 +41,6 @@ jobs:
         run: npm ci
         continue-on-error: true
 
-      - name: Create service account file
-        run: echo '${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}' > $HOME/gcloud.json
-
       - name: Deploy to Firebase
         uses: w9jds/firebase-action@28bcaac03227dcfde1e75e66d9376911dae0ebdc # v15.3.0
         with:
@@ -57,7 +54,6 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const sha = context.sha.substring(0, 7);
 
             // Create deployment status
             await github.rest.repos.createCommitStatus({
