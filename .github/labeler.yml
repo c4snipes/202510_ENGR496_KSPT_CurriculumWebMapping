@@ -1,0 +1,33 @@
+# Label configuration for actions/labeler
+# See: https://github.com/actions/labeler
+
+# Frontend changes
+frontend:
+  - changed-files:
+      - any-glob-to-any-file: 'webpage/**/*'
+
+# Backend/Functions changes
+backend:
+  - changed-files:
+      - any-glob-to-any-file: 'functions/**/*'
+
+# Setup/DevOps changes
+setup:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'setup.*'
+          - 'requirements.txt'
+          - '.github/**/*'
+
+# Documentation changes
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - 'SETUP.md'
+          - 'README.md'
+
+# Archive changes
+archive:
+  - changed-files:
+      - any-glob-to-any-file: 'archive/**/*'
