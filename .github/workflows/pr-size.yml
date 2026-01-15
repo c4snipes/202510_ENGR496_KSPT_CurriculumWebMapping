@@ -26,6 +26,7 @@ jobs:
           l_label: 'size/L'
           l_max_size: 1000
           xl_label: 'size/XL'
-          fail_if_xl: false
-          message_if_xl: >
-            This PR is quite large. Consider breaking it into smaller PRs for easier review.
+          xl_min_size: 5000
+          remove_previous_size_label: true
+          debug: false
+          
