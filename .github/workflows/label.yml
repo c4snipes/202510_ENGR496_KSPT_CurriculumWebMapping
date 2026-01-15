@@ -17,3 +17,10 @@ jobs:
         uses: actions/labeler@v6
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+          configuration-path: .github/labeler.yml
+          debug: false
+          skip-unchanged-files: true
+          only-label-changed-files: false
+          remove-previous-labels: true
+          remove-others-labels: false
+          
