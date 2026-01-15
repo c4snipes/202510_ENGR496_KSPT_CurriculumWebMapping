@@ -1,18 +1,22 @@
-name: PR Setup
+name: Triage
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  issues:
+    types: [opened]
 
 permissions:
   contents: read
   pull-requests: write
+  issues: write
+  models: read
 
 jobs:
   assign-reviewers:
-    name: Assign reviewers
+    name: Assign PR reviewers
     runs-on: ubuntu-latest
-    if: github.event.action == 'opened'
+    if: github.event_name == 'pull_request' && github.event.action == 'opened'
 
     steps:
       - name: Assign reviewers based on files changed
@@ -67,8 +71,9 @@ jobs:
             }
 
   size-label:
-    name: Add size label
+    name: Add PR size label
     runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
 
     steps:
       - name: Label PR by size
@@ -86,3 +91,29 @@ jobs:
           xl_label: 'size/XL'
           xl_min_size: 5000
           remove_previous_size_label: true
+
+  summarize-issue:
+    name: Summarize new issue
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issues'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Run AI inference
+        id: inference
+        uses: actions/ai-inference@b81b2afb8390ee6839b494a404766bef6493c7d9 # v1
+        with:
+          prompt: |
+            Summarize the following GitHub issue in one paragraph:
+            Title: ${{ github.event.issue.title }}
+            Body: ${{ github.event.issue.body }}
+
+      - name: Comment with AI summary
+        run: |
+          gh issue comment $ISSUE_NUMBER --body "$RESPONSE"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RESPONSE: ${{ steps.inference.outputs.response }}
