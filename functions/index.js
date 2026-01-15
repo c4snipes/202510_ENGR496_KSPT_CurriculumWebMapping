@@ -1,4 +1,5 @@
 import { https } from "firebase-functions/v1";
+import { https } from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
@@ -155,11 +156,14 @@ app.get("/course_objectives", async (req, res) => {
   }
 });
 
-// Cache management endpoint
-app.post("/cache/clear", async (req, res) => {
-  objectiveCache.clear();
-  standardCache.clear();
-  res.json({ ok: true, message: "All caches cleared" });
+app.get("/course-objectives", async (req, res) => {
+  try {
+    const snapshot = await db.collection("course_objectives").get();
+    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 export const api = https.onRequest(app);
