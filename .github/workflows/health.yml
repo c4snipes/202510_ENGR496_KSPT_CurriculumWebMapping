@@ -135,19 +135,18 @@ jobs:
             core.setOutput('warning', finalHeap > initialHeap * 1.5 ? 'true' : 'false');
 
       - name: Parse and comment results
+        if: github.event_name == 'pull_request'
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:
           script: |
             const fs = require('fs');
             const results = fs.readFileSync('ab_results.txt', 'utf8');
 
-            // Parse key metrics
             const reqPerSec = results.match(/Requests per second:\s+([\d.]+)/)?.[1] || 'N/A';
             const timePerReq = results.match(/Time per request:\s+([\d.]+)/)?.[1] || 'N/A';
             const failedReq = results.match(/Failed requests:\s+(\d+)/)?.[1] || '0';
             const transferRate = results.match(/Transfer rate:\s+([\d.]+)/)?.[1] || 'N/A';
 
-            // Parse percentile latencies from CSV
             let p50 = 'N/A', p90 = 'N/A', p95 = 'N/A', p99 = 'N/A';
             try {
               const csv = fs.readFileSync('percentiles.csv', 'utf8');
@@ -159,20 +158,15 @@ jobs:
                 if (pct === '95') p95 = time;
                 if (pct === '99') p99 = time;
               }
-            } catch (e) { /* percentiles file may not exist */ }
+            } catch (e) {}
 
-            // Build metrics
             const buildTime = '${{ steps.build.outputs.duration }}';
             const buildSize = '${{ steps.size.outputs.size }}';
-
-            // Dependency metrics
             const depTotal = '${{ steps.audit.outputs.total }}';
             const depOutdated = '${{ steps.audit.outputs.outdated }}';
             const depVulns = '${{ steps.audit.outputs.vulns }}';
             const depHigh = '${{ steps.audit.outputs.high }}';
             const depCritical = '${{ steps.audit.outputs.critical }}';
-
-            // Memory metrics
             const memInitial = '${{ steps.memory.outputs.initial }}' || 'N/A';
             const memFinal = '${{ steps.memory.outputs.final }}' || 'N/A';
             const memDiff = '${{ steps.memory.outputs.diff }}' || 'N/A';
