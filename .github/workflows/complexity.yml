@@ -1,0 +1,100 @@
+name: Code Complexity Analysis
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'webpage/**/*.ts'
+      - 'webpage/**/*.js'
+      - 'webpage/**/*.svelte'
+      - 'functions/**/*.js'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  complexity:
+    name: Analyze Code Complexity
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: '20'
+
+      - name: Install complexity tools
+        run: npm install -g complexity-report
+
+      - name: Analyze webpage complexity
+        id: webpage
+        continue-on-error: true
+        run: |
+          echo "## Webpage Complexity Report" > complexity-report.md
+          echo "" >> complexity-report.md
+
+          # Find all JS/TS files and analyze
+          find webpage/src -name "*.ts" -o -name "*.js" | head -20 | while read file; do
+            if [ -f "$file" ]; then
+              echo "Analyzing: $file"
+              cr -f json "$file" 2>/dev/null | jq -r '
+                .reports[0] |
+                "| \(.module // "unknown") | \(.aggregate.cyclomatic // 0) | \(.aggregate.halstead.difficulty // 0 | floor) | \(.maintainability // 0 | floor) |"
+              ' >> complexity-report.md 2>/dev/null || true
+            fi
+          done
+
+      - name: Analyze functions complexity
+        id: functions
+        continue-on-error: true
+        run: |
+          echo "" >> complexity-report.md
+          echo "## Functions Complexity Report" >> complexity-report.md
+          echo "" >> complexity-report.md
+
+          if [ -f "functions/index.js" ]; then
+            cr -f json functions/index.js 2>/dev/null | jq -r '
+              .reports[0] |
+              "| \(.module // "index.js") | \(.aggregate.cyclomatic // 0) | \(.aggregate.halstead.difficulty // 0 | floor) | \(.maintainability // 0 | floor) |"
+            ' >> complexity-report.md 2>/dev/null || true
+          fi
+
+      - name: Post complexity report
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const fs = require('fs');
+
+            let report = '## Code Complexity Analysis\n\n';
+            report += '| Metric | Description |\n';
+            report += '|--------|-------------|\n';
+            report += '| Cyclomatic | Number of independent paths (lower is simpler) |\n';
+            report += '| Halstead Difficulty | How hard the code is to understand |\n';
+            report += '| Maintainability | 0-100 score (higher is better) |\n\n';
+
+            report += '### Results\n\n';
+            report += '| File | Cyclomatic | Difficulty | Maintainability |\n';
+            report += '|------|------------|------------|------------------|\n';
+
+            try {
+              const details = fs.readFileSync('complexity-report.md', 'utf8');
+              // Filter to only lines that look like table rows
+              const rows = details.split('\n').filter(line => line.startsWith('|') && !line.includes('##'));
+              report += rows.join('\n');
+            } catch (e) {
+              report += '| (analysis pending) | - | - | - |\n';
+            }
+
+            report += '\n\n---\n';
+            report += '*Lower cyclomatic complexity and higher maintainability scores indicate cleaner code.*';
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: report
+            });
