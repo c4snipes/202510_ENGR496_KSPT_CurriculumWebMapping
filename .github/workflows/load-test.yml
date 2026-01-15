@@ -1,4 +1,4 @@
-name: Load Test
+name: Performance & Health Check
 
 on:
   pull_request:
@@ -12,8 +12,8 @@ permissions:
   pull-requests: write
 
 jobs:
-  load-test:
-    name: Apache Benchmark
+  health-check:
+    name: Build, Load Test & Audit
     runs-on: ubuntu-latest
 
     steps:
@@ -31,9 +31,42 @@ jobs:
         working-directory: webpage
         run: npm ci
 
-      - name: Build
+      - name: Build and measure time
+        id: build
         working-directory: webpage
-        run: npm run build
+        run: |
+          START=$(date +%s.%N)
+          npm run build 2>&1
+          END=$(date +%s.%N)
+          DURATION=$(echo "$END - $START" | bc)
+          echo "duration=$DURATION" >> $GITHUB_OUTPUT
+          echo "Build completed in ${DURATION}s"
+
+      - name: Get build output size
+        id: size
+        run: |
+          if [ -d "webpage/build" ]; then
+            SIZE=$(du -sh webpage/build | cut -f1)
+            echo "size=$SIZE" >> $GITHUB_OUTPUT
+          else
+            echo "size=N/A" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Audit dependencies
+        id: audit
+        continue-on-error: true
+        run: |
+          cd webpage
+          TOTAL=$(npm ls --all --json 2>/dev/null | jq '[.. | .name? | select(. != null)] | unique | length' || echo "0")
+          OUTDATED=$(npm outdated --json 2>/dev/null | jq 'length' || echo "0")
+          VULNS=$(npm audit --json 2>/dev/null | jq '.metadata.vulnerabilities | .low + .moderate + .high + .critical' || echo "0")
+          HIGH=$(npm audit --json 2>/dev/null | jq '.metadata.vulnerabilities.high' || echo "0")
+          CRITICAL=$(npm audit --json 2>/dev/null | jq '.metadata.vulnerabilities.critical' || echo "0")
+          echo "total=$TOTAL" >> $GITHUB_OUTPUT
+          echo "outdated=$OUTDATED" >> $GITHUB_OUTPUT
+          echo "vulns=$VULNS" >> $GITHUB_OUTPUT
+          echo "high=$HIGH" >> $GITHUB_OUTPUT
+          echo "critical=$CRITICAL" >> $GITHUB_OUTPUT
 
       - name: Install Apache Benchmark
         run: sudo apt-get update && sudo apt-get install -y apache2-utils
@@ -51,7 +84,7 @@ jobs:
         id: benchmark
         run: |
           echo "Running Apache Benchmark: 100 requests, 10 concurrent..."
-          ab -n 100 -c 10 http://localhost:4173/ > ab_results.txt 2>&1 || true
+          ab -n 100 -c 10 -e percentiles.csv http://localhost:4173/ > ab_results.txt 2>&1 || true
           cat ab_results.txt
 
       - name: Parse and comment results
@@ -68,26 +101,65 @@ jobs:
             const transferRate = results.match(/Transfer rate:\s+([\d.]+)/)?.[1] || 'N/A';
             const totalTime = results.match(/Time taken for tests:\s+([\d.]+)/)?.[1] || 'N/A';
 
-            const status = parseInt(failedReq) > 0 ? '⚠️ Warning' : '✅ Passed';
+            // Parse percentile latencies from CSV
+            let p50 = 'N/A', p90 = 'N/A', p95 = 'N/A', p99 = 'N/A';
+            try {
+              const csv = fs.readFileSync('percentiles.csv', 'utf8');
+              const lines = csv.split('\n').slice(1); // Skip header
+              for (const line of lines) {
+                const [pct, time] = line.split(',');
+                if (pct === '50') p50 = time;
+                if (pct === '90') p90 = time;
+                if (pct === '95') p95 = time;
+                if (pct === '99') p99 = time;
+              }
+            } catch (e) { /* percentiles file may not exist */ }
 
-            const comment = `## Load Test Results ${status}
+            // Build metrics
+            const buildTime = '${{ steps.build.outputs.duration }}';
+            const buildSize = '${{ steps.size.outputs.size }}';
 
+            // Dependency metrics
+            const depTotal = '${{ steps.audit.outputs.total }}';
+            const depOutdated = '${{ steps.audit.outputs.outdated }}';
+            const depVulns = '${{ steps.audit.outputs.vulns }}';
+            const depHigh = '${{ steps.audit.outputs.high }}';
+            const depCritical = '${{ steps.audit.outputs.critical }}';
+
+            const loadStatus = parseInt(failedReq) > 0 ? '⚠️' : '✅';
+            const buildStatus = parseFloat(buildTime) > 60 ? '⚠️' : '✅';
+            const depStatus = (parseInt(depHigh) > 0 || parseInt(depCritical) > 0) ? '⚠️' : '✅';
+
+            const comment = `## Performance & Health Report
+
+            ### Build Metrics ${buildStatus}
+            | Metric | Value |
+            |--------|-------|
+            | Build time | ${parseFloat(buildTime).toFixed(2)}s |
+            | Output size | ${buildSize} |
+
+            ### Load Test ${loadStatus}
             | Metric | Value |
             |--------|-------|
             | Requests/sec | ${reqPerSec} |
             | Time per request | ${timePerReq} ms |
             | Failed requests | ${failedReq} |
             | Transfer rate | ${transferRate} KB/sec |
-            | Total time | ${totalTime} sec |
 
-            <details>
-            <summary>Test configuration</summary>
+            | Percentile | Latency |
+            |------------|---------|
+            | P50 | ${p50} ms |
+            | P90 | ${p90} ms |
+            | P95 | ${p95} ms |
+            | P99 | ${p99} ms |
 
-            - **Total requests:** 100
-            - **Concurrency:** 10
-            - **Target:** http://localhost:4173/
-
-            </details>
+            ### Dependencies ${depStatus}
+            | Metric | Value |
+            |--------|-------|
+            | Total packages | ${depTotal} |
+            | Outdated | ${depOutdated} |
+            | Vulnerabilities | ${depVulns} |
+            | High/Critical | ${depHigh}/${depCritical} |
             `;
 
             await github.rest.issues.createComment({
