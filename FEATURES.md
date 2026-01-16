@@ -82,6 +82,14 @@ This document tracks frontend features to be implemented for the KSPT DS Project
 - [ ] Delete standard (admin only)
 - [ ] Bulk import from CSV/Excel
 
+### Concurrent Edit Handling (2 Admins Editing)
+- [ ] Optimistic locking with version numbers
+- [ ] Detect stale data before save
+- [ ] Conflict resolution UI (show diff, choose version)
+- [ ] Real-time presence indicators (show who's editing)
+- [ ] Auto-refresh when another user saves
+- [ ] Merge changes where possible
+
 ### API Endpoints (Backend)
 - [ ] POST `/api/courses` - Create course
 - [ ] PUT `/api/courses/:id` - Update course
