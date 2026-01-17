@@ -1,23 +1,21 @@
-# 202510_ENGR496_KSPT
+# KSPT - Accreditation Tracking System
 
 [![Build](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/build.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/build.yml)
 [![Deploy](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/deploy.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/deploy.yml)
 [![Health](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/health.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/health.yml)
 [![Triage](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/triage.yml/badge.svg)](https://github.com/RBASOE-Class-Projects/202510_ENGR496_KSPT/actions/workflows/triage.yml)
 
-GitHub repo for KSPT DS Project.
+CAPTE accreditation tracking system that maps courses to objectives and standards.
 
-*How to run db*
-1.docker compose up -d (open a detach docker)
-2.open port 8081: this is the port with adminer
-3.if there is no starter.sql ctrl-c ctrl-v starter.sql
+## Quick Start
 
+```bash
+npm run setup
+npm run dev
+```
 
+## Links
 
-First 3 nodes run:
-# $ sudo apt update
-# $ sudo apt install libpoppler-cpp-dev pkg-config cmake
-# $ sudo apt install poppler-utils
-# $ sudo apt install tesseract-ocr
-# $ pip install -r requirements.txt
-$ python parts2and3.py 
+- **Live Site**: <https://engr49x-kspt.web.app/>
+- **Setup Guide**: [SETUP.md](SETUP.md)
+- **Architecture**: [CLAUDE.md](CLAUDE.md)

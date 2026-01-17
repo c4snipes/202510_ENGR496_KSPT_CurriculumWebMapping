@@ -1,13 +1,23 @@
 {
+  "name": "kspt",
+  "scripts": {
+    "setup": "python3 setup.py || python setup.py",
+    "dev": "npm run dev --prefix webpage",
+    "build": "npm run build --prefix webpage",
+    "preview": "npm run preview --prefix webpage",
+    "check": "npm run check --prefix webpage",
+    "lint": "npm run lint --prefix webpage",
+    "format": "npm run format --prefix webpage",
+    "functions:serve": "npm run serve --prefix functions",
+    "functions:deploy": "npm run deploy --prefix functions",
+    "deploy": "firebase deploy",
+    "deploy:hosting": "firebase deploy --only hosting",
+    "deploy:functions": "firebase deploy --only functions"
+  },
   "dependencies": {
     "csv-parser": "^3.2.0",
     "firebase-admin": "^13.5.0",
     "pdf-parse": "^1.1.4"
-  },
-  "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "preview": "vite preview"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.10"
