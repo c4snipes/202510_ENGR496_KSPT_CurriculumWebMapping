@@ -1,468 +1,414 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import { fetchFromAPI } from '$lib/api';
-	import Pagination from './Pagination.svelte';
+  import { onDestroy } from "svelte";
+  import { fetchFromAPI } from "$lib/api";
+  import Pagination from "./Pagination.svelte";
+  import StandardRow from "./StandardRow.svelte";
+  import ObjectivesCell from "./ObjectivesCell.svelte";
+  import { isMobile } from "$lib/stores/viewport";
 
-	// Debounce helper
-	let searchDebounceTimer: ReturnType<typeof setTimeout>;
-	let debouncedSearchQuery = '';
+  // Internal tab state (not from parent)
+  let activeTab: "accreditation" | "course" = "accreditation";
 
-	function debounceSearch(value: string, delay = 250) {
-		clearTimeout(searchDebounceTimer);
-		searchDebounceTimer = setTimeout(() => {
-			debouncedSearchQuery = value;
-		}, delay);
-	}
+  // Data
+  let standards: any[] = [];
+  let courses: any[] = [];
 
-	onDestroy(() => clearTimeout(searchDebounceTimer));
+  // UI state
+  let loading = false;
+  let error = "";
+  let openIndex: number | null = null;
+  let searchQuery = "";
 
-	// Internal tab state (not from parent)
-	let activeTab: 'accreditation' | 'course' = 'accreditation';
+  // Debounce helper - must be after searchQuery declaration
+  let searchDebounceTimer: ReturnType<typeof setTimeout>;
+  let debouncedSearchQuery = searchQuery; // Initialize to match searchQuery
 
-	// Data
-	let standards: any[] = [];
-	let courses: any[] = [];
+  function debounceSearch(value: string, delay = 250) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      debouncedSearchQuery = value;
+    }, delay);
+  }
 
-	// UI state
-	let loading = false;
-	let error = '';
-	let openIndex: number | null = null;
-	let searchQuery = '';
-	let expandedRows = new Set<number>(); // Track which rows are expanded
-	let textHeights = new Map<number, boolean>(); // Track if text needs expansion
-	let expandedObjectives = new Set<number>(); // Track expanded objective cells
-	let objectivesTooltipLimit: number | null = 5; // If total objectives <= this, use tooltip; null = always tooltip
-	let openTooltipIndex: number | null = null; // Track which tooltip is open (for click/keyboard)
+  onDestroy(() => clearTimeout(searchDebounceTimer));
 
-	// Pagination state
-	let currentPage = 1;
-	let itemsPerPage = 25;
+  // Expansion state
+  let expandedRows = new Set<number>(); // Track which rows are expanded
+  let expandedObjectives = new Set<number>(); // Track expanded objective cells
+  let objectivesTooltipLimit: number | null = 5; // If total objectives <= this, use tooltip; null = always tooltip
+  let openTooltipIndex: number | null = null; // Track which tooltip is open (for click/keyboard)
+  let mobileDisplayMode: "compact" | "details" = "compact"; // Toggle between compact (all cols) and details (expandable rows)
+  let expandedDetailRows = new Set<number>(); // Track which rows have details expanded (for mobile)
 
-	// Helpers
-	const text = (v: any, fallback = '—') =>
-		v === null || v === undefined || v === '' ? fallback : v;
+  // Pagination state
+  let currentPage = 1;
+  let itemsPerPage = 25;
 
-	const arrList = (a: any, fallback = '—') =>
-		Array.isArray(a) && a.length ? a.join(', ') : fallback;
+  // Helpers
+  const text = (v: any, fallback = "—") =>
+    v === null || v === undefined || v === "" ? fallback : v;
 
-	function preview(s: string, limit = 220) {
-		if (!s) return '—';
-		return s.length > limit ? s.slice(0, limit) + '...' : s;
-	}
+  const arrList = (a: any, fallback = "—") =>
+    Array.isArray(a) && a.length ? a.join(", ") : fallback;
 
-	function formatDescription(text: string): string {
-		if (!text) return '—';
+  function toggleExpand(globalIndex: number) {
+    if (expandedRows.has(globalIndex)) {
+      expandedRows.delete(globalIndex);
+    } else {
+      expandedRows.add(globalIndex);
+    }
+    expandedRows = expandedRows; // Trigger reactivity
+  }
 
-		// Add line break before bullet points (• and ●) if not already present
-		// Then add indentation (4 spaces) to the bullet point line
-		let formatted = text.replace(/([^\n])([•●])/g, '$1\n    $2');
+  function toggleObjectivesExpand(courseIndex: number) {
+    if (expandedObjectives.has(courseIndex)) {
+      expandedObjectives.delete(courseIndex);
+    } else {
+      expandedObjectives.add(courseIndex);
+    }
+    expandedObjectives = expandedObjectives; // Trigger reactivity
+  }
 
-		return formatted;
-	}
+  function toggleTooltip(courseIndex: number) {
+    // -1 signals close (from Escape key)
+    openTooltipIndex = courseIndex === -1 ? null : (openTooltipIndex === courseIndex ? null : courseIndex);
+  }
 
-	function toggleExpand(globalIndex: number) {
-		if (expandedRows.has(globalIndex)) {
-			expandedRows.delete(globalIndex);
-		} else {
-			expandedRows.add(globalIndex);
-		}
-		expandedRows = expandedRows; // Trigger reactivity
-	}
+  function toggleDetailRow(courseIndex: number) {
+    if (expandedDetailRows.has(courseIndex)) {
+      expandedDetailRows.delete(courseIndex);
+    } else {
+      expandedDetailRows.add(courseIndex);
+    }
+    expandedDetailRows = expandedDetailRows; // Trigger reactivity
+  }
 
-	function toggleObjectivesExpand(courseIndex: number) {
-		if (expandedObjectives.has(courseIndex)) {
-			expandedObjectives.delete(courseIndex);
-		} else {
-			expandedObjectives.add(courseIndex);
-		}
-		expandedObjectives = expandedObjectives; // Trigger reactivity
-	}
+  function setActiveTab(tab: "accreditation" | "course") {
+    activeTab = tab;
+  }
 
-	function getObjectiveText(obj: any): string {
-		if (typeof obj === 'string') return obj;
-		return obj?.objective_text ?? obj?.text ?? '—';
-	}
+  async function load() {
+    loading = true;
+    error = "";
+    openIndex = null;
+    searchQuery = "";
+    currentPage = 1;
 
-	function toggleTooltip(courseIndex: number) {
-		openTooltipIndex = openTooltipIndex === courseIndex ? null : courseIndex;
-	}
+    try {
+      if (activeTab === "accreditation") {
+        standards = await fetchFromAPI("/standards");
+      } else {
+        courses = await fetchFromAPI("/courses");
+      }
+    } catch (e: any) {
+      error = e?.message ?? "Failed to fetch";
+    } finally {
+      loading = false;
+    }
+  }
 
-	function handleTooltipKeydown(event: KeyboardEvent, courseIndex: number) {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			toggleTooltip(courseIndex);
-		} else if (event.key === 'Escape') {
-			openTooltipIndex = null;
-		}
-	}
+  // Load when tab changes (reactive statement handles initial load too)
+  $: activeTab, load();
 
-	let documentClickHandler: ((event: MouseEvent) => void) | null = null;
-	let documentFocusInHandler: ((event: FocusEvent) => void) | null = null;
+  // Debounce the search query to avoid filtering on every keystroke
+  $: debounceSearch(searchQuery);
 
-	onMount(() => {
-		documentClickHandler = () => {
-			if (openTooltipIndex !== null) {
-				openTooltipIndex = null;
-			}
-		};
+  // Filtered standards by code or text (uses debounced query for performance)
+  $: filteredStandards = (() => {
+    const q = debouncedSearchQuery.trim().toLowerCase();
+    if (!q) return standards;
+    return standards.filter((s) => {
+      const code = (s.id ?? s.objective_code ?? "").toString().toLowerCase();
+      const desc = (s.description ?? s.objective_text ?? "").toString().toLowerCase();
+      return code.includes(q) || desc.includes(q);
+    });
+  })();
 
-		documentFocusInHandler = () => {
-			if (openTooltipIndex !== null) {
-				openTooltipIndex = null;
-			}
-		};
+  // Paginated data
+  $: paginatedStandards = filteredStandards.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
-		document.addEventListener('click', documentClickHandler);
-		document.addEventListener('focusin', documentFocusInHandler);
+  $: paginatedCourses = courses.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
-		return () => {
-			if (documentClickHandler) {
-				document.removeEventListener('click', documentClickHandler);
-			}
-			if (documentFocusInHandler) {
-				document.removeEventListener('focusin', documentFocusInHandler);
-			}
-		};
-	});
-	function checkHeight(node: HTMLElement, globalIndex: number) {
-		// Check if content is taller than 4 lines (~96px)
-		const needsExpansion = node.scrollHeight > 96;
-		textHeights.set(globalIndex, needsExpansion);
-		textHeights = textHeights; // Trigger reactivity
-	}
+  // Reset to page 1 when debounced search changes (not on every keystroke)
+  $: debouncedSearchQuery, (currentPage = 1);
 
-	function setActiveTab(tab: 'accreditation' | 'course') {
-		activeTab = tab;
-	}
-
-	async function load() {
-		loading = true;
-		error = '';
-		openIndex = null;
-		searchQuery = '';
-		currentPage = 1;
-
-		try {
-			if (activeTab === 'accreditation') {
-				standards = await fetchFromAPI('/standards');
-			} else {
-				courses = await fetchFromAPI('/courses');
-			}
-		} catch (e: any) {
-			error = e?.message ?? 'Failed to fetch';
-		} finally {
-			loading = false;
-		}
-	}
-
-	// Load when tab changes (reactive statement handles initial load too)
-	$: (activeTab, load());
-
-	// Debounce the search query to avoid filtering on every keystroke
-	$: debounceSearch(searchQuery);
-
-	// Filtered standards by code or text (uses debounced query for performance)
-	$: filteredStandards = (() => {
-		const q = debouncedSearchQuery.trim().toLowerCase();
-		if (!q) return standards;
-		return standards.filter((s) => {
-			const code = (s.id ?? s.objective_code ?? '').toString().toLowerCase();
-			const desc = (s.description ?? s.objective_text ?? '').toString().toLowerCase();
-			return code.includes(q) || desc.includes(q);
-		});
-	})();
-
-	// Paginated data
-	$: paginatedStandards = filteredStandards.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	);
-
-	$: paginatedCourses = courses.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-
-	// Reset to page 1 when debounced search changes (not on every keystroke)
-	$: (debouncedSearchQuery, (currentPage = 1));
-
-	// Reset expansion state when page changes to avoid stale expanded rows
-	$: currentPage, (() => {
-		expandedRows = new Set();
-		expandedObjectives = new Set();
-		openTooltipIndex = null;
-	})();
+  // Reset expansion state when page changes to avoid stale expanded rows
+  $: currentPage, (() => {
+    expandedRows = new Set();
+    expandedObjectives = new Set();
+    openTooltipIndex = null;
+    expandedDetailRows = new Set();
+  })();
 </script>
 
-<section class="mx-auto mt-6 w-11/12">
-	<!-- Tabs row -->
-	<div class="mb-4 flex justify-center gap-3">
-		<button
-			type="button"
-			class="cursor-pointer rounded-md px-4 py-2 text-sm font-semibold transition"
-			class:bg-[#a51d36]={activeTab === 'accreditation'}
-			class:text-white={activeTab === 'accreditation'}
-			class:bg-gray-200={activeTab !== 'accreditation'}
-			on:click|preventDefault={() => setActiveTab('accreditation')}
-		>
-			Accreditation
-		</button>
+<section class="w-full px-2 sm:px-4 md:w-11/12 md:px-0 mx-auto mt-4 md:mt-6">
+  <!-- Tabs row -->
+  <div class="flex justify-center gap-2 sm:gap-3 mb-3 md:mb-4">
+    <button
+      type="button"
+      class="px-4 py-2 rounded-md text-sm font-semibold transition cursor-pointer"
+      class:bg-[#a51d36]={activeTab === 'accreditation'}
+      class:text-white={activeTab === 'accreditation'}
+      class:bg-gray-200={activeTab !== 'accreditation'}
+      on:click|preventDefault={() => setActiveTab('accreditation')}
+    >
+      Accreditation
+    </button>
 
-		<button
-			type="button"
-			class="cursor-pointer rounded-md px-4 py-2 text-sm font-semibold transition"
-			class:bg-[#a51d36]={activeTab === 'course'}
-			class:text-white={activeTab === 'course'}
-			class:bg-gray-200={activeTab !== 'course'}
-			on:click|preventDefault={() => setActiveTab('course')}
-		>
-			Courses
-		</button>
-	</div>
+    <button
+      type="button"
+      class="px-4 py-2 rounded-md text-sm font-semibold transition cursor-pointer"
+      class:bg-[#a51d36]={activeTab === 'course'}
+      class:text-white={activeTab === 'course'}
+      class:bg-gray-200={activeTab !== 'course'}
+      on:click|preventDefault={() => setActiveTab('course')}
+    >
+      Courses
+    </button>
+  </div>
 
-	{#if loading}
-		<p class="text-center text-gray-600">Loading {activeTab} data...</p>
-	{:else if error}
-		<p class="text-center text-red-600">Error: {error}</p>
-	{:else if activeTab === 'accreditation'}
-		<!-- ACCREDITATION TABLE -->
-		<div class="overflow-hidden rounded-lg bg-white shadow">
-			<table class="w-full border-collapse">
-				<thead class="bg-[#a51d36] text-white">
-					<tr>
-						<th class="w-32 p-3 text-left">Standard Code</th>
-						<th class="p-3 text-left">
-							<div class="flex items-center justify-between gap-3">
-								<span>Description</span>
-								<input
-									type="text"
-									placeholder="Search code or keywords..."
-									bind:value={searchQuery}
-									class="w-72 rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-800 focus:ring-2 focus:ring-[#a51d36] focus:outline-none"
-								/>
-							</div>
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each paginatedStandards as s, i}
-						{@const globalIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const fullText = text(s.description ?? s.objective_text)}
-						{@const isExpanded = expandedRows.has(globalIndex)}
-						{@const needsButton = textHeights.get(globalIndex) ?? false}
+  {#if loading}
+    <p class="text-center text-gray-600">Loading {activeTab} data...</p>
+  {:else if error}
+    <p class="text-center text-red-600">Error: {error}</p>
+  {:else if activeTab === "accreditation"}
+    <!-- ACCREDITATION TABLE -->
+    <div class="bg-white rounded-lg shadow overflow-x-auto">
+      <!-- Mobile search bar -->
+      {#if $isMobile}
+        <div class="p-2 bg-gray-50 border-b">
+          <input
+            type="text"
+            placeholder="Search code or keywords..."
+            aria-label="Search standards by code or keywords"
+            bind:value={searchQuery}
+            class="w-full px-3 py-2 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#a51d36] focus:outline-none"
+          />
+        </div>
+      {/if}
+      <table class="w-full border-collapse min-w-[500px]">
+        <thead class="bg-[#a51d36] text-white">
+          <tr>
+            <th class="p-2 md:p-3 text-left w-20 md:w-32 text-xs md:text-sm">Code</th>
+            <th class="p-2 md:p-3 text-left text-xs md:text-sm">
+              <div class="flex items-center justify-between gap-2 md:gap-3">
+                <span>Description</span>
+                {#if !$isMobile}
+                  <input
+                    type="text"
+                    placeholder="Search code or keywords..."
+                    bind:value={searchQuery}
+                    class="px-3 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md w-48 lg:w-72 focus:ring-2 focus:ring-[#a51d36] focus:outline-none"
+                  />
+                {/if}
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each paginatedStandards as s, i}
+            {@const globalIndex = (currentPage - 1) * itemsPerPage + i}
+            <StandardRow
+              standard={s}
+              {globalIndex}
+              isExpanded={expandedRows.has(globalIndex)}
+              on:toggleExpand={(e) => toggleExpand(e.detail.globalIndex)}
+            />
+          {/each}
+        </tbody>
+      </table>
 
-						<tr class="border-b align-top hover:bg-gray-50">
-							<td class="p-3 font-semibold whitespace-nowrap text-[#a51d36]">
-								{text(s.id ?? s.code)}
-							</td>
+      {#if filteredStandards.length === 0}
+        <p class="text-center text-gray-500 py-4">No matching standards.</p>
+      {/if}
+    </div>
 
-							<td class="p-3 text-base leading-relaxed text-gray-900">
-								<div
-									class="overflow-hidden break-words whitespace-pre-wrap transition-all duration-300"
-									class:max-h-24={!isExpanded}
-									class:line-clamp-none={isExpanded}
-									style={!isExpanded
-										? 'display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;'
-										: ''}
-									use:checkHeight={globalIndex}
-								>
-									{@html formatDescription(fullText)
-										.replace(/\n/g, '<br>')
-										.replace(/    /g, '&nbsp;&nbsp;&nbsp;&nbsp;')}
-								</div>
+    {#if filteredStandards.length > 0}
+      <Pagination
+        totalItems={filteredStandards.length}
+        bind:currentPage
+        bind:itemsPerPage
+      />
+    {/if}
+  {:else}
+    <!-- COURSES TABLE -->
+    <!-- Mobile display mode toggle -->
+    {#if $isMobile}
+      <div class="flex justify-end gap-2 mb-2 px-2">
+        <span class="text-xs text-gray-500 self-center">View:</span>
+        <button
+          type="button"
+          class="px-2 py-1 text-xs rounded transition"
+          class:bg-[#a51d36]={mobileDisplayMode === 'compact'}
+          class:text-white={mobileDisplayMode === 'compact'}
+          class:bg-gray-200={mobileDisplayMode !== 'compact'}
+          on:click={() => mobileDisplayMode = 'compact'}
+        >
+          Compact
+        </button>
+        <button
+          type="button"
+          class="px-2 py-1 text-xs rounded transition"
+          class:bg-[#a51d36]={mobileDisplayMode === 'details'}
+          class:text-white={mobileDisplayMode === 'details'}
+          class:bg-gray-200={mobileDisplayMode !== 'details'}
+          on:click={() => mobileDisplayMode = 'details'}
+        >
+          Details
+        </button>
+      </div>
+    {/if}
 
-								<!-- Only show button if content overflows -->
-								{#if needsButton}
-									<button
-										type="button"
-										class="mt-3 inline-flex items-center gap-1 text-xs text-[#a51d36] hover:underline"
-										on:click={() => toggleExpand(globalIndex)}
-									>
-										{#if isExpanded}
-											<span>▲</span> Show less
-										{:else}
-											<span>▼</span> Show more
-										{/if}
-									</button>
-								{/if}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+    <div class="bg-white rounded-lg shadow overflow-x-auto">
+      <table class="w-full border-collapse min-w-[320px] md:min-w-[700px]">
+        <thead class="bg-[#a51d36] text-white">
+          <tr>
+            {#if $isMobile && mobileDisplayMode === 'details'}
+              <!-- Details mode: fewer columns, tap to expand -->
+              <th class="p-2 text-left text-xs w-20">Code</th>
+              <th class="p-2 text-left text-xs">Name</th>
+              <th class="p-2 text-left text-xs w-24">Objectives</th>
+            {:else}
+              <!-- Compact mode or desktop: all columns -->
+              <th class="p-1.5 md:p-3 text-left w-14 md:w-28 text-[10px] md:text-sm">Code</th>
+              <th class="p-1.5 md:p-3 text-left text-[10px] md:text-sm">Name</th>
+              <th class="p-1.5 md:p-3 text-left w-12 md:w-28 text-[10px] md:text-sm">Sem</th>
+              <th class="p-1.5 md:p-3 text-left w-16 md:w-40 text-[10px] md:text-sm">Stds</th>
+              <th class="p-1.5 md:p-3 text-left w-24 md:w-48 text-[10px] md:text-sm">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2">
+                  <span>Obj</span>
+                  <div class="hidden md:flex items-center gap-1 text-xs font-normal">
+                    <label for="tooltip-limit" class="text-white/80 hidden lg:inline">Tooltip if ≤</label>
+                    <select
+                      id="tooltip-limit"
+                      bind:value={objectivesTooltipLimit}
+                      class="px-1 py-0.5 text-xs text-gray-800 border border-gray-300 rounded focus:ring-1 focus:ring-white focus:outline-none"
+                    >
+                      <option value={3}>3</option>
+                      <option value={5}>5</option>
+                      <option value={10}>10</option>
+                      <option value={15}>15</option>
+                      <option value={null}>All</option>
+                    </select>
+                  </div>
+                </div>
+              </th>
+            {/if}
+          </tr>
+        </thead>
+        <tbody>
+          {#each paginatedCourses as c, i}
+            {@const courseIndex = (currentPage - 1) * itemsPerPage + i}
+            {#if $isMobile && mobileDisplayMode === 'details'}
+              <!-- Details mode: main row + expandable details -->
+              <tr
+                class="border-b hover:bg-gray-50 align-top cursor-pointer"
+                on:click={(e) => {
+                  // Prevent row toggle when clicking on interactive elements
+                  if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+                  toggleDetailRow(courseIndex);
+                }}
+              >
+                <td class="p-2 font-semibold text-[#a51d36] text-xs">
+                  {text(c.code ?? c.course_code)}
+                  <span class="text-gray-400 ml-1">{expandedDetailRows.has(courseIndex) ? '▲' : '▼'}</span>
+                </td>
+                <td class="p-2 text-xs">{text(c.name ?? c.course_name)}</td>
+                <td class="p-2 text-xs text-gray-600">
+                  {#if Array.isArray(c.objectives) && c.objectives.length}
+                    {c.objectives.length} obj
+                  {:else}
+                    —
+                  {/if}
+                </td>
+              </tr>
+              <!-- Expandable detail row -->
+              {#if expandedDetailRows.has(courseIndex)}
+                <tr class="bg-gray-50 border-b">
+                  <td colspan="3" class="p-3">
+                    <div class="space-y-2 text-xs">
+                      <div>
+                        <span class="font-semibold text-gray-600">Semester:</span>
+                        <span class="ml-1">{text(c.semester)}</span>
+                      </div>
+                      <div>
+                        <span class="font-semibold text-gray-600">Standards:</span>
+                        <span class="ml-1">{arrList(c.linked_standards)}</span>
+                      </div>
+                      <div>
+                        <span class="font-semibold text-gray-600">Objectives:</span>
+                        {#if Array.isArray(c.objectives) && c.objectives.length}
+                          <ul class="list-disc pl-4 mt-1 space-y-1">
+                            {#each c.objectives as obj}
+                              <li class="text-gray-700">
+                                {typeof obj === 'string' ? obj : (obj?.objective_text ?? obj?.text ?? '—')}
+                              </li>
+                            {/each}
+                          </ul>
+                        {:else}
+                          <span class="ml-1">—</span>
+                        {/if}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              {/if}
+            {:else}
+              <!-- Compact mode or desktop: full table row -->
+              <tr class="border-b hover:bg-gray-50 align-top">
+                <td class="p-1.5 md:p-3 font-semibold text-[#a51d36] text-[10px] md:text-sm">
+                  {text(c.code ?? c.course_code)}
+                </td>
 
-			{#if filteredStandards.length === 0}
-				<p class="py-4 text-center text-gray-500">No matching standards.</p>
-			{/if}
-		</div>
+                <td class="p-1.5 md:p-3 text-[10px] md:text-sm">{text(c.name ?? c.course_name)}</td>
 
-		{#if filteredStandards.length > 0}
-			<Pagination totalItems={filteredStandards.length} bind:currentPage bind:itemsPerPage />
-		{/if}
-	{:else}
-		<!-- COURSES TABLE -->
-		<div class="overflow-hidden rounded-lg bg-white shadow">
-			<table class="w-full table-fixed border-collapse">
-				<thead class="bg-[#a51d36] text-white">
-					<tr>
-						<th class="w-[10rem] p-3 text-left">Course Code</th>
-						<th class="p-3 text-left">Course Name</th>
-						<th class="w-[10rem] p-3 text-left">Semester</th>
-						<th class="w-[18rem] p-3 text-left">Linked Standards</th>
-						<th class="w-[18rem] p-3 text-left">
-							<div class="flex items-center justify-between gap-2">
-								<span>Objectives</span>
-								<div class="flex items-center gap-1 text-xs font-normal">
-									<label for="tooltip-limit" class="text-white/80">Hover preview up to:</label>
-									<select
-										id="tooltip-limit"
-										bind:value={objectivesTooltipLimit}
-										class="rounded border border-gray-300 px-1.5 py-0.5 text-xs text-gray-800 focus:ring-1 focus:ring-white focus:outline-none"
-									>
-										<option value={3}>3</option>
-										<option value={5}>5</option>
-										<option value={10}>10</option>
-										<option value={15}>15</option>
-										<option value={null}>All</option>
-									</select>
-								</div>
-							</div>
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each paginatedCourses as c, i}
-						{@const courseIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const isObjectivesExpanded = expandedObjectives.has(courseIndex)}
-						<!-- When objectivesTooltipLimit is null, always use tooltip mode (no limit). Otherwise, use tooltip if objectives count is within limit. -->
-						{@const useTooltip =
-							objectivesTooltipLimit === null || c.objectives?.length <= objectivesTooltipLimit}
-						{@const isTooltipOpen = openTooltipIndex === courseIndex}
-						<tr class="border-b align-top hover:bg-gray-50">
-							<td class="p-3 font-semibold text-[#a51d36]">
-								{text(c.code ?? c.course_code)}
-							</td>
+                <td class="p-1.5 md:p-3 text-[10px] md:text-sm">{text(c.semester)}</td>
 
-							<td class="p-3">{text(c.name ?? c.course_name)}</td>
+                <td class="p-1.5 md:p-3 text-[10px] md:text-sm truncate max-w-[60px] md:max-w-none" title={arrList(c.linked_standards)}>
+                  {arrList(c.linked_standards)}
+                </td>
 
-							<td class="p-3">{text(c.semester)}</td>
+                <ObjectivesCell
+                  objectives={c.objectives ?? []}
+                  {courseIndex}
+                  isExpanded={expandedObjectives.has(courseIndex)}
+                  tooltipLimit={objectivesTooltipLimit}
+                  isTooltipOpen={openTooltipIndex === courseIndex}
+                  on:toggleExpand={(e) => toggleObjectivesExpand(e.detail.courseIndex)}
+                  on:toggleTooltip={(e) => toggleTooltip(e.detail.courseIndex)}
+                />
+              </tr>
+            {/if}
+          {/each}
+        </tbody>
+      </table>
 
-							<td class="p-3">
-								{arrList(c.linked_standards)}
-							</td>
+      {#if !courses?.length}
+        <p class="text-center text-gray-500 py-4">No courses found.</p>
+      {/if}
+    </div>
 
-							<td class="p-3 text-sm text-gray-800">
-								{#if Array.isArray(c.objectives) && c.objectives.length}
-									{#if c.objectives.length === 1}
-										<!-- Single objective: just show it -->
-										{preview(getObjectiveText(c.objectives[0]))}
-									{:else if useTooltip}
-										<!-- Small list: show first + tooltip for rest -->
-										{preview(getObjectiveText(c.objectives[0]))}
-										<span class="tooltip-wrapper" class:tooltip-open={isTooltipOpen}>
-											<button
-												type="button"
-												class="ml-1 cursor-pointer text-gray-500 hover:text-[#a51d36] hover:underline"
-												aria-label="Show all {c.objectives.length} objectives"
-												aria-expanded={isTooltipOpen}
-												on:click={() => toggleTooltip(courseIndex)}
-												on:keydown={(e) => handleTooltipKeydown(e, courseIndex)}
-											>
-												(+{c.objectives.length - 1} more)
-											</button>
-											<div class="tooltip-content" role="tooltip">
-												<ul class="list-disc space-y-1 pl-4">
-													{#each c.objectives.slice(1) as obj}
-														<li>{preview(getObjectiveText(obj), 150)}</li>
-													{/each}
-												</ul>
-											</div>
-										</span>
-									{:else}
-										<!-- Large list: use expand/collapse -->
-										{#if isObjectivesExpanded}
-											<ul class="list-disc space-y-1 pl-4">
-												{#each c.objectives as obj}
-													<li>{getObjectiveText(obj)}</li>
-												{/each}
-											</ul>
-											<button
-												type="button"
-												class="mt-2 inline-flex items-center gap-1 text-xs text-[#a51d36] hover:underline"
-												on:click={() => toggleObjectivesExpand(courseIndex)}
-											>
-												<span>▲</span> Show less
-											</button>
-										{:else}
-											{preview(getObjectiveText(c.objectives[0]))}
-											<button
-												type="button"
-												class="ml-1 inline-flex items-center gap-1 text-xs text-[#a51d36] hover:underline"
-												on:click={() => toggleObjectivesExpand(courseIndex)}
-											>
-												<span>▼</span> (+{c.objectives.length - 1} more)
-											</button>
-										{/if}
-									{/if}
-								{:else}
-									—
-								{/if}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-
-			{#if !courses?.length}
-				<p class="py-4 text-center text-gray-500">No courses found.</p>
-			{/if}
-		</div>
-
-		{#if courses.length > 0}
-			<Pagination totalItems={courses.length} bind:currentPage bind:itemsPerPage />
-		{/if}
-	{/if}
+    {#if courses.length > 0}
+      <Pagination
+        totalItems={courses.length}
+        bind:currentPage
+        bind:itemsPerPage
+      />
+    {/if}
+  {/if}
 </section>
 
 <style>
-	input::placeholder {
-		color: #8b8b8b;
-	}
-	button {
-		transition: color 0.2s ease;
-	}
-
-	/* Tooltip styles */
-	.tooltip-wrapper {
-		position: relative;
-		display: inline;
-	}
-
-	.tooltip-content {
-		visibility: hidden;
-		opacity: 0;
-		position: absolute;
-		left: 50%;
-		top: 100%;
-		transform: translateX(-50%);
-		z-index: 50;
-		min-width: 250px;
-		max-width: 400px;
-		padding: 0.75rem;
-		background: white;
-		border: 1px solid #e5e7eb;
-		border-radius: 0.5rem;
-		box-shadow:
-			0 10px 15px -3px rgba(0, 0, 0, 0.1),
-			0 4px 6px -2px rgba(0, 0, 0, 0.05);
-		font-size: 0.875rem;
-		color: #374151;
-		transition:
-			opacity 0.2s ease,
-			visibility 0.2s ease;
-	}
-
-	.tooltip-wrapper:hover .tooltip-content,
-	.tooltip-wrapper:focus-within .tooltip-content,
-	.tooltip-wrapper.tooltip-open .tooltip-content {
-		visibility: visible;
-		opacity: 1;
-	}
+  input::placeholder {
+    color: #8b8b8b;
+  }
+  button {
+    transition: color 0.2s ease;
+  }
 </style>
