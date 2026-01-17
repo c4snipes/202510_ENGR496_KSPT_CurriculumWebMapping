@@ -1,8 +1,10 @@
-# $ sudo apt update
-# $ sudo apt install libpoppler-cpp-dev pkg-config cmake
-# $ sudo apt install poppler-utils
-# $ sudo apt install tesseract-ocr
-# $ pip install -r requirements.txt
+# Python Dependencies for KSPT
+#
+# macOS:   brew install poppler tesseract  (or: port install poppler tesseract)
+# Windows: winget install oschwartz10612.poppler UB-Mannheim.TesseractOCR
+#          (or use Chocolatey/Scoop - see setup.ps1)
+#
+# Then run: pip install -r requirements.txt
 
 # Google API and authentication
 google-api-python-client
@@ -13,18 +15,15 @@ google-auth-oauthlib
 # Gemini AI SDK
 google-generativeai
 
-# PDF handling
+# PDF handling (requires poppler and tesseract binaries)
 python-poppler
 pdf2image
 pillow
 pytesseract
 
+# Text processing
 langchain-text-splitters
 
-# google drive trigger
+# Web framework
 flask
-google-api-python-client
-google-auth
-google-auth-httplib2
-google-auth-oauthlib
 

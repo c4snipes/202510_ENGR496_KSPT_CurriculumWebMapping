@@ -8,6 +8,7 @@
 
   let standards: any[] = [];
   let courses: any[] = [];
+  let objectives: any[] = [];
   let courseObjectives: any[] = [];
 
   let standardsStatus: any = null;
@@ -55,19 +56,6 @@
     textHeights = textHeights;
   }
 
-  function toggleCourseExpand(globalIndex: number) {
-    if (expandedCourseRows.has(globalIndex)) {
-      expandedCourseRows.delete(globalIndex);
-    } else {
-      expandedCourseRows.add(globalIndex);
-    }
-    expandedCourseRows = expandedCourseRows; // Trigger reactivity
-  }
-
-  function getCourseObjectives(courseCode: string) {
-    const found = courseObjectives.find(co => co.CourseID === courseCode);
-    return found?.Objectives ?? {};
-  }
 
   function toggleCourseExpand(globalIndex: number) {
     if (expandedCourseRows.has(globalIndex)) {
