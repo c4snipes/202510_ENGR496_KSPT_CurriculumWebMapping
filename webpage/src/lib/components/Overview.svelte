@@ -31,13 +31,13 @@
   const text = (v: any, fallback = "—") =>
     v === null || v === undefined || v === "" ? fallback : v;
 
-  const arrList = (a: any, fallback = "—") =>
-    Array.isArray(a) && a.length ? a.join(", ") : fallback;
+	const arrList = (a: any, fallback = '—') =>
+		Array.isArray(a) && a.length ? a.join(', ') : fallback;
 
-  function preview(s: string, limit = 220) {
-    if (!s) return "—";
-    return s.length > limit ? s.slice(0, limit) + "..." : s;
-  }
+	function preview(s: string, limit = 220) {
+		if (!s) return '—';
+		return s.length > limit ? s.slice(0, limit) + '...' : s;
+	}
 
   function formatDescription(t: string): string {
     if (!t) return "—";
@@ -57,23 +57,9 @@
   }
 
 
-  function toggleCourseExpand(globalIndex: number) {
-    if (expandedCourseRows.has(globalIndex)) {
-      expandedCourseRows.delete(globalIndex);
-    } else {
-      expandedCourseRows.add(globalIndex);
-    }
-    expandedCourseRows = expandedCourseRows; // Trigger reactivity
-  }
-
-  function getCourseObjectives(courseCode: string) {
-    const found = courseObjectives.find(co => co.CourseID === courseCode);
-    return found?.Objectives ?? {};
-  }
-
-  function setActiveTab(tab: "accreditation" | "course") {
-    activeTab = tab;
-  }
+	function setActiveTab(tab: 'accreditation' | 'course') {
+		activeTab = tab;
+	}
 
   async function refreshAll(forceRefresh = false) {
     error = "";
@@ -142,23 +128,16 @@
     currentPage * itemsPerPage
   );
 
-  $: paginatedCourses = courses.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+	$: paginatedCourses = courses.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   $: searchQuery, (currentPage = 1);
 
-  // Reset expansion state when page or tab changes to avoid stale state
-  $: currentPage, (() => {
-    expandedRows = new Set();
-    expandedCourseRows = new Set();
-  })();
-
-  $: activeTab, (() => {
-    expandedRows = new Set();
-    expandedCourseRows = new Set();
-  })();
+	// Reset expansion state when page changes to avoid stale expanded rows
+	$: currentPage, (() => {
+		expandedRows = new Set();
+		expandedObjectives = new Set();
+		openTooltipIndex = null;
+	})();
 </script>
 
 <section class="w-11/12 mx-auto mt-6">
@@ -255,10 +234,10 @@
         </tbody>
       </table>
 
-      {#if filteredStandards.length === 0}
-        <p class="text-center text-gray-500 py-4">No matching standards.</p>
-      {/if}
-    </div>
+			{#if filteredStandards.length === 0}
+				<p class="py-4 text-center text-gray-500">No matching standards.</p>
+			{/if}
+		</div>
 
     {#if filteredStandards.length > 0}
       <Pagination totalItems={filteredStandards.length} bind:currentPage bind:itemsPerPage />
@@ -300,8 +279,8 @@
                 </button>
               </td>
 
-              <td class="p-3">{text(c.name ?? c.course_name)}</td>
-              <td class="p-3">{text(c.semester)}</td>
+							<td class="p-3">{text(c.name ?? c.course_name)}</td>
+							<td class="p-3">{text(c.semester)}</td>
 
               <td class="p-3">{arrList(c.linked_standards)}</td>
 
@@ -343,10 +322,10 @@
         </tbody>
       </table>
 
-      {#if !courses?.length}
-        <p class="text-center text-gray-500 py-4">No courses found.</p>
-      {/if}
-    </div>
+			{#if !courses?.length}
+				<p class="py-4 text-center text-gray-500">No courses found.</p>
+			{/if}
+		</div>
 
     {#if courses.length > 0}
       <Pagination totalItems={courses.length} bind:currentPage bind:itemsPerPage />
@@ -355,10 +334,47 @@
 </section>
 
 <style>
-  input::placeholder {
-    color: #8b8b8b;
-  }
-  button {
-    transition: color 0.2s ease;
-  }
+	input::placeholder {
+		color: #8b8b8b;
+	}
+	button {
+		transition: color 0.2s ease;
+	}
+
+	/* Tooltip styles */
+	.tooltip-wrapper {
+		position: relative;
+		display: inline;
+	}
+
+	.tooltip-content {
+		visibility: hidden;
+		opacity: 0;
+		position: absolute;
+		left: 50%;
+		top: 100%;
+		transform: translateX(-50%);
+		z-index: 50;
+		min-width: 250px;
+		max-width: 400px;
+		padding: 0.75rem;
+		background: white;
+		border: 1px solid #e5e7eb;
+		border-radius: 0.5rem;
+		box-shadow:
+			0 10px 15px -3px rgba(0, 0, 0, 0.1),
+			0 4px 6px -2px rgba(0, 0, 0, 0.05);
+		font-size: 0.875rem;
+		color: #374151;
+		transition:
+			opacity 0.2s ease,
+			visibility 0.2s ease;
+	}
+
+	.tooltip-wrapper:hover .tooltip-content,
+	.tooltip-wrapper:focus-within .tooltip-content,
+	.tooltip-wrapper.tooltip-open .tooltip-content {
+		visibility: visible;
+		opacity: 1;
+	}
 </style>
