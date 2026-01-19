@@ -279,6 +279,7 @@
               <th class="p-1.5 md:p-3 text-left w-14 md:w-28 text-[10px] md:text-sm">Code</th>
               <th class="p-1.5 md:p-3 text-left text-[10px] md:text-sm">Course Name</th>
               <th class="p-1.5 md:p-3 text-left w-12 md:w-28 text-[10px] md:text-sm">Semester</th>
+              <th class="p-1.5 md:p-3 text-left w-12 md:w-28 text-[10px] md:text-sm">Year</th>
               <th class="p-1.5 md:p-3 text-left w-16 md:w-40 text-[10px] md:text-sm">Mapped CAPTE Standards</th>
               <th class="p-1.5 md:p-3 text-left w-24 md:w-48 text-[10px] md:text-sm">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2">
@@ -369,6 +370,8 @@
                 <td class="p-1.5 md:p-3 text-[10px] md:text-sm">{text(c.name ?? c.course_name)}</td>
 
                 <td class="p-1.5 md:p-3 text-[10px] md:text-sm">{text(c.semester)}</td>
+
+                <td class="p-1.5 md:p-3 text-[10px] md:text-sm">{text(c.year)}</td>
 
                 <td class="p-1.5 md:p-3 text-[10px] md:text-sm truncate max-w-[60px] md:max-w-none" title={arrList(c.linked_standards)}>
                   {arrList(c.linked_standards)}
