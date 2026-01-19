@@ -1,6 +1,6 @@
 <section class="flex justify-between items-center px-8 py-3 bg-gray-100 border-y-2 border-[#a51d36] text-sm font-roboto flex-wrap">
   <div class="flex items-center space-x-3">
-    <label for="capte-year" class="font-bold">CAPTE YEAR:</label>
+    <label for="capte-year" >CAPTE Accreditation Standards Year:</label>
     <select id="capte-year" class="rounded border border-gray-300 px-2 py-1">
       <option>Select Year</option>
       <option>2024</option>
