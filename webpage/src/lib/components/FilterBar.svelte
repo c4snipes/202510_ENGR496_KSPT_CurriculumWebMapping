@@ -9,7 +9,7 @@
   </div>
 
   <div class="flex items-center space-x-3 mt-2 sm:mt-0">
-    <label for="semester">Semester:</label>
+    <label for="semester">Semester Offered:</label>
     <select id="semester" class="rounded border border-gray-300 px-2 py-1">
       <option>Select Semester</option>
       <option>Semester I</option>
@@ -17,7 +17,7 @@
       <option>Summer</option>
     </select>
 
-    <label for="course-year">Year:</label>
+    <label for="course-year">Year Offered:</label>
     <select id="course-year" class="rounded border border-gray-300 px-2 py-1">
       <option>Select Year</option>
       <option>1</option>
