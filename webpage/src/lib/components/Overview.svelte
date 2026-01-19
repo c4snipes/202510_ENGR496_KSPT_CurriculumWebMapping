@@ -277,9 +277,9 @@
             {:else}
               <!-- Compact mode or desktop: all columns -->
               <th class="p-1.5 md:p-3 text-left w-14 md:w-28 text-[10px] md:text-sm">Code</th>
-              <th class="p-1.5 md:p-3 text-left text-[10px] md:text-sm">Name</th>
-              <th class="p-1.5 md:p-3 text-left w-12 md:w-28 text-[10px] md:text-sm">Sem</th>
-              <th class="p-1.5 md:p-3 text-left w-16 md:w-40 text-[10px] md:text-sm">Stds</th>
+              <th class="p-1.5 md:p-3 text-left text-[10px] md:text-sm">Course Name</th>
+              <th class="p-1.5 md:p-3 text-left w-12 md:w-28 text-[10px] md:text-sm">Semester</th>
+              <th class="p-1.5 md:p-3 text-left w-16 md:w-40 text-[10px] md:text-sm">Mapped CAPTE Standards</th>
               <th class="p-1.5 md:p-3 text-left w-24 md:w-48 text-[10px] md:text-sm">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2">
                   <span>Obj</span>
