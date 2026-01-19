@@ -18,7 +18,8 @@
   let error = "";
   let openIndex: number | null = null;
   let searchQuery = "";
-
+  let selectedSemester: string | null = null;
+  let selectedYear: number | null = null;
   // Debounce helper - must be after searchQuery declaration
   let searchDebounceTimer: ReturnType<typeof setTimeout>;
   let debouncedSearchQuery = searchQuery; // Initialize to match searchQuery
@@ -87,6 +88,18 @@
     activeTab = tab;
   }
 
+  export function setFilters(filters: { semester?: string | null; year?: number | null }) {
+    console.log("🔄 setFilters called:", filters);
+    if (filters.semester !== undefined) {
+      selectedSemester = filters.semester;
+    }
+    if (filters.year !== undefined) {
+      selectedYear = filters.year;
+    }
+    // Trigger reload with new filters
+    load();
+  }
+
   async function load() {
     loading = true;
     error = "";
@@ -98,7 +111,18 @@
       if (activeTab === "accreditation") {
         standards = await fetchFromAPI("/standards");
       } else {
-        courses = await fetchFromAPI("/courses");
+        // Fetch all courses, then filter client-side
+        const allCourses = await fetchFromAPI("/courses");
+        console.log("📍 Loaded all courses:", allCourses.length, "courses");
+        
+        // Filter by semester and year
+        courses = allCourses.filter((course: any) => {
+          const semesterMatch = !selectedSemester || course.semester === selectedSemester;
+          const yearMatch = selectedYear === null || course.year === selectedYear;
+          return semesterMatch && yearMatch;
+        });
+        
+        console.log("📦 Filtered courses:", courses.length, "courses", { selectedSemester, selectedYear });
       }
     } catch (e: any) {
       error = e?.message ?? "Failed to fetch";
