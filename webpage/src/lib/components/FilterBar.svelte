@@ -4,8 +4,8 @@
   const dispatch = createEventDispatcher();
 
   let selectedCapteYear: string | null = null;
-  let selectedSemester: string | null = null;
-  let selectedCourseYear: number | null = null;
+  let selectedSemester: string = "";
+  let selectedCourseYear: string = "";
 
   function handleCapteYearChange(event: Event) {
     const value = (event.target as HTMLSelectElement).value;
@@ -15,16 +15,22 @@
 
   function handleSemesterChange(event: Event) {
     const value = (event.target as HTMLSelectElement).value;
-    selectedSemester = value === "" ? null : value;
-    console.log("📤 Dispatching semesterChange:", { semester: selectedSemester });
-    dispatch("semesterChange", { semester: selectedSemester });
+    selectedSemester = value;
+    console.log("📤 Dispatching semesterChange:", { semester: value === "" ? null : value });
+    dispatch("semesterChange", { semester: value === "" ? null : value });
   }
 
   function handleCourseYearChange(event: Event) {
     const value = (event.target as HTMLSelectElement).value;
-    selectedCourseYear = value === "" ? null : parseInt(value);
-    console.log("📤 Dispatching yearChange:", { year: selectedCourseYear });
-    dispatch("yearChange", { year: selectedCourseYear });
+    selectedCourseYear = value;
+    const yearNum = value === "" ? null : parseInt(value);
+    console.log("📤 Dispatching yearChange:", { year: yearNum });
+    dispatch("yearChange", { year: yearNum });
+  }
+
+  export function resetFilters() {
+    selectedSemester = "";
+    selectedCourseYear = "";
   }
 </script>
 
@@ -65,9 +71,9 @@
       on:change={handleCourseYearChange}
     >
       <option value="">Select Year</option>
-      <option value={1}>1</option>
-      <option value={2}>2</option>
-      <option value={3}>3</option>
+      <option value="1">1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
     </select>
   </div>
 </section>

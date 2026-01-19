@@ -5,6 +5,7 @@
   import StandardRow from "./StandardRow.svelte";
   import ObjectivesCell from "./ObjectivesCell.svelte";
   import { isMobile } from "$lib/stores/viewport";
+  import Alerts from "./Alerts.svelte";
 
   // Internal tab state (not from parent)
   let activeTab: "accreditation" | "course" = "accreditation";
@@ -86,6 +87,11 @@
 
   function setActiveTab(tab: "accreditation" | "course") {
     activeTab = tab;
+    // Reset filters when switching to courses tab
+    if (tab === "course") {
+      selectedSemester = null;
+      selectedYear = null;
+    }
   }
 
   export function setFilters(filters: { semester?: string | null; year?: number | null }) {
@@ -117,8 +123,8 @@
         
         // Filter by semester and year
         courses = allCourses.filter((course: any) => {
-          const semesterMatch = !selectedSemester || course.semester === selectedSemester;
-          const yearMatch = selectedYear === null || course.year === selectedYear;
+          const semesterMatch = selectedSemester === null || selectedSemester === "" || course.semester === selectedSemester;
+          const yearMatch = selectedYear === null || isNaN(selectedYear as any) || course.year === selectedYear;
           return semesterMatch && yearMatch;
         });
         
