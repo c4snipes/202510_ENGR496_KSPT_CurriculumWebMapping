@@ -134,6 +134,43 @@ jobs:
             core.setOutput('percent', percentChange);
             core.setOutput('warning', finalHeap > initialHeap * 1.5 ? 'true' : 'false');
 
+      - name: Install Lighthouse CI
+        run: npm install -g @lhci/cli@0.14.0
+
+      - name: Run Lighthouse audit
+        id: lighthouse
+        continue-on-error: true
+        run: |
+          lhci autorun \
+            --upload.target=temporary-public-storage \
+            --collect.url=http://localhost:4173 \
+            --collect.numberOfRuns=3 \
+            --collect.settings.chromeFlags="--no-sandbox --headless" \
+            || true
+
+          # Extract scores from the JSON report
+          # Ensure there is at least one Lighthouse report before attempting to parse it
+          if ls .lighthouseci/lhr-*.json >/dev/null 2>&1; then
+            LHR_FILE=$(ls -t .lighthouseci/lhr-*.json | head -1)
+            PERF=$(cat "$LHR_FILE" | jq -r '.categories.performance.score * 100 | floor')
+            BEST=$(cat "$LHR_FILE" | jq -r '.categories["best-practices"].score * 100 | floor')
+            LCP=$(cat "$LHR_FILE" | jq -r '.audits["largest-contentful-paint"].numericValue / 1000 | tostring')
+            TBT=$(cat "$LHR_FILE" | jq -r '.audits["total-blocking-time"].numericValue | floor')
+            CLS=$(cat "$LHR_FILE" | jq -r '.audits["cumulative-layout-shift"].numericValue')
+
+            echo "performance=$PERF" >> $GITHUB_OUTPUT
+            echo "best_practices=$BEST" >> $GITHUB_OUTPUT
+            echo "lcp=$LCP" >> $GITHUB_OUTPUT
+            echo "tbt=$TBT" >> $GITHUB_OUTPUT
+            echo "cls=$CLS" >> $GITHUB_OUTPUT
+          else
+            echo "performance=N/A" >> $GITHUB_OUTPUT
+            echo "best_practices=N/A" >> $GITHUB_OUTPUT
+            echo "lcp=N/A" >> $GITHUB_OUTPUT
+            echo "tbt=N/A" >> $GITHUB_OUTPUT
+            echo "cls=N/A" >> $GITHUB_OUTPUT
+          fi
+
       - name: Parse and comment results
         if: github.event_name == 'pull_request'
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
@@ -173,10 +210,17 @@ jobs:
             const memPercent = '${{ steps.memory.outputs.percent }}' || 'N/A';
             const memWarning = '${{ steps.memory.outputs.warning }}' === 'true';
 
+            const lhPerf = '${{ steps.lighthouse.outputs.performance }}' || 'N/A';
+            const lhBest = '${{ steps.lighthouse.outputs.best_practices }}' || 'N/A';
+            const lhLcp = '${{ steps.lighthouse.outputs.lcp }}' || 'N/A';
+            const lhFid = '${{ steps.lighthouse.outputs.fid }}' || 'N/A';
+            const lhCls = '${{ steps.lighthouse.outputs.cls }}' || 'N/A';
+
             const loadStatus = parseInt(failedReq) > 0 ? '⚠️' : '✅';
             const buildStatus = parseFloat(buildTime) > 60 ? '⚠️' : '✅';
             const depStatus = (parseInt(depHigh) > 0 || parseInt(depCritical) > 0) ? '⚠️' : '✅';
             const memStatus = memWarning ? '⚠️' : '✅';
+            const lhStatus = (lhPerf !== 'N/A' && parseInt(lhPerf) >= 90) ? '✅' : (lhPerf === 'N/A' ? '⚠️' : '❌');
 
             const comment = `## Performance & Health Report
 
@@ -215,6 +259,19 @@ jobs:
             | Outdated | ${depOutdated} |
             | Vulnerabilities | ${depVulns} |
             | High/Critical | ${depHigh}/${depCritical} |
+
+            ### Lighthouse Audit ${lhStatus}
+            | Category | Score |
+            |----------|-------|
+            | Performance | ${lhPerf}/100 |
+            | Best Practices | ${lhBest}/100 |
+
+            **Core Web Vitals**
+            | Metric | Value | Good |
+            |--------|-------|------|
+            | LCP (Largest Contentful Paint) | ${lhLcp}s | <2.5s |
+            | FID (First Input Delay) | ${lhFid}ms | <100ms |
+            | CLS (Cumulative Layout Shift) | ${lhCls} | <0.1 |
             `;
 
             await github.rest.issues.createComment({
