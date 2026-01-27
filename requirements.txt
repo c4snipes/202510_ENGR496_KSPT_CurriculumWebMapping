@@ -27,3 +27,6 @@ langchain-text-splitters
 # Web framework
 flask
 
+# Semantic Matching
+sentence-transformers pandas scikit-learn openpyxl
+
