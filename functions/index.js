@@ -2,6 +2,8 @@ import { https } from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
+import { verifyToken, isAllowlistedAdmin } from "./middleware/auth.js";
+import { apiRateLimit } from "./middleware/rateLimiter.js";
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -10,6 +12,10 @@ const db = admin.firestore();
 
 const app = express();
 app.use(cors({ origin: true }));
+app.use(express.json()); // Parse JSON request bodies
+
+// Apply rate limiting to all API routes
+app.use("/", apiRateLimit);
 
 // TTL Cache implementation
 function createTTLCache(ttlMs) {
@@ -133,22 +139,12 @@ app.get("/capte_standards_v2", async (req, res) => {
       return res.json(cachedAll);
     }
 
-    const snapshot = await db.collection("capte_standards").get();
+    const snapshot = await db.collection("capte_standards_v2").get();
     const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
     // Cache the results
     standardCache.set("__all__", data);
-    
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
 
-app.get("/capte_standards_v2", async (req, res) => {
-  try {
-    const snapshot = await db.collection("capte_standards_v2").get();
-    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -180,6 +176,33 @@ app.post("/cache/clear", async (req, res) => {
   objectiveCache.clear();
   standardCache.clear();
   res.json({ ok: true, message: "All caches cleared" });
+});
+
+/**
+ * Get current authenticated user info
+ * @route GET /auth/me
+ * @access Private - requires valid Firebase auth token
+ * @returns User profile with role and admin status
+ */
+app.get("/auth/me", verifyToken, async (req, res) => {
+  try {
+    const user = req.user;
+
+    // Check if user is an allowlisted admin
+    const isAllowlisted = isAllowlistedAdmin(user.email);
+
+    res.json({
+      uid: user.uid,
+      email: user.email,
+      displayName: user.email?.split('@')[0] || 'User',
+      role: user.role || 'viewer',
+      isAllowlistedAdmin: isAllowlisted,
+      emailVerified: user.email_verified || false
+    });
+  } catch (error) {
+    console.error("Error in /auth/me:", error);
+    res.status(500).json({ error: "Failed to fetch user profile" });
+  }
 });
 
 export const api = https.onRequest(app);

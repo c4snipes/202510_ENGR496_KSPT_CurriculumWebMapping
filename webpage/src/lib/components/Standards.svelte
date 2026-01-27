@@ -1,3 +1,4 @@
+<script context="module" lang="ts">
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "$lib/firebase";
 
@@ -15,3 +16,4 @@ export async function fetchStandardsByIds(ids: string[]) {
       ...snap.data()
     }));
 }
+</script>
