@@ -24,4 +24,4 @@
 <Header />
 <FilterBar on:semesterChange={handleSemesterChange} on:yearChange={handleYearChange} />
 <Alerts />
-<Overview bind:this={overviewComponent} />
+<Overview />
