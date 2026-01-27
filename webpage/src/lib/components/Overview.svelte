@@ -1,28 +1,31 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { swrFetch } from "$lib/Cache";
   import { fetchFromAPI } from "$lib/api";
   import Pagination from "./Pagination.svelte";
 
-  // Internal tab state (not from parent)
   let activeTab: "accreditation" | "course" = "accreditation";
 
-  // Data
   let standards: any[] = [];
   let courses: any[] = [];
+  let objectives: any[] = [];
 
-  // UI state
+  let standardsStatus: any = null;
+  let coursesStatus: any = null;
+  let objectivesStatus: any = null;
+
+  const TTL_MS = 10 * 60 * 1000;
+
   let loading = false;
   let error = "";
   let openIndex: number | null = null;
   let searchQuery = "";
-  let expandedRows = new Set<number>(); // Track which rows are expanded
-  let textHeights = new Map<number, boolean>(); // Track if text needs expansion
+  let expandedRows = new Set<number>();
+  let textHeights = new Map<number, boolean>();
 
-  // Pagination state
   let currentPage = 1;
   let itemsPerPage = 25;
 
-  // Helpers
   const text = (v: any, fallback = "—") =>
     v === null || v === undefined || v === "" ? fallback : v;
 
@@ -34,49 +37,65 @@
     return s.length > limit ? s.slice(0, limit) + "..." : s;
   }
 
-  function formatDescription(text: string): string {
-    if (!text) return "—";
-    
-    // Add line break before bullet points (• and ●) if not already present
-    // Then add indentation (4 spaces) to the bullet point line
-    let formatted = text.replace(/([^\n])([•●])/g, '$1\n    $2');
-    
-    return formatted;
+  function formatDescription(t: string): string {
+    if (!t) return "—";
+    return t.replace(/([^\n])([•●])/g, "$1\n    $2");
   }
 
   function toggleExpand(globalIndex: number) {
-    if (expandedRows.has(globalIndex)) {
-      expandedRows.delete(globalIndex);
-    } else {
-      expandedRows.add(globalIndex);
-    }
-    expandedRows = expandedRows; // Trigger reactivity
+    if (expandedRows.has(globalIndex)) expandedRows.delete(globalIndex);
+    else expandedRows.add(globalIndex);
+    expandedRows = expandedRows;
   }
 
   function checkHeight(node: HTMLElement, globalIndex: number) {
-    // Check if content is taller than 4 lines (~96px)
     const needsExpansion = node.scrollHeight > 96;
     textHeights.set(globalIndex, needsExpansion);
-    textHeights = textHeights; // Trigger reactivity
+    textHeights = textHeights;
   }
 
   function setActiveTab(tab: "accreditation" | "course") {
     activeTab = tab;
   }
 
-  async function load() {
-    loading = true;
+  async function refreshAll(forceRefresh = false) {
     error = "";
     openIndex = null;
     searchQuery = "";
     currentPage = 1;
 
+    loading = !(standards.length || courses.length || objectives.length);
+
     try {
-      if (activeTab === "accreditation") {
-        standards = await fetchFromAPI("/standards");
-      } else {
-        courses = await fetchFromAPI("/courses");
-      }
+      await Promise.all([
+        swrFetch<any[]>({
+          key: "standards",
+          ttlMs: TTL_MS,
+          fetcher: () => fetchFromAPI("/capte_standards_v2"),
+          setData: (v: any) => (standards = Array.isArray(v) ? v : []),
+          setStatus: (v: any) =>
+            (standardsStatus = typeof v === "function" ? v(standardsStatus) : v),
+          forceRefresh
+        }),
+        swrFetch<any[]>({
+          key: "courses",
+          ttlMs: TTL_MS,
+          fetcher: () => fetchFromAPI("/client_mappings"),
+          setData: (v: any) => (courses = Array.isArray(v) ? v : []),
+          setStatus: (v: any) =>
+            (coursesStatus = typeof v === "function" ? v(coursesStatus) : v),
+          forceRefresh
+        }),
+        swrFetch<any[]>({
+          key: "objectives",
+          ttlMs: TTL_MS,
+          fetcher: () => fetchFromAPI("/course_objectives"),
+          setData: (v: any) => (objectives = Array.isArray(v) ? v : []),
+          setStatus: (v: any) =>
+            (objectivesStatus = typeof v === "function" ? v(objectivesStatus) : v),
+          forceRefresh
+        })
+      ]);
     } catch (e: any) {
       error = e?.message ?? "Failed to fetch";
     } finally {
@@ -84,23 +103,23 @@
     }
   }
 
-  // Load on mount and when tab changes
-  onMount(load);
-  $: activeTab, load();
+  onMount(() => refreshAll(false));
 
-  // Filtered standards by code or text
+  $: if (activeTab) {
+    openIndex = null;
+    searchQuery = "";
+    currentPage = 1;
+  }
+
   $: filteredStandards = searchQuery.trim()
     ? standards.filter((s) => {
-        const code = (s.id ?? s.objective_code ?? "").toString().toLowerCase();
-        const desc = (s.description?? s.objective_text ?? "")
-          .toString()
-          .toLowerCase();
+        const code = (s.id ?? s.code ?? s.objective_code ?? "").toString().toLowerCase();
+        const desc = (s.description ?? s.objective_text ?? s.text ?? "").toString().toLowerCase();
         const q = searchQuery.toLowerCase();
         return code.includes(q) || desc.includes(q);
       })
     : standards;
 
-  // Paginated data
   $: paginatedStandards = filteredStandards.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
@@ -111,20 +130,18 @@
     currentPage * itemsPerPage
   );
 
-  // Reset to page 1 when search changes
   $: searchQuery, (currentPage = 1);
 </script>
 
 <section class="w-11/12 mx-auto mt-6">
-  <!-- Tabs row -->
   <div class="flex justify-center gap-3 mb-4">
     <button
       type="button"
       class="px-4 py-2 rounded-md text-sm font-semibold transition cursor-pointer"
-      class:bg-[#a51d36]={activeTab === 'accreditation'}
-      class:text-white={activeTab === 'accreditation'}
-      class:bg-gray-200={activeTab !== 'accreditation'}
-      on:click|preventDefault={() => setActiveTab('accreditation')}
+      class:bg-[#a51d36]={activeTab === "accreditation"}
+      class:text-white={activeTab === "accreditation"}
+      class:bg-gray-200={activeTab !== "accreditation"}
+      on:click|preventDefault={() => setActiveTab("accreditation")}
     >
       Accreditation
     </button>
@@ -132,10 +149,10 @@
     <button
       type="button"
       class="px-4 py-2 rounded-md text-sm font-semibold transition cursor-pointer"
-      class:bg-[#a51d36]={activeTab === 'course'}
-      class:text-white={activeTab === 'course'}
-      class:bg-gray-200={activeTab !== 'course'}
-      on:click|preventDefault={() => setActiveTab('course')}
+      class:bg-[#a51d36]={activeTab === "course"}
+      class:text-white={activeTab === "course"}
+      class:bg-gray-200={activeTab !== "course"}
+      on:click|preventDefault={() => setActiveTab("course")}
     >
       Courses
     </button>
@@ -146,7 +163,6 @@
   {:else if error}
     <p class="text-center text-red-600">Error: {error}</p>
   {:else if activeTab === "accreditation"}
-    <!-- ACCREDITATION TABLE -->
     <div class="bg-white rounded-lg shadow overflow-hidden">
       <table class="w-full border-collapse">
         <thead class="bg-[#a51d36] text-white">
@@ -168,27 +184,30 @@
         <tbody>
           {#each paginatedStandards as s, i}
             {@const globalIndex = (currentPage - 1) * itemsPerPage + i}
-            {@const fullText = text(s.description ?? s.objective_text)}
+            {@const fullText = text(s.description ?? s.objective_text ?? s.text)}
             {@const isExpanded = expandedRows.has(globalIndex)}
             {@const needsButton = textHeights.get(globalIndex) ?? false}
-            
+
             <tr class="border-b align-top hover:bg-gray-50">
               <td class="p-3 font-semibold text-[#a51d36] whitespace-nowrap">
                 {text(s.id ?? s.code)}
               </td>
 
               <td class="p-3 text-base text-gray-900 leading-relaxed">
-                <div 
+                <div
                   class="whitespace-pre-wrap break-words overflow-hidden transition-all duration-300"
                   class:max-h-24={!isExpanded}
                   class:line-clamp-none={isExpanded}
-                  style={!isExpanded ? 'display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;' : ''}
+                  style={!isExpanded
+                    ? "display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;"
+                    : ""}
                   use:checkHeight={globalIndex}
                 >
-                  {@html formatDescription(fullText).replace(/\n/g, '<br>').replace(/    /g, '&nbsp;&nbsp;&nbsp;&nbsp;')}
+                  {@html formatDescription(fullText)
+                    .replace(/\n/g, "<br>")
+                    .replace(/    /g, "&nbsp;&nbsp;&nbsp;&nbsp;")}
                 </div>
-                
-                <!-- Only show button if content overflows -->
+
                 {#if needsButton}
                   <button
                     type="button"
@@ -214,14 +233,9 @@
     </div>
 
     {#if filteredStandards.length > 0}
-      <Pagination
-        totalItems={filteredStandards.length}
-        bind:currentPage
-        bind:itemsPerPage
-      />
+      <Pagination totalItems={filteredStandards.length} bind:currentPage bind:itemsPerPage />
     {/if}
   {:else}
-    <!-- COURSES TABLE -->
     <div class="bg-white rounded-lg shadow overflow-hidden">
       <table class="table-fixed w-full border-collapse">
         <thead class="bg-[#a51d36] text-white">
@@ -241,24 +255,24 @@
               </td>
 
               <td class="p-3">{text(c.name ?? c.course_name)}</td>
-
               <td class="p-3">{text(c.semester)}</td>
 
-              <td class="p-3">
-                {arrList(c.linked_standards)}
-              </td>
+              <td class="p-3">{arrList(c.linked_standards)}</td>
 
               <td class="p-3 text-sm text-gray-800">
-                {#if Array.isArray(c.objectives) && c.objectives.length}
+                {#if Array.isArray(c.objectives_expanded) && c.objectives_expanded.length}
+                  {preview(c.objectives_expanded[0]?.objective_text ?? c.objectives_expanded[0]?.text ?? "")}
+                  {#if c.objectives_expanded.length > 1}
+                    <span class="text-gray-500">(+{c.objectives_expanded.length - 1} more)</span>
+                  {/if}
+                {:else if Array.isArray(c.objectives) && c.objectives.length}
                   {#if typeof c.objectives[0] === "string"}
                     {preview(c.objectives[0])}
                   {:else}
-                    {preview(c.objectives[0]?.objective_text)}
+                    {preview(c.objectives[0]?.objective_text ?? c.objectives[0]?.text)}
                   {/if}
                   {#if c.objectives.length > 1}
-                    <span class="text-gray-500">
-                      (+{c.objectives.length - 1} more)
-                    </span>
+                    <span class="text-gray-500">(+{c.objectives.length - 1} more)</span>
                   {/if}
                 {:else}
                   —
@@ -275,11 +289,7 @@
     </div>
 
     {#if courses.length > 0}
-      <Pagination
-        totalItems={courses.length}
-        bind:currentPage
-        bind:itemsPerPage
-      />
+      <Pagination totalItems={courses.length} bind:currentPage bind:itemsPerPage />
     {/if}
   {/if}
 </section>
