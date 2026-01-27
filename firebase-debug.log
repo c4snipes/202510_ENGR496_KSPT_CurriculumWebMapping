@@ -1,0 +1,31 @@
+[debug] [2026-01-27T18:27:14.532Z] ----------------------------------------------------------------------
+[debug] [2026-01-27T18:27:14.535Z] Command:       /usr/local/share/nvm/versions/node/v24.11.1/bin/node /home/codespace/nvm/current/bin/firebase deploy --only hosting
+[debug] [2026-01-27T18:27:14.535Z] CLI Version:   15.4.0
+[debug] [2026-01-27T18:27:14.535Z] Platform:      linux
+[debug] [2026-01-27T18:27:14.535Z] Node Version:  v24.11.1
+[debug] [2026-01-27T18:27:14.535Z] Time:          Tue Jan 27 2026 18:27:14 GMT+0000 (Coordinated Universal Time)
+[debug] [2026-01-27T18:27:14.536Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-01-27T18:27:15.731Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-01-27T18:27:15.731Z] > authorizing via signed-in user (lkim@uindy.edu)
+[debug] [2026-01-27T18:27:15.731Z] [iam] checking project engr49x-kspt for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-01-27T18:27:15.732Z] Checked if tokens are valid: true, expires at: 1769541029678
+[debug] [2026-01-27T18:27:15.732Z] Checked if tokens are valid: true, expires at: 1769541029678
+[debug] [2026-01-27T18:27:15.733Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/engr49x-kspt:testIamPermissions [none]
+[debug] [2026-01-27T18:27:15.733Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/engr49x-kspt:testIamPermissions x-goog-quota-user=projects/engr49x-kspt
+[debug] [2026-01-27T18:27:15.733Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/engr49x-kspt:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-01-27T18:27:15.922Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/engr49x-kspt:testIamPermissions 200
+[debug] [2026-01-27T18:27:15.922Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/engr49x-kspt:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-01-27T18:27:15.922Z] Checked if tokens are valid: true, expires at: 1769541029678
+[debug] [2026-01-27T18:27:15.922Z] Checked if tokens are valid: true, expires at: 1769541029678
+[debug] [2026-01-27T18:27:15.923Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/engr49x-kspt [none]
+[debug] [2026-01-27T18:27:16.096Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/engr49x-kspt 200
+[debug] [2026-01-27T18:27:16.096Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/engr49x-kspt {"projectId":"engr49x-kspt","projectNumber":"893327148641","displayName":"ENGR49X-KSPT","name":"projects/engr49x-kspt","resources":{"hostingSite":"engr49x-kspt","realtimeDatabaseInstance":"engr49x-kspt-default-rtdb"},"state":"ACTIVE","etag":"1_e2851ece-3f78-46fc-bfef-35096dc98b71"}
+[info] 
+[info] === Deploying to 'engr49x-kspt'...
+[info] 
+[info] i  deploying hosting 
+[debug] [2026-01-27T18:27:16.100Z] Checked if tokens are valid: true, expires at: 1769541029678
+[debug] [2026-01-27T18:27:16.100Z] Checked if tokens are valid: true, expires at: 1769541029678
+[debug] [2026-01-27T18:27:16.100Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/engr49x-kspt/versions [none]
+[debug] [2026-01-27T18:27:16.100Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/engr49x-kspt/versions {"status":"CREATED","labels":{"deployment-tool":"cli-firebase"}}

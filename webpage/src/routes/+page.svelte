@@ -4,20 +4,16 @@
   import Alerts from "$lib/components/Alerts.svelte";
   import Overview from "$lib/components/Overview.svelte";
 
-  let overviewComponent: Overview;
+  let overviewComponent: any; // simplest, works
 
   function handleSemesterChange(event: CustomEvent) {
     console.log("🎯 Semester changed:", event.detail);
-    if (overviewComponent) {
-      overviewComponent.setFilters({ semester: event.detail.semester });
-    }
+    overviewComponent?.setFilters?.({ semester: event.detail.semester });
   }
 
   function handleYearChange(event: CustomEvent) {
     console.log("🎯 Year changed:", event.detail);
-    if (overviewComponent) {
-      overviewComponent.setFilters({ year: event.detail.year });
-    }
+    overviewComponent?.setFilters?.({ year: event.detail.year });
   }
 </script>
 
