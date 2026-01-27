@@ -5,6 +5,10 @@
   import { swrFetch } from "$lib/Cache";
   import { fetchFromAPI } from "$lib/api";
   import Pagination from "./Pagination.svelte";
+  import StandardRow from "./StandardRow.svelte";
+  import ObjectivesCell from "./ObjectivesCell.svelte";
+  import { isMobile } from "$lib/stores/viewport";
+  import Alerts from "./Alerts.svelte";
 
   let activeTab: "accreditation" | "course" = "accreditation";
 
@@ -310,16 +314,18 @@
       <table class="w-full border-collapse min-w-[500px]">
         <thead class="bg-[#a51d36] text-white">
           <tr>
-            <th class="p-3 text-left w-32">Standard Code</th>
-            <th class="p-3 text-left">
-              <div class="flex items-center justify-between gap-3">
+            <th class="p-2 md:p-3 text-left w-20 md:w-32 text-xs md:text-sm">Code</th>
+            <th class="p-2 md:p-3 text-left text-xs md:text-sm">
+              <div class="flex items-center justify-between gap-2 md:gap-3">
                 <span>Description</span>
-                <input
-                  type="text"
-                  placeholder="Search code or keywords..."
-                  bind:value={searchQuery}
-                  class="px-3 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md w-72 focus:ring-2 focus:ring-[#a51d36] focus:outline-none"
-                />
+                {#if !$isMobile}
+                  <input
+                    type="text"
+                    placeholder="Search code or keywords..."
+                    bind:value={searchQuery}
+                    class="px-3 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md w-48 lg:w-72 focus:ring-2 focus:ring-[#a51d36] focus:outline-none"
+                  />
+                {/if}
               </div>
             </th>
           </tr>
@@ -425,19 +431,103 @@
       <table class="table-fixed w-full border-collapse">
         <thead class="bg-[#a51d36] text-white">
           <tr>
-            <th class="p-3 text-left w-[10rem]">Course Code</th>
-            <th class="p-3 text-left">Course Name</th>
-            <th class="p-3 text-left w-[10rem]">Semester</th>
-            <th class="p-3 text-left w-[18rem]">Linked Standards</th>
-            <th class="p-3 text-left w-[18rem]">Objectives</th>
+            {#if $isMobile && mobileDisplayMode === 'details'}
+              <!-- Details mode: fewer columns, tap to expand -->
+              <th class="p-2 text-left text-xs w-20">Code</th>
+              <th class="p-2 text-left text-xs">Name</th>
+              <th class="p-2 text-left text-xs w-24">Objectives</th>
+            {:else}
+              <!-- Compact mode or desktop: all columns -->
+              <th class="p-1.5 md:p-3 text-left w-14 md:w-28 text-[10px] md:text-sm">Code</th>
+              <th class="p-1.5 md:p-3 text-left text-[10px] md:text-sm">Course Name</th>
+              <th class="p-1.5 md:p-3 text-left w-12 md:w-28 text-[10px] md:text-sm">Semester</th>
+              <th class="p-1.5 md:p-3 text-left w-12 md:w-28 text-[10px] md:text-sm">Year</th>
+              <th class="p-1.5 md:p-3 text-left w-16 md:w-40 text-[10px] md:text-sm">Mapped CAPTE Standards</th>
+              <th class="p-1.5 md:p-3 text-left w-24 md:w-48 text-[10px] md:text-sm">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2">
+                  <span>Obj</span>
+                  <div class="hidden md:flex items-center gap-1 text-xs font-normal">
+                    <label for="tooltip-limit" class="text-white/80 hidden lg:inline">Tooltip if ≤</label>
+                    <select
+                      id="tooltip-limit"
+                      bind:value={objectivesTooltipLimit}
+                      class="px-1 py-0.5 text-xs text-gray-800 border border-gray-300 rounded focus:ring-1 focus:ring-white focus:outline-none"
+                    >
+                      <option value={3}>3</option>
+                      <option value={5}>5</option>
+                      <option value={10}>10</option>
+                      <option value={15}>15</option>
+                      <option value={null}>All</option>
+                    </select>
+                  </div>
+                </div>
+              </th>
+            {/if}
           </tr>
         </thead>
         <tbody>
-          {#each paginatedCourses as c}
-            <tr class="border-b hover:bg-gray-50 align-top">
-              <td class="p-3 font-semibold text-[#a51d36]">
-                {text(c.code ?? c.course_code)}
-              </td>
+          {#each paginatedCourses as c, i}
+            {@const courseIndex = (currentPage - 1) * itemsPerPage + i}
+            {#if $isMobile && mobileDisplayMode === 'details'}
+              <!-- Details mode: main row + expandable details -->
+              <tr
+                class="border-b hover:bg-gray-50 align-top cursor-pointer"
+                on:click={(e) => {
+                  // Prevent row toggle when clicking on interactive elements
+                  if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+                  toggleDetailRow(courseIndex);
+                }}
+              >
+                <td class="p-2 font-semibold text-[#a51d36] text-xs">
+                  {text(c.code ?? c.course_code)}
+                  <span class="text-gray-400 ml-1">{expandedDetailRows.has(courseIndex) ? '▲' : '▼'}</span>
+                </td>
+                <td class="p-2 text-xs">{text(c.name ?? c.course_name)}</td>
+                <td class="p-2 text-xs text-gray-600">
+                  {#if Array.isArray(c.objectives) && c.objectives.length}
+                    {c.objectives.length} obj
+                  {:else}
+                    —
+                  {/if}
+                </td>
+              </tr>
+              <!-- Expandable detail row -->
+              {#if expandedDetailRows.has(courseIndex)}
+                <tr class="bg-gray-50 border-b">
+                  <td colspan="3" class="p-3">
+                    <div class="space-y-2 text-xs">
+                      <div>
+                        <span class="font-semibold text-gray-600">Semester:</span>
+                        <span class="ml-1">{text(c.semester)}</span>
+                      </div>
+                      <div>
+                        <span class="font-semibold text-gray-600">Standards:</span>
+                        <span class="ml-1">{arrList(c.linked_standards)}</span>
+                      </div>
+                      <div>
+                        <span class="font-semibold text-gray-600">Objectives:</span>
+                        {#if Array.isArray(c.objectives) && c.objectives.length}
+                          <ul class="list-disc pl-4 mt-1 space-y-1">
+                            {#each c.objectives as obj}
+                              <li class="text-gray-700">
+                                {typeof obj === 'string' ? obj : (obj?.objective_text ?? obj?.text ?? '—')}
+                              </li>
+                            {/each}
+                          </ul>
+                        {:else}
+                          <span class="ml-1">—</span>
+                        {/if}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              {/if}
+            {:else}
+              <!-- Compact mode or desktop: full table row -->
+              <tr class="border-b hover:bg-gray-50 align-top">
+                <td class="p-1.5 md:p-3 font-semibold text-[#a51d36] text-[10px] md:text-sm">
+                  {text(c.code ?? c.course_code)}
+                </td>
 
               <td class="p-3">{text(c.name ?? c.course_name)}</td>
               <td class="p-3">{text(c.semester)}</td>

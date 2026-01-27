@@ -1,5 +1,4 @@
 import { https } from "firebase-functions/v1";
-import { https } from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
