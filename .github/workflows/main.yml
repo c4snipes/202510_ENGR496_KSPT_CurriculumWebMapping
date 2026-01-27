@@ -1,0 +1,33 @@
+name: Export Firestore to JSON
+
+on:
+  workflow_dispatch: # This allows you to click a button to run it manually
+
+jobs:
+  export_data:
+    runs_on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install Dependencies
+        run: pip install firebase-admin
+
+      - name: Run Export Script
+        env:
+          # This pulls your GitHub Secret and makes it available to the script
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python export_firestore.py
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firestore-json-export
+          path: firestore_export.json
+          retention-days: 1
