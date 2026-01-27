@@ -1,0 +1,656 @@
+[
+    {
+        "course_id": "PT 601",
+        "course_name": "Surface Anatomy",
+        "standards": [
+            "Develop tactile skills including location and palpation of surface and sub-surface anatomy.",
+            "Identify basic surface anatomy of the musculoskeletal and neuromuscular systems.",
+            "Value and contrast the relationship between anatomical structures and their relevance to clinical practice.",
+            "Exhibit tactile and social sensitivity for the patient/client."
+        ]
+    },
+    {
+        "course_id": "PT 611",
+        "course_name": "Movement Science",
+        "standards": [
+            "Discuss the role of movement science in physical therapy.",
+            "Use appropriate and accurate terminology pertaining to movement science.",
+            "Examine principles of motor control and motor learning as they relate to movement.",
+            "Observe and compare age-related differences in movement patterns.",
+            "Discuss the basic muscle actions and joint motions that occur during functional movements.",
+            "Provide appropriate peer-evaluation and feedback related to laboratory activities."
+        ]
+    },
+    {
+        "course_id": "PT 612",
+        "course_name": "Clinical Medicine I",
+        "standards": [
+            "Describe the normal physiology of each body system.",
+            "Describe the relationship of the body systems to each other.",
+            "Identify how variations in normal anatomy affect the physiological functions of each body system.",
+            "Understand the contribution of basic science to pathophysiology.",
+            "Relate a variety of pathologic processes and conditions to anatomical and physiological changes in the various body systems.",
+            "Interpret epidemiological factors and quantify risk for various medical conditions.",
+            "Recognize the influence of behavior and environment on health status.",
+            "Identify the role of prevention, screening, and diagnostic testing in the context of health status.",
+            "Interpret various laboratory values as related to physiologic conditions.",
+            "Identify various diagnostic tests used in the medical management of a variety of conditions.",
+            "Differentiate the primary pharmacological interventions for various medical conditions.",
+            "Describe factors that can alter the effectiveness of medications.",
+            "Identify and describe how specific drugs affect the cardiovascular and pulmonary systems.",
+            "Differentiate major drug categories that influence specific body systems.",
+            "Identify the beneficial effects of, adverse reactions to, and drug interactions with commonly used pharmacologic agents.",
+            "Distinguish conditions reflecting pathology that may require consultation with, or referral to, another health care professional."
+        ]
+    },
+    {
+        "course_id": "PT 615",
+        "course_name": "Health Promotion & Wellness I",
+        "standards": [
+            "Describe the role of the physical therapist in health promotion.",
+            "Apply the dimensions of health and wellness to physical therapy practice.",
+            "Conduct a personal health risk assessment.",
+            "Locate and evaluate sources of health information.",
+            "Explain the factors that contribute to health, wellness, fitness, and disease and how they affect physical therapy practice.",
+            "Conduct a health and wellness assessment for an individual and/or population.",
+            "Illustrate the effects of health disparities and inequities on access to and delivery of health care.",
+            "Understand concepts of teaching and learning including learning theory, teaching methods, and health literacy.",
+            "Create an effective plan of care for persons with chronic disease.",
+            "Identify, respect, and act with consideration for patients' differences, values, preferences, and expressed needs.",
+            "Apply aspects of behavior change theories to develop health promotion and disease prevention programs.",
+            "Identify resources for and explain the role of the physical therapist in preventing injury and disease.",
+            "Analyze the role of physical therapists as advocates for health promotion and disease prevention.",
+            "Describe components of personal and community disaster preparedness."
+        ]
+    },
+    {
+        "course_id": "PT 617",
+        "course_name": "Clinical Seminar I",
+        "standards": [
+            "Identify the organization and attributes of the American Physical Therapy Association (APTA).",
+            "Discuss the history of the physical therapy profession and how history shapes current practice.",
+            "Recognize benefits of APTA membership.",
+            "Examine concepts of professionalism and accountability.",
+            "Recognize physical therapist practice guidelines.",
+            "Examine Indiana Physical Therapy Practice Act and Rules.",
+            "Examine legal issues in physical therapy related to the Indiana Physical Therapy Practice Act and Rules.",
+            "Apply knowledge of legal issues in PT through review of case law and practical application.",
+            "Internalize and act according to the Code of Ethics for the Physical Therapist and the Standards of Practice for Physical Therapy.",
+            "Describe broad concepts of culture including race, ethnicity, socio-economic status, religion, sexual orientation, age, etc.",
+            "Evaluate how race, ethnicity, socio-economic status, religious beliefs, sexual orientation, and age affect health status and the delivery of health care.",
+            "Exhibit caring, compassion, and empathy in interactions with others.",
+            "Exhibit professional behavior in all interactions and course activities.",
+            "Integrate feedback and participate in self- and peer-assessment.",
+            "Communicate in a culturally sensitive manner.",
+            "Identify, respect, and act with consideration for individuals' differences, values, preferences, and expressed needs.",
+            "Describe strategies for successful transition to graduate education.",
+            "Explain the concepts of resiliency, mindfulness, and self-care.",
+            "Apply coping mechanisms to manage stress."
+        ]
+    },
+    {
+        "course_id": "PT 618",
+        "course_name": "Patient Care Skills",
+        "standards": [
+            "Practice skills in a safe manner including proper body mechanics and utilization of standard precautions.",
+            "Apply skills in history-taking for purposes of screening and clinical decision-making.",
+            "Demonstrate competence through performance of measurement tests and techniques.",
+            "Modify patient care techniques based upon patient presentation, lab environment, and equipment.",
+            "Identify concerns from patient communications and measurements and discuss significance.",
+            "Create realistic, functional, and measurable goals.",
+            "Develop effective, organized oral and written communication.",
+            "Integrate the Guide to PT Practice into skills labs and case studies.",
+            "Through case studies and practical application, demonstrate beginning clinical reasoning skills.",
+            "Demonstrate beginning clinical decision making through appropriate skills in oral communication.",
+            "Explain how identified impairments affect function.",
+            "Use the examination findings to create a problem list."
+        ]
+    },
+    {
+        "course_id": "PT 619",
+        "course_name": "Clinical Skills I",
+        "standards": [
+            "Use appropriate verbal and non-verbal communication with the patient/client and support persons.",
+            "Execute proper examination techniques and select special tests and measures.",
+            "Modify the appropriate tests/measures based on patient's/client's presentation.",
+            "Identify \"red flags\" or problems from the history.",
+            "Identify concerns from patient measurements and discuss significance.",
+            "Write complete SOAP notes including data from history and systems review.",
+            "Compose realistic, functional, and measurable goals.",
+            "Use effective oral and written communication.",
+            "Integrate the Guide to PT Practice into SOAP notes and case studies.",
+            "Recognize personal, cultural and societal biases and their impact on PT-patient/client interactions.",
+            "Interpret examination findings and measurements.",
+            "Explain how identified impairments affect function.",
+            "Use the examination findings to create a problem list.",
+            "Identify similarities and differences in examination procedures."
+        ]
+    },
+    {
+        "course_id": "PT 620",
+        "course_name": "Applied Neuroscience",
+        "standards": [
+            "Demonstrate knowledge of the structure and function of the nervous system.",
+            "Understand the clinical implications of injury and disease on the nervous system.",
+            "Analyze key implications of lesions/injuries to components of the nervous system.",
+            "Distinguish among neurodevelopmental reflex reactions and identify their clinical relevance.",
+            "Evaluate neurological diseases/injuries using case-based, problem-solving processes."
+        ]
+    },
+    {
+        "course_id": "PT 621",
+        "course_name": "Functional Anatomy",
+        "standards": [
+            "Integrate information from anatomy, neurology, biomechanics and kinesiology.",
+            "Utilize appropriate anatomical terminology to describe structure, function, and relationships of structures.",
+            "Evaluate functional movements and postures using movement science terminology.",
+            "Relate knowledge of arthrokinematics and osteokinematics to movement dysfunctions.",
+            "Understand the role of joint mobility in human movement.",
+            "Explain regional anatomical, biomechanical and kinesiologic factors related to functional activities.",
+            "Integrate and apply surface anatomy and palpation skills.",
+            "Value the concept of tensegrity in human movement.",
+            "Relate the reaction of connective tissue to stress and immobilization."
+        ]
+    },
+    {
+        "course_id": "PT 622",
+        "course_name": "Clinical Medicine II",
+        "standards": [
+            "Identify and differentiate the physiological and pathological responses to pathologic processes by body system.",
+            "Identify, describe, and explain the relationship and interaction of the body systems.",
+            "Identify major drug categories and their effects on various body systems.",
+            "Identify and explain the beneficial effects of, adverse reactions to, and drug interactions with commonly used pharmacologic agents.",
+            "Recognize conditions reflecting pathology that may require consultation with or referral to another health care professional.",
+            "Describe and differentiate methods of medical management for a variety of medical conditions.",
+            "Explain the physiological basis for various diagnostic tests.",
+            "Identify and discuss the factors that influence the results of diagnostic tests.",
+            "Differentiate between a variety of imaging studies and recognize their clinical utility.",
+            "Recognize the influence of behavior and environment on health status.",
+            "Identify the role of prevention, screening, and diagnostic testing in the context of health status.",
+            "Identify epidemiological factors and quantify risk for various medical conditions.",
+            "Describe the normal physiology of the body systems.",
+            "Relate how variations in normal anatomy affect the physiological functions of each body system.",
+            "Recognize basic science's contribution to pathophysiology.",
+            "Interpret various laboratory values as they relate to physiologic conditions.",
+            "Identify various diagnostic imaging studies used in the medical management of a variety of conditions."
+        ]
+    },
+    {
+        "course_id": "PT 625",
+        "course_name": "Inquiry & Research Methods",
+        "standards": [
+            "Interpret the process of evidence-based practice.",
+            "Successfully create a critically-appraised topic.",
+            "Differentiate among common research designs.",
+            "Integrate the research concepts and terminology for application to clinical practice.",
+            "Successfully complete human subjects training.",
+            "Evaluate research/statistical findings.",
+            "Communicate effectively with others about research and evidence-based practice.",
+            "Appraises available datasets, considering ethical issues, as part of the process toward conducting systematic reviews or research."
+        ]
+    },
+    {
+        "course_id": "PT 627",
+        "course_name": "Clinical Seminar II",
+        "standards": [
+            "Display caring, compassion, and empathy in all interactions with others.",
+            "Define morality and ethics, and differentiate between the two.",
+            "Differentiate between major ethical theories and apply theories to clinical practice.",
+            "Examine the biopsychosocial-spiritual aspects of patient/client interaction.",
+            "Recognize the value of support resources available to manage grief, loss, and end-of-life issues.",
+            "Identify components of the APTA Code of Ethics and discuss practical application.",
+            "Identify key elements of interpersonal communication and effective listening.",
+            "Describe the physical therapist's role with regard to intimate partner violence.",
+            "Describe foundational skills for conflict management.",
+            "Reflect on the value of cultural sensitivity and awareness.",
+            "Evaluate personal biases and the impact on patient interactions.",
+            "Describe grief and loss as it relates to life-altering events.",
+            "Describe the importance of the physical therapist recognizing and responding to issues related to end-of-life care.",
+            "Discuss issues related to sexual health and the role of the physical therapist.",
+            "Discuss issues related to abuse and neglect of vulnerable populations.",
+            "Describe the steps involved in reporting abuse and neglect.",
+            "After considering alternatives, describe a plan to manage difficult patient interactions.",
+            "Exhibit professional behavior in all interactions and course activities.",
+            "Integrate feedback and participate in self- and peer-assessment.",
+            "Communicate in a culturally sensitive manner.",
+            "Identify, respect, and act with consideration for individuals' differences, values, preferences, and expressed needs."
+        ]
+    },
+    {
+        "course_id": "PT 629",
+        "course_name": "Clinical Skills II",
+        "standards": [
+            "Recognize personal, cultural and societal biases and their impact on PT-patient/client interactions.",
+            "Demonstrate integrity and professional behaviors in all aspects of the course.",
+            "Promote active involvement of patients/clients in their own care.",
+            "Practice in a safe manner to minimize risk of injury to self, patient/client, and others.",
+            "Provide direct physical therapy interventions to achieve patient/client goals.",
+            "Demonstrate awareness of self (e.g., strengths, weaknesses, learning style, motivations, emotions, biases).",
+            "Develop beginning skills in intervention and patient/client education.",
+            "Demonstrate educational methods appropriate to the individual.",
+            "Produce complete, thorough documentation according to accepted legal guidelines and document management standards.",
+            "Design basic therapeutic exercise programs.",
+            "Establish a physical therapy diagnosis, plan of care, and interventions."
+        ]
+    },
+    {
+        "course_id": "PT 634",
+        "course_name": "Research I",
+        "standards": [
+            "Access, critical appraise and integrate scientific literature into introduction/background and methods of a proposed research project.",
+            "Critically evaluate the methodological and statistical merit of research proposals to demonstrate proficiency in scholarly inquiry.",
+            "Formulate a formal research proposal that synthesizes contemporary physical therapy knowledge and demonstrates advanced clinical reasoning."
+        ]
+    },
+    {
+        "course_id": "PT 635",
+        "course_name": "Service Learning",
+        "standards": [
+            "Participate in community collaboration through a service-learning project to address health care disparities in underserved populations.",
+            "Recognize and adjust personal behavior to mitigate bias and optimize equitable care, demonstrating an understanding of JEDI (Justice, Equity, Diversity, and Inclusion) and social determinants of health.",
+            "Adapt communication and professional behaviors to meet the unique needs of diverse learners and foster a sense of belonging in a healthcare environment.",
+            "Apply communication and educational strategies gained through service-learning to improve skills as a future physical therapist and educator.",
+            "Perform self-assessment of personal strengths and areas for development to ensure practice is consistent with the Core Values for the Physical Therapist.",
+            "Develop and expand service and leadership skills through community collaboration that extends professional responsibility and addresses health care disparities."
+        ]
+    },
+    {
+        "course_id": "PT 636",
+        "course_name": "Clinical Skills III",
+        "standards": [
+            "Identify precautions and contraindications for all intervention techniques.",
+            "Demonstrate safe practice in clinical skills laboratory.",
+            "Select and administer biophysical agents according to established protocols.",
+            "Evaluate relevant aspects of the patient/client examination to design and implement an intervention.",
+            "Demonstrate clinical decision making through selection and implementation of various modalities.",
+            "Integrate basic and clinical science knowledge in selection and application of modalities.",
+            "Identify and describe the theoretical basis for electrotherapeutic and physical modalities."
+        ]
+    },
+    {
+        "course_id": "PT 637",
+        "course_name": "Clinical Skills Assessment",
+        "standards": [
+            "Demonstrate professional behaviors in all aspects of the course.",
+            "Recognize personal, cultural and societal biases and their impact on physical therapist-patient/client interactions.",
+            "Use clinical judgement and reflection to evaluate outcomes of interventions.",
+            "Display caring, compassion, and empathy in all patient/client interactions.",
+            "Demonstrate the ability to develop rapport in communication with the patient/client.",
+            "Perform an appropriate and safe patient/client examination.",
+            "Evaluate the data obtained through examination and measurement.",
+            "Construct and implement an intervention plan.",
+            "Construct a SOAP note based upon examination findings.",
+            "Identify own strengths and weaknesses in patient/client management.",
+            "Demonstrate comprehensive safety awareness in laboratory setting."
+        ]
+    },
+    {
+        "course_id": "PT 639",
+        "course_name": "Lifespan I",
+        "standards": [
+            "Summarize typical prenatal development and risk factors for impaired development.",
+            "Identify developmental reflexes and reactions.",
+            "Evaluate the gross motor development of infants and children.",
+            "Comprehend and value the unique characteristics and contributions of all individuals.",
+            "Summarize the implication of prenatal, birth, and postnatal injuries on development.",
+            "Compare and contrast the various developmental theories.",
+            "Differentiate, examine and evaluate normal vs. atypical gross motor development.",
+            "Demonstrate the use of systematic observation and assessments to examine function.",
+            "Assess considerations including cultural, gender, race, socio-economic and religious factors.",
+            "Conduct an interview/assessment with a parent and infant or young child."
+        ]
+    },
+    {
+        "course_id": "PT 641",
+        "course_name": "Exam & Intervention_MSK I",
+        "standards": [
+            "Identify when patients/clients require examination and evaluation by other healthcare professionals.",
+            "Select the elements required to perform a medical screening exam.",
+            "Use appropriate standardized evaluation tools and outcome measures.",
+            "Select when imaging or additional diagnostic testing is indicated.",
+            "Select, and competently administer, musculoskeletal tests and measures.",
+            "Apply clinical reasoning to synthesize and interpret information obtained from the examination.",
+            "Select and administer musculoskeletal interventions.",
+            "Create a discontinuation of care plan."
+        ]
+    },
+    {
+        "course_id": "PT 642",
+        "course_name": "Exam & Intervention_Integ & Medical",
+        "standards": [
+            "Differentiate the role of the physical therapist and physical therapist assistant.",
+            "Relate underlying pathophysiology to musculoskeletal impairments.",
+            "Choose and apply appropriate imaging techniques.",
+            "Develop a comprehensive physical therapy management plan.",
+            "Apply appropriate therapeutic exercise and functional training.",
+            "Evaluat the scientific evidence supporting examination and intervention for musculoskeletal disorders.",
+            "Demonstrate sound clinical decision-making.",
+            "Accurately document examination findings and intervention plans.",
+            "Discuss when to alter plan of care based upon patient/client needs.",
+            "Demonstrate effective communication skills.",
+            "Educate patients/clients and family members.",
+            "Promote prevention of medical complications.",
+            "Incorporate principles of cultural competency in patient/client management."
+        ]
+    },
+    {
+        "course_id": "PT 643",
+        "course_name": "Exam & Intervention_Neuro I",
+        "standards": [
+            "Demonstrate professional behaviors in all aspects of the course.",
+            "Demonstrate clinical decision-making for musculoskeletal cases.",
+            "Integrate knowledge of sciences (e.g., anatomy, biomechanics, kinesiology, pathophysiology) in examination and intervention.",
+            "Develop skills in examination of body structures and functions, activity, and participation levels.",
+            "Interpret examination results.",
+            "Establish realistic goals and functional outcomes.",
+            "Develop skills in planning and implementing interventions.",
+            "Provide effective culturally competent patient/family education and self-management strategies.",
+            "Demonstrate ability to complete accurate and timely documentation.",
+            "Demonstrate safety in your approach to the patient/client.",
+            "Collect and analyze data from a variety of resources to inform patient/client management.",
+            "Recognize the need to modify interventions based on patient responses."
+        ]
+    },
+    {
+        "course_id": "PT 644",
+        "course_name": "Research II",
+        "standards": [
+            "Produce a written manuscript reflecting critical thinking skills and advanced knowledge of the evidence for selected intervention or examination procedures.",
+            "Create a draft of a PowerPoint presentation suitable for a professional conference.",
+            "Appraise another group's research project to improve ability to provide critical yet constructive criticism.",
+            "Critically evaluate group member contributions to recognize individual differences and value teamwork.",
+            "Reflect on role and participation in collaborative research group to develop a habit of reflective practice and ongoing professional development."
+        ]
+    },
+    {
+        "course_id": "PT 647",
+        "course_name": "Clinical Experience I",
+        "standards": [
+            "Practices according to the Code of Ethics and Standards of Practice.",
+            "Practices according to legal and regulatory requirements.",
+            "Accepts and is receptive to feedback.",
+            "Demonstrates professional values and behaviors.",
+            "Delivers physical therapy services with respect for patient preferences and values.",
+            "Strategically gathers, interprets, and organizes examination data to inform clinical decision making.",
+            "Performs evidence-based interventions skillfully and safely.",
+            "Establishes a physical therapy diagnosis and prognosis.",
+            "Selects and performs appropriate outcome measures.",
+            "Produces quality documentation and utilizes health information technology.",
+            "Identifies financial barriers and explores creative solutions to promote optimal health.",
+            "Actively participates in caseload management and understands factors that affect efficiency."
+        ]
+    },
+    {
+        "course_id": "PT 651",
+        "course_name": "Examination & Intervention_Neuro II",
+        "standards": [
+            "Evaluate clinical cases using knowledge of anatomy, physiology, pathophysiology, and kinesiology.",
+            "Design management strategies using current evidence and clinical reasoning.",
+            "Monitor and take appropriate measures to ensure patient/client safety during treatment.",
+            "Design, evaluate, and determine appropriate interventions to achieve patient goals and outcomes.",
+            "Generate instructions for patient/client and family education and self-management programs.",
+            "Construct patient intervention plans using motor learning principles.",
+            "Evaluate which components of the examination are appropriate to delegate."
+        ]
+    },
+    {
+        "course_id": "PT 652",
+        "course_name": "Examination & Intervention_Cardiopulmonary",
+        "standards": [
+            "Apply knowledge of cardiovascular and pulmonary anatomy, physiology, and pathology.",
+            "Compare and contrast classes of cardiovascular and pulmonary conditions.",
+            "Examine patients/clients by obtaining a relevant medical history.",
+            "Examine patients/clients by observing and palpating cardiopulmonary structures.",
+            "Assess patients/clients with cardiovascular and pulmonary conditions using appropriate tests and measures.",
+            "Evaluate data from a patient/client examination to establish a physical therapy diagnosis and prognosis.",
+            "Apply principles of exercise testing and prescription for patients/clients with cardiovascular and pulmonary conditions.",
+            "Collaborate with patients/clients in developing an individualized plan of care.",
+            "Demonstrate the following physical therapy interventions for patients with cardiovascular and pulmonary conditions.",
+            "Evaluate when patients/clients should be referred to other health care professionals.",
+            "Apply principles of health promotion, fitness, and wellness in management.",
+            "Using available evidence, knowledge, and clinical reasoning, establish plan of care and interventions.",
+            "Adhere to professional behaviors and consider cultural, psychosocial, and educational factors."
+        ]
+    },
+    {
+        "course_id": "PT 653",
+        "course_name": "Examination & Intervention_MSK II",
+        "standards": [
+            "Display skills in interacting with individuals presenting with multiple and complex problems.",
+            "Apply current knowledge of sciences to patient/client management.",
+            "Critically evaluate sources of information related to examination and intervention.",
+            "Practice skills in examination of body structures, functions, activities, and participation.",
+            "Interpret examination results.",
+            "Create realistic goals and functional outcomes.",
+            "Practice skills in planning and implementing interventions.",
+            "Select and supervise those components of intervention that can be delegated.",
+            "Demonstrate safety in your approach to the patient/client.",
+            "Accurately select, use, and adjust assistive and adaptive devices.",
+            "Generate organized written documentation.",
+            "Design, evaluate, and document plans of care that reflect patient-centered care.",
+            "Provide effective and patient-centered discharge planning and follow-up.",
+            "Provide effective culturally competent patient-centered education and self-management instruction."
+        ]
+    },
+    {
+        "course_id": "PT 654",
+        "course_name": "Research III",
+        "standards": [
+            "Participate in assigned tasks related to data collection and/or analysis.",
+            "Revise and update literature review and refine research question as appropriate.",
+            "Develop draft of introduction and methods sections."
+        ]
+    },
+    {
+        "course_id": "PT 656",
+        "course_name": "Administrative Roles",
+        "standards": [
+            "Adhere to legal practice standards for the physical therapist.",
+            "Analyze and report to appropriate authorities suspected cases of abuse of vulnerable populations.",
+            "Analyze and report to appropriate authorities suspected cases of fraud.",
+            "Practice in a manner consistent with the code of ethics, standards of practice, and applicable laws.",
+            "Evaluate and communicate effectively with individuals at all levels of the health care system.",
+            "Delineate and evaluate common models of health care delivery and reimbursement.",
+            "Analyze and participate in the development and implementation of reimbursement strategies.",
+            "Assess safety risks of patients, self, and others and minimize these risks.",
+            "Analyze and participate in activities that promote awareness of the profession.",
+            "Assess health care policies and advocate for the physical therapy profession.",
+            "Analyze and participate in the process for state and federal advocacy to promote access to health care.",
+            "Design and participate in practice management activities.",
+            "Assess how to report to appropriate stakeholders about performance improvement projects.",
+            "Assess the theoretical basis and procedures for performance improvement activities.",
+            "Evaluate principles of sound fiscal management.",
+            "Analyze the structure of the major third-party payers and their impact on the practice of physical therapy.",
+            "Assess and create an organizational plan and its components.",
+            "Apply fiscal management principles to patient/client management.",
+            "Create and plan for the management of material and capital resources.",
+            "In collaboration with other members of the health care team, assess outcomes of care.",
+            "Assess and evaluate the physical therapist assistant to determine strengths and areas for growth.",
+            "Demonstrate knowledge of the elements of a program to educate physical therapist assistants.",
+            "Apply business aspects of independent practice.",
+            "Recognize components of professional development.",
+            "Coordinate those components and participate in professional development activities.",
+            "The student will evaluate the effectiveness of his/her professional skills and professional development."
+        ]
+    },
+    {
+        "course_id": "PT 658",
+        "course_name": "IPP",
+        "standards": []
+    },
+    {
+        "course_id": "PT 659",
+        "course_name": "Lifespan II",
+        "standards": [
+            "Examine and appraise credible evidence for physical therapy interventions across the lifespan.",
+            "Compare and contrast the various theories and models of aging and their application to PT management.",
+            "Explain the education, credentials, licensure, and scope of practice of other healthcare providers.",
+            "Summarize relevant legislation and public policy that affects care of older adults.",
+            "Analyze publicly available information sources to establish an understanding of an older adult patient.",
+            "Appreciate the patient's/caregiver's goals, and integrate them into the plan of care.",
+            "Explain the roles of a physical therapist in the continuum of care for an older adult.",
+            "Value the experiences with healthcare professionals, the community, and other relevant sources.",
+            "Analyze signs and symptoms of common pathologies and comorbidities in the aging adult.",
+            "Identify major life transitions across the lifespan and their impact on health and wellness.",
+            "Identify the stages of grief and common theories associated with grief and loss.",
+            "Evaluate biopsychosocial, cultural, and spiritual factors that influence an individual's response to illness."
+        ]
+    },
+    {
+        "course_id": "PT 662",
+        "course_name": "Examination & Intervention_Complex Cases",
+        "standards": [
+            "Organize clinical decision-making process for complex cases.",
+            "Select appropriate therapeutic interventions based on current evidence.",
+            "Identify the significance of biological, psychological, and social factors on physical therapy management.",
+            "Critique current literature for level of evidence and clinical application.",
+            "Identify, respect, and act with consideration for patients' differences, values, preferences, and expressed needs.",
+            "Use clinical judgement and reflection to evaluate outcomes of interventions.",
+            "Use information technology to access resources, manage information, and support clinical decision making.",
+            "Evaluate a complex case study to determine the physical therapy diagnosis, prognosis, plan of care, and interventions.",
+            "Evaluate when patients present with signs and symptoms requiring medical screening.",
+            "Evaluate data from the case study to inform the physical therapy management plan.",
+            "Select appropriate outcome measures.",
+            "Identify classes and actions of commonly prescribed medications.",
+            "Participate in peer assessment by providing constructive criticism in reviewing peers' case studies.",
+            "Identify the role of the physical therapist as a member of the health care team.",
+            "Assess peers' contributions to group activities."
+        ]
+    },
+    {
+        "course_id": "PT 664",
+        "course_name": "Research IV",
+        "standards": [
+            "Participate in data analysis, evaluation and interpretation for the research project.",
+            "Effectively write an abstract for an oral or poster presentation.",
+            "Develop draft of results and discussion sections of manuscript."
+        ]
+    },
+    {
+        "course_id": "PT 667",
+        "course_name": "Clinical Seminar III",
+        "standards": [
+            "Integrate APTA resources as professional practice tools.",
+            "Analyze practice concerns using an ethical decision-making framework.",
+            "Generate appropriate professional responses to ethical dilemmas.",
+            "Reflect on personal attributes, beliefs, and assumptions.",
+            "Integrate learned content from didactic courses into patient/client management."
+        ]
+    },
+    {
+        "course_id": "PT 677",
+        "course_name": "Clinical Experience II",
+        "standards": [
+            "Practices according to the Code of Ethics and Standards of Practice.",
+            "Practices according to legal and regulatory requirements.",
+            "Accepts and is receptive to feedback.",
+            "Demonstrates professional values and behaviors.",
+            "Delivers physical therapy services with respect for patient preferences and values.",
+            "Strategically gathers, interprets, and organizes examination data to inform clinical decision making.",
+            "Performs evidence-based interventions skillfully and safely.",
+            "Establishes a physical therapy diagnosis and prognosis.",
+            "Selects and performs appropriate outcome measures.",
+            "Produces quality documentation and utilizes health information technology.",
+            "Identifies financial barriers and explores creative solutions to promote optimal health.",
+            "Actively participates in caseload management and understands factors that affect efficiency."
+        ]
+    },
+    {
+        "course_id": "PT 681",
+        "course_name": "Interprofessional Practice",
+        "standards": [
+            "Design a project to promote synthesis of interprofessional learning experiences.",
+            "Create a final portfolio that provides evidence of achievement of Interprofessional Practice program competencies.",
+            "Formally present learning experiences in a manner suitable to communicate with stakeholders."
+        ]
+    },
+    {
+        "course_id": "PT 683",
+        "course_name": "Examination & Intervention_Pediatrics",
+        "standards": [
+            "Evaluate sources of information to support clinical decision-making in complex cases.",
+            "Compare and contrast previous learning from didactic coursework to comprehensive patient/client management.",
+            "Evaluate the evidence for assessment and intervention procedures.",
+            "Select, implement and interpret appropriate outcome measures.",
+            "Adapt handling and intervention techniques based on patient/client needs and responses.",
+            "Adapt history and exam techniques for use with pediatric population.",
+            "Collaborate with the inter-professional team in patient/client management.",
+            "Distinguish the role that other health care professionals play in patient/client management."
+        ]
+    },
+    {
+        "course_id": "PT 684",
+        "course_name": "Research V",
+        "standards": [
+            "Produce a written manuscript reflecting critical thinking skills and advanced knowledge of the evidence for selected intervention or examination procedures.",
+            "Create a draft of a PowerPoint presentation suitable for a professional conference.",
+            "Appraise another group's research project to improve ability to provide critical yet constructive criticism.",
+            "Critically evaluate group member contributions to recognize individual differences and value teamwork.",
+            "Reflect on role and participation in collaborative research group to develop a habit of reflective practice and ongoing professional development."
+        ]
+    },
+    {
+        "course_id": "PT 685",
+        "course_name": "Health Promotion II",
+        "standards": [
+            "Examine the role and scope of the physical therapist in health promotion and disease prevention.",
+            "Apply aspects of behavior change theories to health and wellness interventions.",
+            "Analyze the evidence for the role of physical activity in health and wellness.",
+            "Identify culturally appropriate strategies for health promotion.",
+            "Evaluate the evidence for interventions used for health promotion.",
+            "Advocate for the health and wellness needs of society including access to health care services.",
+            "Assess the effect of policies on the provision of healthcare.",
+            "Assess, provide interventions, and educate patients/clients and communities in health promotion and wellness."
+        ]
+    },
+    {
+        "course_id": "PT 687",
+        "course_name": "Clinical Experience III",
+        "standards": [
+            "Practices according to the Code of Ethics and Standards of Practice.",
+            "Practices according to legal and regulatory requirements.",
+            "Accepts and is receptive to feedback.",
+            "Demonstrates professional values and behaviors.",
+            "Delivers physical therapy services with respect for patient preferences and values.",
+            "Strategically gathers, interprets, and organizes examination data to inform clinical decision making.",
+            "Performs evidence-based interventions skillfully and safely.",
+            "Establishes a physical therapy diagnosis and prognosis.",
+            "Selects and performs appropriate outcome measures.",
+            "Produces quality documentation and utilizes health information technology.",
+            "Identifies financial barriers and explores creative solutions to promote optimal health.",
+            "Actively participates in caseload management and understands factors that affect efficiency."
+        ]
+    },
+    {
+        "course_id": "PT 689",
+        "course_name": "Professional Issues",
+        "standards": [
+            "Assess and evaluate current practice and health care policy and advance the profession through participation.",
+            "Critique and debate practice settings, systems, and the impact on current health care and the delivery of physical therapy services.",
+            "Compare and contrast physical therapist roles in a variety of settings to support the profession and health care access.",
+            "Evaluate and value professional involvement, leadership and advocacy to advance the profession of physical therapy.",
+            "Recognize components of professional development.",
+            "Identifies and determines how to use resources to advance the physical therapist's knowledge as life-long learners.",
+            "Create pathways for participation in professional activities.",
+            "(Identify and) develop a career plan outlining goals and actions."
+        ]
+    },
+    {
+        "course_id": "PT 697",
+        "course_name": "Clinical Experience IV",
+        "standards": [
+            "Practices according to the Code of Ethics and Standards of Practice.",
+            "Practices according to legal and regulatory requirements.",
+            "Accepts and is receptive to feedback.",
+            "Demonstrates professional values and behaviors.",
+            "Delivers physical therapy services with respect for patient preferences and values.",
+            "Strategically gathers, interprets, and organizes examination data to inform clinical decision making.",
+            "Performs evidence-based interventions skillfully and safely.",
+            "Establishes a physical therapy diagnosis and prognosis.",
+            "Selects and performs appropriate outcome measures.",
+            "Produces quality documentation and utilizes health information technology.",
+            "Identifies financial barriers and explores creative solutions to promote optimal health.",
+            "Actively participates in caseload management and understands factors that affect efficiency."
+        ]
+    }
+]
