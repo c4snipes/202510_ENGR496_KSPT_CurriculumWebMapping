@@ -2,8 +2,9 @@ import { https } from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
-import { verifyToken, isAllowlistedAdmin } from "./middleware/auth.js";
-import { apiRateLimit } from "./middleware/rateLimiter.js";
+import { verifyToken, requireRole, auditLog, isAllowlistedAdmin } from "./middleware/auth.js";
+import { apiRateLimit, strictRateLimit } from "./middleware/rateLimiter.js";
+import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -177,6 +178,208 @@ app.post("/cache/clear", async (req, res) => {
   standardCache.clear();
   res.json({ ok: true, message: "All caches cleared" });
 });
+
+/**
+ * List all users
+ * @route GET /admin/users
+ * @access Private - requires admin role
+ * @returns Array of all users with their roles and profiles
+ */
+app.get("/admin/users", verifyToken, requireRole("admin"), async (req, res) => {
+  try {
+    const listUsersResult = await admin.auth().listUsers(1000);
+
+    // Fetch user status from Firestore for all users
+    const userDocs = await db.collection("users").get();
+    const statusMap = {};
+    userDocs.forEach((doc) => {
+      const data = doc.data();
+      statusMap[doc.id] = data.status || "active"; // Default to active
+    });
+
+    const users = listUsersResult.users.map((user) => ({
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      role: user.customClaims?.role || "viewer",
+      status: statusMap[user.uid] || "active", // Include status from Firestore
+      emailVerified: user.emailVerified,
+      disabled: user.disabled,
+      createdAt: user.metadata.creationTime,
+      lastSignIn: user.metadata.lastSignInTime,
+    }));
+
+    res.json({
+      success: true,
+      count: users.length,
+      users: users,
+    });
+  } catch (err) {
+    console.error("Error listing users:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * Update user role
+ * @route PUT /users/:uid/role
+ * @access Private - requires admin role
+ * @body { role: "admin" | "viewer" }
+ * @returns Updated user info
+ */
+app.put(
+  "/users/:uid/role",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  validateRequest(roleUpdateSchema),
+  auditLog("role_change", "users"),
+  async (req, res) => {
+    try {
+      const { uid } = req.params;
+      const { role } = req.body;
+
+      const user = await admin.auth().getUser(uid);
+      const oldRole = user.customClaims?.role || "viewer";
+
+      // Protect allowlisted admins from role changes
+      if (isAllowlistedAdmin(user.email)) {
+        console.log(
+          `⛔ Blocked attempt by ${req.user.email} to change role of allowlisted admin: ${user.email}`,
+        );
+        return res.status(403).json({
+          error: "Forbidden",
+          message: `Cannot modify role of allowlisted admin: ${user.email}`,
+        });
+      }
+
+      await admin.auth().setCustomUserClaims(uid, { role });
+
+      console.log(
+        `✅ Role changed by ${req.user.email}: ${user.email} (${oldRole} → ${role})`,
+      );
+
+      res.json({
+        success: true,
+        message: `Role updated from '${oldRole}' to '${role}' for user ${user.email}`,
+        user: {
+          uid: user.uid,
+          email: user.email,
+          oldRole,
+          newRole: role,
+        },
+      });
+    } catch (err) {
+      console.error("Error updating user role:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Update user status in Firestore
+ * @route PUT /users/:uid/status
+ * @access Private - requires admin role
+ * @body { status: "active" | "inactive" | "suspended" | "pending" }
+ * @returns Success message
+ */
+app.put(
+  "/users/:uid/status",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("status_change", "users"),
+  async (req, res) => {
+    try {
+      const { uid } = req.params;
+      const { status } = req.body;
+
+      // Validate status value
+      const validStatuses = ["active", "inactive", "suspended", "pending"];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({
+          error: "Invalid status",
+          message: `Status must be one of: ${validStatuses.join(", ")}`,
+        });
+      }
+
+      const user = await admin.auth().getUser(uid);
+
+      // Create or update user document in Firestore with status
+      const userDoc = {
+        email: user.email,
+        displayName: user.displayName,
+        status: status,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
+
+      await db.collection("users").doc(uid).set(userDoc, { merge: true });
+
+      console.log(
+        `✅ Status updated by ${req.user.email}: ${user.email} → ${status}`,
+      );
+
+      res.json({
+        success: true,
+        message: `Status updated to '${status}' for user ${user.email}`,
+        user: {
+          uid: user.uid,
+          email: user.email,
+          status: status,
+        },
+      });
+    } catch (err) {
+      console.error("Error updating user status:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Delete user
+ * @route DELETE /users/:uid
+ * @access Private - requires admin role
+ * @returns Success message
+ */
+app.delete(
+  "/users/:uid",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("delete", "users"),
+  async (req, res) => {
+    try {
+      const { uid } = req.params;
+
+      const user = await admin.auth().getUser(uid);
+
+      // Protect allowlisted admins from deletion
+      if (isAllowlistedAdmin(user.email)) {
+        console.log(
+          `⛔ Blocked attempt by ${req.user.email} to delete allowlisted admin: ${user.email}`,
+        );
+        return res.status(403).json({
+          error: "Forbidden",
+          message: `Cannot delete allowlisted admin: ${user.email}`,
+        });
+      }
+
+      await admin.auth().deleteUser(uid);
+
+      console.log(
+        `✅ User deleted by ${req.user.email}: ${user.email}`,
+      );
+
+      res.json({
+        success: true,
+        message: `User ${user.email} has been deleted`,
+      });
+    } catch (err) {
+      console.error("Error deleting user:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
 
 /**
  * Get current authenticated user info
