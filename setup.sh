@@ -145,7 +145,11 @@ log_success "Root dependencies installed"
 
 log_info "Installing webpage dependencies..."
 if [[ -d "webpage" ]]; then
-    (cd webpage && npm install --prefer-offline --no-audit)
+    (cd webpage && npm install --prefer-offline --no-audit) || {
+        log_warning "Initial install failed, clearing node_modules and retrying..."
+        rm -rf webpage/node_modules
+        (cd webpage && npm install --prefer-offline --no-audit)
+    }
     log_success "Webpage dependencies installed"
 else
     log_warning "webpage/ directory not found, skipping"
@@ -153,7 +157,11 @@ fi
 
 log_info "Installing functions dependencies..."
 if [[ -d "functions" ]]; then
-    (cd functions && npm install --prefer-offline --no-audit)
+    (cd functions && npm install --prefer-offline --no-audit) || {
+        log_warning "Initial install failed, clearing node_modules and retrying..."
+        rm -rf functions/node_modules
+        (cd functions && npm install --prefer-offline --no-audit)
+    }
     log_success "Functions dependencies installed"
 else
     log_warning "functions/ directory not found, skipping"
