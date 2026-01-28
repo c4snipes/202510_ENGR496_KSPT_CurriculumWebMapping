@@ -32,30 +32,80 @@ KSPT DS Project - A web application for tracking CAPTE (Commission on Accreditat
 **Backend**: Firebase Functions (Node.js 22) with Express, Firestore database
 **Hosting**: Firebase Hosting (static files from `webpage/build`)
 
+## Repository Structure
+
+```
+.
+├── .github/           # CI/CD workflows
+├── archive/           # Historical files and legacy data (Python phase)
+├── docs/              # Documentation
+├── functions/         # Backend Firebase Functions (Node.js 22)
+├── webpage/           # Frontend SvelteKit app (Svelte 5 + Tailwind v4)
+├── export_firestore.py # Firestore export utility
+├── firebase.json      # Firebase configuration
+├── firestore.indexes.json
+├── firestore.rules
+├── lighthouserc.json
+├── package.json       # Root coordination scripts
+├── setup.js           # Cross-platform setup orchestrator
+├── setup.sh           # Unix/macOS setup script
+├── setup.ps1          # Windows PowerShell setup script
+├── CLAUDE.md
+├── FEATURES.md
+├── README.md
+└── SETUP.md
+```
+
+**Archive Directory**: Contains legacy files from the initial Python/SQLite development phase, preserved for historical reference. See `archive/README.md` for details.
+
 ## Common Commands
+
+### Initial Setup
+```bash
+npm run setup        # Run cross-platform setup (Node.js, Firebase CLI, dependencies)
+# OR manually:
+node setup.js        # Cross-platform orchestrator
+./setup.sh           # Unix/macOS
+.\setup.ps1          # Windows PowerShell
+```
 
 ### Frontend Development (webpage/)
 ```bash
-cd webpage
-npm install          # Install dependencies
-npm run dev          # Start dev server (Vite)
+npm run dev          # Start dev server from root
 npm run build        # Production build
 npm run check        # Run svelte-check (TypeScript validation)
 npm run lint         # Check formatting with Prettier
 npm run format       # Auto-format with Prettier
+
+# Or from webpage/ directory:
+cd webpage
+npm install          # Install dependencies
+npm run dev          # Start dev server (Vite)
 ```
 
 ### Firebase Deployment
 ```bash
-firebase deploy --only hosting,functions    # Deploy both
-firebase deploy --only hosting              # Deploy frontend only
-firebase deploy --only functions            # Deploy API only
+npm run deploy                              # Deploy both hosting and functions
+npm run deploy:hosting                      # Deploy frontend only
+npm run deploy:functions                    # Deploy API only
+firebase deploy --only hosting,functions    # Alternative syntax
 ```
 
-### Functions Development (functions/)
+### Functions Development
 ```bash
+npm run functions:serve    # Start Firebase emulators from root
+firebase emulators:start   # Alternative syntax
+
+# From functions/ directory:
 cd functions
-npm install          # Install dependencies
+npm install                # Install dependencies
+```
+
+### Utility Scripts
+```bash
+npm run clean              # Remove all node_modules and build artifacts
+npm run fresh-install      # Clean + install all dependencies
+python3 export_firestore.py  # Export Firestore data to JSON
 ```
 
 ## Key Files
