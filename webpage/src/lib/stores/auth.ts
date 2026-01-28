@@ -55,12 +55,15 @@ export const authStore = writable<AuthState>(initialState);
 onAuthStateChanged(auth, async (firebaseUser) => {
 	if (firebaseUser) {
 		try {
-			// Get ID token with custom claims
-			const idTokenResult = await firebaseUser.getIdTokenResult();
+			// Force refresh token to get latest custom claims
+			const idTokenResult = await firebaseUser.getIdTokenResult(true);
 			const token = idTokenResult.token;
 
-				// Extract role from custom claims (default to viewer if not set)
-			const role = (idTokenResult.claims.role as UserRole) || 'viewer';
+			// Extract role from custom claims, but allowlisted admins always get admin role
+			let role: UserRole = (idTokenResult.claims.role as UserRole) || 'viewer';
+			if (isAllowlistedAdmin(firebaseUser.email)) {
+				role = 'admin';
+			}
 
 			// Initialize viewingAs to match actual role if not set
 			const currentState = get(authStore);

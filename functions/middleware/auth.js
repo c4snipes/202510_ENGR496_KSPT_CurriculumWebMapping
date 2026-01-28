@@ -7,10 +7,10 @@
 import admin from "firebase-admin";
 
 // Re-export audit middleware
-export { auditLog, captureOriginal } from './auditLog.js';
+export { auditLog, captureOriginal } from "./auditLog.js";
 
 // Admin allowlist - permanent admins who cannot be demoted
-export const ADMIN_ALLOWLIST = ['portert@uindy.edu', 'snipesc@uindy.edu'];
+export const ADMIN_ALLOWLIST = ["portert@uindy.edu", "snipesc@uindy.edu"];
 
 /**
  * Check if a user is an allowlisted admin
@@ -36,31 +36,43 @@ export async function verifyToken(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
-        error: 'Unauthorized',
-        message: 'No authentication token provided. Include "Authorization: Bearer <token>" header.'
+        error: "Unauthorized",
+        message:
+          'No authentication token provided. Include "Authorization: Bearer <token>" header.',
       });
     }
 
-    const token = authHeader.split('Bearer ')[1];
+    const token = authHeader.split("Bearer ")[1];
 
     if (!token) {
       return res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Invalid token format. Expected "Bearer <token>".'
+        error: "Unauthorized",
+        message: 'Invalid token format. Expected "Bearer <token>".',
       });
     }
 
     // Verify the ID token
     const decodedToken = await admin.auth().verifyIdToken(token);
 
+    // Determine user role:
+    // 1. Allowlisted admins always get admin role
+    // 2. Otherwise use custom claim role
+    // 3. Default to viewer if no role set
+    let userRole = decodedToken.role || "viewer";
+
+    if (isAllowlistedAdmin(decodedToken.email)) {
+      userRole = "admin";
+      console.log(`🔑 Allowlisted admin detected: ${decodedToken.email}`);
+    }
+
     // Attach user info to request object
     req.user = {
       uid: decodedToken.uid,
       email: decodedToken.email,
-      role: decodedToken.role || 'viewer', // Default to viewer if no role set
-      emailVerified: decodedToken.email_verified
+      role: userRole,
+      emailVerified: decodedToken.email_verified,
     };
 
     // Log authentication for debugging (remove in production if needed)
@@ -68,26 +80,26 @@ export async function verifyToken(req, res, next) {
 
     next();
   } catch (error) {
-    console.error('❌ Token verification failed:', error.message);
+    console.error("❌ Token verification failed:", error.message);
 
     // Provide specific error messages for common issues
-    if (error.code === 'auth/id-token-expired') {
+    if (error.code === "auth/id-token-expired") {
       return res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Token has expired. Please log in again.'
+        error: "Unauthorized",
+        message: "Token has expired. Please log in again.",
       });
     }
 
-    if (error.code === 'auth/argument-error') {
+    if (error.code === "auth/argument-error") {
       return res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Invalid token format.'
+        error: "Unauthorized",
+        message: "Invalid token format.",
       });
     }
 
     return res.status(401).json({
-      error: 'Unauthorized',
-      message: 'Failed to verify authentication token.'
+      error: "Unauthorized",
+      message: "Failed to verify authentication token.",
     });
   }
 }
@@ -110,8 +122,8 @@ export function requireRole(...allowedRoles) {
     // Ensure verifyToken was called first
     if (!req.user) {
       return res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Authentication required. Use verifyToken middleware first.'
+        error: "Unauthorized",
+        message: "Authentication required. Use verifyToken middleware first.",
       });
     }
 
@@ -119,16 +131,20 @@ export function requireRole(...allowedRoles) {
 
     // Check if user's role is in the allowed roles
     if (!allowedRoles.includes(userRole)) {
-      console.log(`⛔ Access denied: ${req.user.email} (${userRole}) attempted to access ${req.method} ${req.path}`);
+      console.log(
+        `⛔ Access denied: ${req.user.email} (${userRole}) attempted to access ${req.method} ${req.path}`,
+      );
 
       return res.status(403).json({
-        error: 'Forbidden',
-        message: `Insufficient permissions. Required role: ${allowedRoles.join(' or ')}. Your role: ${userRole}.`
+        error: "Forbidden",
+        message: `Insufficient permissions. Required role: ${allowedRoles.join(" or ")}. Your role: ${userRole}.`,
       });
     }
 
     // Log successful authorization
-    console.log(`✅ Authorized: ${req.user.email} (${userRole}) accessing ${req.method} ${req.path}`);
+    console.log(
+      `✅ Authorized: ${req.user.email} (${userRole}) accessing ${req.method} ${req.path}`,
+    );
 
     next();
   };
@@ -151,27 +167,29 @@ export async function optionalAuth(req, res, next) {
   const authHeader = req.headers.authorization;
 
   // If no token provided, continue without authentication
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
     req.user = null;
     return next();
   }
 
   // If token is provided, verify it
   try {
-    const token = authHeader.split('Bearer ')[1];
+    const token = authHeader.split("Bearer ")[1];
     const decodedToken = await admin.auth().verifyIdToken(token);
 
     req.user = {
       uid: decodedToken.uid,
       email: decodedToken.email,
-      role: decodedToken.role || 'viewer',
-      emailVerified: decodedToken.email_verified
+      role: decodedToken.role || "viewer",
+      emailVerified: decodedToken.email_verified,
     };
 
     console.log(`✅ Optional auth: ${req.user.email} (${req.user.role})`);
   } catch (error) {
     // Invalid token - treat as anonymous
-    console.log(`⚠️  Optional auth failed, continuing as anonymous: ${error.message}`);
+    console.log(
+      `⚠️  Optional auth failed, continuing as anonymous: ${error.message}`,
+    );
     req.user = null;
   }
 
@@ -186,9 +204,9 @@ export async function optionalAuth(req, res, next) {
  */
 export function hasRoleLevel(userRole, requiredRole) {
   const hierarchy = {
-    'admin': 3,
-    'editor': 2,
-    'viewer': 1
+    admin: 3,
+    editor: 2,
+    viewer: 1,
   };
 
   const userLevel = hierarchy[userRole] || 0;
@@ -210,15 +228,15 @@ export function requireMinRole(minRole) {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Authentication required.'
+        error: "Unauthorized",
+        message: "Authentication required.",
       });
     }
 
     if (!hasRoleLevel(req.user.role, minRole)) {
       return res.status(403).json({
-        error: 'Forbidden',
-        message: `Insufficient permissions. Minimum required role: ${minRole}. Your role: ${req.user.role}.`
+        error: "Forbidden",
+        message: `Insufficient permissions. Minimum required role: ${minRole}. Your role: ${req.user.role}.`,
       });
     }
 

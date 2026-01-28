@@ -35,23 +35,58 @@ function Test-VersionGE {
     return [version]$version -ge [version]$minimum
 }
 
+# Check if npm dependencies are already installed and up-to-date
+function Test-NeedsNpmInstall {
+    param([string]$dir = ".")
+
+    $packageJson = Join-Path $dir "package.json"
+    $packageLock = Join-Path $dir "package-lock.json"
+    $nodeModules = Join-Path $dir "node_modules"
+
+    # If node_modules doesn't exist, install needed
+    if (-not (Test-Path $nodeModules)) {
+        return $true
+    }
+
+    # If package-lock.json doesn't exist, install needed
+    if (-not (Test-Path $packageLock)) {
+        return $true
+    }
+
+    # If package.json is newer than package-lock.json, install needed
+    $packageJsonTime = (Get-Item $packageJson).LastWriteTime
+    $packageLockTime = (Get-Item $packageLock).LastWriteTime
+    if ($packageJsonTime -gt $packageLockTime) {
+        return $true
+    }
+
+    # If package.json is newer than node_modules, install needed
+    $nodeModulesTime = (Get-Item $nodeModules).LastWriteTime
+    if ($packageJsonTime -gt $nodeModulesTime) {
+        return $true
+    }
+
+    # Dependencies appear up-to-date
+    return $false
+}
+
 Write-Header "KSPT Development Environment Setup"
 
 # 1. Check Node.js
 Write-Header "Checking Node.js Installation"
 if (Test-CommandExists node) {
     $nodeVersion = (node -v).TrimStart('v')
-    if (Test-VersionGE $nodeVersion "18.0.0") {
+    if (Test-VersionGE $nodeVersion "22.0.0") {
         Write-Success "Node.js v$nodeVersion installed"
     } else {
-        Write-Error-Custom "Node.js v$nodeVersion is too old (requires v18+)"
-        Write-Host "Please upgrade Node.js to v18 or higher"
+        Write-Error-Custom "Node.js v$nodeVersion is too old (requires v22+)"
+        Write-Host "Please upgrade Node.js to v22 or higher"
         exit 1
     }
 } else {
     Write-Error-Custom "Node.js is not installed"
     Write-Host ""
-    Write-Host "Please install Node.js v18 or higher:"
+    Write-Host "Please install Node.js v22 or higher:"
     Write-Host "  Download from: https://nodejs.org/"
     Write-Host "  Or using winget: winget install OpenJS.NodeJS"
     exit 1
@@ -111,60 +146,72 @@ if (Test-CommandExists git) {
 # 5. Install dependencies
 Write-Header "Installing Dependencies"
 
-Write-Info "Installing root dependencies..."
-npm install --prefer-offline --no-audit
-if ($LASTEXITCODE -ne 0) {
-    Write-Error-Custom "Failed to install root dependencies"
-    exit 1
-}
-Write-Success "Root dependencies installed"
-
-Write-Info "Installing webpage dependencies..."
-if (Test-Path "webpage") {
-    Push-Location webpage
+if (Test-NeedsNpmInstall ".") {
+    Write-Info "Installing root dependencies..."
     npm install --prefer-offline --no-audit
-    $exitCode = $LASTEXITCODE
-    Pop-Location
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error-Custom "Failed to install root dependencies"
+        exit 1
+    }
+    Write-Success "Root dependencies installed"
+} else {
+    Write-Success "Root dependencies already up-to-date (skipped)"
+}
 
-    if ($exitCode -ne 0) {
-        Write-Warning "Initial install failed, clearing node_modules and retrying..."
-        Remove-Item -Recurse -Force "webpage\node_modules" -ErrorAction SilentlyContinue
+if (Test-Path "webpage") {
+    if (Test-NeedsNpmInstall "webpage") {
+        Write-Info "Installing webpage dependencies..."
         Push-Location webpage
         npm install --prefer-offline --no-audit
         $exitCode = $LASTEXITCODE
         Pop-Location
 
         if ($exitCode -ne 0) {
-            Write-Error-Custom "Failed to install webpage dependencies"
-            exit 1
+            Write-Warning "Initial install failed, clearing node_modules and retrying..."
+            Remove-Item -Recurse -Force "webpage\node_modules" -ErrorAction SilentlyContinue
+            Push-Location webpage
+            npm install --prefer-offline --no-audit
+            $exitCode = $LASTEXITCODE
+            Pop-Location
+
+            if ($exitCode -ne 0) {
+                Write-Error-Custom "Failed to install webpage dependencies"
+                exit 1
+            }
         }
+        Write-Success "Webpage dependencies installed"
+    } else {
+        Write-Success "Webpage dependencies already up-to-date (skipped)"
     }
-    Write-Success "Webpage dependencies installed"
 } else {
     Write-Warning "webpage directory not found, skipping"
 }
 
-Write-Info "Installing functions dependencies..."
 if (Test-Path "functions") {
-    Push-Location functions
-    npm install --prefer-offline --no-audit
-    $exitCode = $LASTEXITCODE
-    Pop-Location
-
-    if ($exitCode -ne 0) {
-        Write-Warning "Initial install failed, clearing node_modules and retrying..."
-        Remove-Item -Recurse -Force "functions\node_modules" -ErrorAction SilentlyContinue
+    if (Test-NeedsNpmInstall "functions") {
+        Write-Info "Installing functions dependencies..."
         Push-Location functions
         npm install --prefer-offline --no-audit
         $exitCode = $LASTEXITCODE
         Pop-Location
 
         if ($exitCode -ne 0) {
-            Write-Error-Custom "Failed to install functions dependencies"
-            exit 1
+            Write-Warning "Initial install failed, clearing node_modules and retrying..."
+            Remove-Item -Recurse -Force "functions\node_modules" -ErrorAction SilentlyContinue
+            Push-Location functions
+            npm install --prefer-offline --no-audit
+            $exitCode = $LASTEXITCODE
+            Pop-Location
+
+            if ($exitCode -ne 0) {
+                Write-Error-Custom "Failed to install functions dependencies"
+                exit 1
+            }
         }
+        Write-Success "Functions dependencies installed"
+    } else {
+        Write-Success "Functions dependencies already up-to-date (skipped)"
     }
-    Write-Success "Functions dependencies installed"
 } else {
     Write-Warning "functions directory not found, skipping"
 }

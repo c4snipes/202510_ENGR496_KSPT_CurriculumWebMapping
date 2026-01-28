@@ -58,6 +58,38 @@ get_npm_version() {
     npm -v 2>/dev/null
 }
 
+# Check if npm dependencies are already installed and up-to-date
+# Returns 0 if install needed, 1 if already up-to-date
+needs_npm_install() {
+    local dir="${1:-.}"
+    local package_json="$dir/package.json"
+    local package_lock="$dir/package-lock.json"
+    local node_modules="$dir/node_modules"
+
+    # If node_modules doesn't exist, install needed
+    if [[ ! -d "$node_modules" ]]; then
+        return 0
+    fi
+
+    # If package-lock.json doesn't exist, install needed
+    if [[ ! -f "$package_lock" ]]; then
+        return 0
+    fi
+
+    # If package.json is newer than package-lock.json, install needed
+    if [[ "$package_json" -nt "$package_lock" ]]; then
+        return 0
+    fi
+
+    # If package.json is newer than node_modules, install needed
+    if [[ "$package_json" -nt "$node_modules" ]]; then
+        return 0
+    fi
+
+    # Dependencies appear up-to-date
+    return 1
+}
+
 log_header "KSPT Development Environment Setup"
 
 # 1. Check Node.js
@@ -79,11 +111,11 @@ if ! command_exists node; then
 fi
 
 NODE_VERSION=$(get_node_version)
-if version_ge "$NODE_VERSION" "18.0.0"; then
+if version_ge "$NODE_VERSION" "22.0.0"; then
     log_success "Node.js v$NODE_VERSION installed"
 else
-    log_error "Node.js v$NODE_VERSION is too old (requires v18+)"
-    echo "Please upgrade Node.js to v18 or higher"
+    log_error "Node.js v$NODE_VERSION is too old (requires v22+)"
+    echo "Please upgrade Node.js to v22 or higher"
     exit 1
 fi
 
@@ -139,30 +171,42 @@ fi
 # 5. Install dependencies
 log_header "Installing Dependencies"
 
-log_info "Installing root dependencies..."
-npm install --prefer-offline --no-audit
-log_success "Root dependencies installed"
+if needs_npm_install "."; then
+    log_info "Installing root dependencies..."
+    npm install --prefer-offline --no-audit
+    log_success "Root dependencies installed"
+else
+    log_success "Root dependencies already up-to-date (skipped)"
+fi
 
-log_info "Installing webpage dependencies..."
 if [[ -d "webpage" ]]; then
-    (cd webpage && npm install --prefer-offline --no-audit) || {
-        log_warning "Initial install failed, clearing node_modules and retrying..."
-        rm -rf webpage/node_modules
-        (cd webpage && npm install --prefer-offline --no-audit)
-    }
-    log_success "Webpage dependencies installed"
+    if needs_npm_install "webpage"; then
+        log_info "Installing webpage dependencies..."
+        (cd webpage && npm install --prefer-offline --no-audit) || {
+            log_warning "Initial install failed, clearing node_modules and retrying..."
+            rm -rf webpage/node_modules
+            (cd webpage && npm install --prefer-offline --no-audit)
+        }
+        log_success "Webpage dependencies installed"
+    else
+        log_success "Webpage dependencies already up-to-date (skipped)"
+    fi
 else
     log_warning "webpage/ directory not found, skipping"
 fi
 
-log_info "Installing functions dependencies..."
 if [[ -d "functions" ]]; then
-    (cd functions && npm install --prefer-offline --no-audit) || {
-        log_warning "Initial install failed, clearing node_modules and retrying..."
-        rm -rf functions/node_modules
-        (cd functions && npm install --prefer-offline --no-audit)
-    }
-    log_success "Functions dependencies installed"
+    if needs_npm_install "functions"; then
+        log_info "Installing functions dependencies..."
+        (cd functions && npm install --prefer-offline --no-audit) || {
+            log_warning "Initial install failed, clearing node_modules and retrying..."
+            rm -rf functions/node_modules
+            (cd functions && npm install --prefer-offline --no-audit)
+        }
+        log_success "Functions dependencies installed"
+    else
+        log_success "Functions dependencies already up-to-date (skipped)"
+    fi
 else
     log_warning "functions/ directory not found, skipping"
 fi

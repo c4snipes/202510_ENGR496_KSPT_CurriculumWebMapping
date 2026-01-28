@@ -17,3 +17,4 @@ export async function fetchStandardsByIds(ids: string[]) {
     }));
 }
 </script>
+
