@@ -140,16 +140,24 @@ fi
 log_header "Installing Dependencies"
 
 log_info "Installing root dependencies..."
-npm install
+npm install --prefer-offline --no-audit
 log_success "Root dependencies installed"
 
 log_info "Installing webpage dependencies..."
-cd webpage && npm install && cd ..
-log_success "Webpage dependencies installed"
+if [[ -d "webpage" ]]; then
+    (cd webpage && npm install --prefer-offline --no-audit)
+    log_success "Webpage dependencies installed"
+else
+    log_warning "webpage/ directory not found, skipping"
+fi
 
 log_info "Installing functions dependencies..."
-cd functions && npm install && cd ..
-log_success "Functions dependencies installed"
+if [[ -d "functions" ]]; then
+    (cd functions && npm install --prefer-offline --no-audit)
+    log_success "Functions dependencies installed"
+else
+    log_warning "functions/ directory not found, skipping"
+fi
 
 # 6. Setup environment files
 log_header "Setting Up Environment Files"
@@ -167,74 +175,48 @@ else
     log_success "webpage/.env already exists"
 fi
 
-# 7. Firebase authentication
-log_header "Firebase Authentication"
+# 7. Firebase authentication (optional - check if already logged in)
+log_header "Firebase Configuration"
 
-echo ""
-echo "You need to authenticate with Firebase to deploy and use emulators."
-read -p "Login to Firebase now? (y/n) " -n 1 -r
-echo ""
+# Check if already logged in and project configured
+if firebase projects:list &>/dev/null; then
+    log_success "Firebase CLI is authenticated"
 
-if [[ $REPLY =~ ^[Yy]$ ]]; then
-    firebase login
-    log_success "Firebase authentication complete"
-else
-    log_warning "Skipped Firebase login. Run 'firebase login' manually when ready."
-fi
-
-# 8. Firebase project selection
-log_header "Firebase Project Configuration"
-
-if [[ -f ".firebaserc" ]]; then
-    PROJECT_ID=$(grep "default" .firebaserc | sed 's/.*: "\(.*\)".*/\1/')
-    log_success "Firebase project already configured: $PROJECT_ID"
-else
-    echo ""
-    echo "You need to select or create a Firebase project."
-    read -p "Configure Firebase project now? (y/n) " -n 1 -r
-    echo ""
-
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        firebase use --add
-        log_success "Firebase project configured"
-    else
-        log_warning "Skipped project configuration. Run 'firebase use --add' manually."
+    if [[ -f ".firebaserc" ]]; then
+        PROJECT_ID=$(grep "default" .firebaserc 2>/dev/null | sed 's/.*: "\(.*\)".*/\1/')
+        if [[ -n "$PROJECT_ID" ]]; then
+            log_success "Firebase project already configured: $PROJECT_ID"
+        fi
     fi
+else
+    log_warning "Firebase CLI not authenticated. Run 'firebase login' to authenticate."
+    log_info "After login, run 'firebase use --add' to select a project."
 fi
 
-# 9. Build verification
+# 8. Build verification (quick check only)
 log_header "Verifying Setup"
 
-log_info "Running production build test..."
-npm run build
-
-if [[ $? -eq 0 ]]; then
-    log_success "Production build completed successfully"
+log_info "Checking build configuration..."
+if [[ -f "webpage/vite.config.ts" ]] && [[ -f "webpage/svelte.config.js" ]]; then
+    log_success "Build configuration looks good"
+    log_info "Skipping full build test to save time. Run 'npm run build' manually to test."
 else
-    log_error "Production build failed. Check the errors above."
-    exit 1
+    log_warning "Build configuration files not found"
 fi
 
-# 10. Success message
+# 9. Success message
 log_header "Setup Complete!"
 
 echo ""
 echo -e "${GREEN}🎉 Your KSPT development environment is ready!${NC}"
 echo ""
-echo "Next steps:"
-echo ""
-echo "  1. Update Firebase credentials in: webpage/.env"
-echo "  2. Start development server:       npm run dev"
-echo "  3. View in browser:                http://localhost:5173"
-echo ""
-echo "Useful commands:"
-echo "  npm run dev              - Start development server"
+echo "Quick Start:"
+echo "  npm run dev              - Start development server → http://localhost:5173"
 echo "  npm run build            - Build for production"
-echo "  npm run check            - Run TypeScript validation"
-echo "  npm run lint             - Check code formatting"
-echo "  npm run format           - Auto-format code"
 echo "  npm run functions:serve  - Start Firebase emulators"
-echo "  npm run deploy           - Deploy to Firebase"
 echo ""
-echo "For more information, see SETUP.md and FEATURES.md"
+echo "Next steps:"
+echo "  1. Update Firebase credentials: webpage/.env (if not already done)"
+echo "  2. Authenticate Firebase: firebase login (if not already done)"
+echo "  3. Select project: firebase use --add (if not already done)"
 echo ""

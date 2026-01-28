@@ -11,9 +11,9 @@ const { platform } = require('os');
 const { join } = require('path');
 const { existsSync, chmodSync } = require('fs');
 
-function runSetupScript(scriptPath, command) {
+function runSetupScript(scriptPath, commandString) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command[0], command.slice(1), {
+    const child = spawn(commandString, {
       stdio: 'inherit',
       shell: true,
       cwd: __dirname
@@ -48,7 +48,7 @@ async function main() {
         throw new Error(`Setup script not found: ${scriptPath}`);
       }
       console.log('Running Windows PowerShell setup...\n');
-      await runSetupScript(scriptPath, ['powershell', '-ExecutionPolicy', 'Bypass', '-File', scriptPath]);
+      await runSetupScript(scriptPath, `powershell -ExecutionPolicy Bypass -File "${scriptPath}"`);
     } else if (os === 'darwin' || os === 'linux') {
       // macOS or Linux - run bash script
       const scriptPath = join(scriptDir, 'setup.sh');
@@ -62,7 +62,7 @@ async function main() {
         console.warn('Warning: Could not make setup.sh executable:', err.message);
       }
       console.log('Running Unix/macOS bash setup...\n');
-      await runSetupScript(scriptPath, ['bash', scriptPath]);
+      await runSetupScript(scriptPath, `bash "${scriptPath}"`);
     } else {
       throw new Error(`Unsupported operating system: ${os}`);
     }
