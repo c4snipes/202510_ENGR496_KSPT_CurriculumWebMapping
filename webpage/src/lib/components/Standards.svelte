@@ -1,5 +1,5 @@
 <script context="module" lang="ts">
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, type DocumentSnapshot, type DocumentData } from "firebase/firestore/lite";
 import { db } from "$lib/firebase";
 
 export async function fetchStandardsByIds(ids: string[]) {
@@ -10,8 +10,8 @@ export async function fetchStandardsByIds(ids: string[]) {
   );
 
   return snapshots
-    .filter((snap) => snap.exists())
-    .map((snap) => ({
+    .filter((snap: DocumentSnapshot<DocumentData>) => snap.exists())
+    .map((snap: DocumentSnapshot<DocumentData>) => ({
       id: snap.id,
       ...snap.data()
     }));
