@@ -621,8 +621,10 @@
 
 <!-- Edit/Create Modal -->
 {#if showModal}
-	<div class="modal-overlay" onclick={closeModal}>
-		<div class="modal" onclick={(e) => e.stopPropagation()}>
+	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+	<div class="modal-overlay" onclick={closeModal} role="presentation">
+		<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+		<div class="modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
 			<div class="modal-header">
 				<h3>{getModalTitle()}</h3>
 				<button class="close-btn" onclick={closeModal}>×</button>
@@ -756,8 +758,10 @@
 
 <!-- Delete Confirmation Modal -->
 {#if showDeleteConfirm}
-	<div class="modal-overlay" onclick={cancelDelete}>
-		<div class="modal delete-modal" onclick={(e) => e.stopPropagation()}>
+	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+	<div class="modal-overlay" onclick={cancelDelete} role="presentation">
+		<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+		<div class="modal delete-modal" onclick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true">
 			<div class="modal-header">
 				<h3>Confirm Delete</h3>
 				<button class="close-btn" onclick={cancelDelete}>×</button>

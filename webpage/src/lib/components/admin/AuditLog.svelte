@@ -259,12 +259,12 @@
 
 		<div class="filter-row">
 			<div class="date-filter">
-				<label>From:</label>
-				<input type="date" bind:value={startDate} class="date-input" />
+				<label for="start-date">From:</label>
+				<input type="date" id="start-date" bind:value={startDate} class="date-input" />
 			</div>
 			<div class="date-filter">
-				<label>To:</label>
-				<input type="date" bind:value={endDate} class="date-input" />
+				<label for="end-date">To:</label>
+				<input type="date" id="end-date" bind:value={endDate} class="date-input" />
 			</div>
 			<button class="apply-btn" onclick={applyFilters}>Apply</button>
 			<button class="clear-btn" onclick={clearFilters}>Clear</button>

@@ -38,6 +38,7 @@
 {#if open}
 	<div class="backdrop" onclick={handleBackdropClick} aria-hidden="true"></div>
 
+	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 	<aside class="drawer" style="width:{width}" role="dialog" aria-modal="true" aria-label={title}>
 		<header class="header">
 			<div class="headerText">
