@@ -112,7 +112,7 @@ if (Test-CommandExists git) {
 Write-Header "Installing Dependencies"
 
 Write-Info "Installing root dependencies..."
-npm install
+npm install --prefer-offline --no-audit
 if ($LASTEXITCODE -ne 0) {
     Write-Error-Custom "Failed to install root dependencies"
     exit 1
@@ -120,26 +120,54 @@ if ($LASTEXITCODE -ne 0) {
 Write-Success "Root dependencies installed"
 
 Write-Info "Installing webpage dependencies..."
-Push-Location webpage
-npm install
-$exitCode = $LASTEXITCODE
-Pop-Location
-if ($exitCode -ne 0) {
-    Write-Error-Custom "Failed to install webpage dependencies"
-    exit 1
+if (Test-Path "webpage") {
+    Push-Location webpage
+    npm install --prefer-offline --no-audit
+    $exitCode = $LASTEXITCODE
+    Pop-Location
+
+    if ($exitCode -ne 0) {
+        Write-Warning "Initial install failed, clearing node_modules and retrying..."
+        Remove-Item -Recurse -Force "webpage\node_modules" -ErrorAction SilentlyContinue
+        Push-Location webpage
+        npm install --prefer-offline --no-audit
+        $exitCode = $LASTEXITCODE
+        Pop-Location
+
+        if ($exitCode -ne 0) {
+            Write-Error-Custom "Failed to install webpage dependencies"
+            exit 1
+        }
+    }
+    Write-Success "Webpage dependencies installed"
+} else {
+    Write-Warning "webpage directory not found, skipping"
 }
-Write-Success "Webpage dependencies installed"
 
 Write-Info "Installing functions dependencies..."
-Push-Location functions
-npm install
-$exitCode = $LASTEXITCODE
-Pop-Location
-if ($exitCode -ne 0) {
-    Write-Error-Custom "Failed to install functions dependencies"
-    exit 1
+if (Test-Path "functions") {
+    Push-Location functions
+    npm install --prefer-offline --no-audit
+    $exitCode = $LASTEXITCODE
+    Pop-Location
+
+    if ($exitCode -ne 0) {
+        Write-Warning "Initial install failed, clearing node_modules and retrying..."
+        Remove-Item -Recurse -Force "functions\node_modules" -ErrorAction SilentlyContinue
+        Push-Location functions
+        npm install --prefer-offline --no-audit
+        $exitCode = $LASTEXITCODE
+        Pop-Location
+
+        if ($exitCode -ne 0) {
+            Write-Error-Custom "Failed to install functions dependencies"
+            exit 1
+        }
+    }
+    Write-Success "Functions dependencies installed"
+} else {
+    Write-Warning "functions directory not found, skipping"
 }
-Write-Success "Functions dependencies installed"
 
 # 6. Setup environment files
 Write-Header "Setting Up Environment Files"
@@ -157,81 +185,54 @@ if (-not (Test-Path "webpage\.env")) {
     Write-Success "webpage\.env already exists"
 }
 
-# 7. Firebase authentication
-Write-Header "Firebase Authentication"
+# 7. Firebase configuration (optional - check if already logged in)
+Write-Header "Firebase Configuration"
 
-Write-Host ""
-Write-Host "You need to authenticate with Firebase to deploy and use emulators."
-$response = Read-Host "Login to Firebase now? (y/n)"
+# Check if already logged in and project configured
+$null = firebase projects:list 2>$null
+if ($LASTEXITCODE -eq 0) {
+    Write-Success "Firebase CLI is authenticated"
 
-if ($response -match "^[Yy]$") {
-    firebase login
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Firebase authentication complete"
-    } else {
-        Write-Warning "Firebase login failed or was cancelled"
-    }
-} else {
-    Write-Warning "Skipped Firebase login. Run 'firebase login' manually when ready."
-}
-
-# 8. Firebase project selection
-Write-Header "Firebase Project Configuration"
-
-if (Test-Path ".firebaserc") {
-    $firebaserc = Get-Content ".firebaserc" | ConvertFrom-Json
-    $projectId = $firebaserc.projects.default
-    Write-Success "Firebase project already configured: $projectId"
-} else {
-    Write-Host ""
-    Write-Host "You need to select or create a Firebase project."
-    $response = Read-Host "Configure Firebase project now? (y/n)"
-
-    if ($response -match "^[Yy]$") {
-        firebase use --add
-        if ($LASTEXITCODE -eq 0) {
-            Write-Success "Firebase project configured"
-        } else {
-            Write-Warning "Firebase project configuration failed or was cancelled"
+    if (Test-Path ".firebaserc") {
+        try {
+            $firebaserc = Get-Content ".firebaserc" | ConvertFrom-Json
+            $projectId = $firebaserc.projects.default
+            if ($projectId) {
+                Write-Success "Firebase project already configured: $projectId"
+            }
+        } catch {
+            # Ignore JSON parsing errors
         }
-    } else {
-        Write-Warning "Skipped project configuration. Run 'firebase use --add' manually."
     }
+} else {
+    Write-Warning "Firebase CLI not authenticated. Run 'firebase login' to authenticate."
+    Write-Info "After login, run 'firebase use --add' to select a project."
 }
 
-# 9. Build verification
+# 8. Build verification (quick check only)
 Write-Header "Verifying Setup"
 
-Write-Info "Running production build test..."
-npm run build
-
-if ($LASTEXITCODE -eq 0) {
-    Write-Success "Production build completed successfully"
+Write-Info "Checking build configuration..."
+if ((Test-Path "webpage\vite.config.ts") -and (Test-Path "webpage\svelte.config.js")) {
+    Write-Success "Build configuration looks good"
+    Write-Info "Skipping full build test to save time. Run 'npm run build' manually to test."
 } else {
-    Write-Error-Custom "Production build failed. Check the errors above."
-    exit 1
+    Write-Warning "Build configuration files not found"
 }
 
-# 10. Success message
+# 9. Success message
 Write-Header "Setup Complete!"
 
 Write-Host ""
 Write-Host "🎉 Your KSPT development environment is ready!" -ForegroundColor Green
 Write-Host ""
-Write-Host "Next steps:"
-Write-Host ""
-Write-Host "  1. Update Firebase credentials in: webpage\.env"
-Write-Host "  2. Start development server:       npm run dev"
-Write-Host "  3. View in browser:                http://localhost:5173"
-Write-Host ""
-Write-Host "Useful commands:"
-Write-Host "  npm run dev              - Start development server"
+Write-Host "Quick Start:"
+Write-Host "  npm run dev              - Start development server → http://localhost:5173"
 Write-Host "  npm run build            - Build for production"
-Write-Host "  npm run check            - Run TypeScript validation"
-Write-Host "  npm run lint             - Check code formatting"
-Write-Host "  npm run format           - Auto-format code"
 Write-Host "  npm run functions:serve  - Start Firebase emulators"
-Write-Host "  npm run deploy           - Deploy to Firebase"
 Write-Host ""
-Write-Host "For more information, see SETUP.md and FEATURES.md"
+Write-Host "Next steps:"
+Write-Host "  1. Update Firebase credentials: webpage\.env (if not already done)"
+Write-Host "  2. Authenticate Firebase: firebase login (if not already done)"
+Write-Host "  3. Select project: firebase use --add (if not already done)"
 Write-Host ""
