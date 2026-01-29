@@ -2,7 +2,7 @@
 # Ignore root package files but not subdirectories
 /package-lock.json
 /package.json
-node_modules
+node_modules/
 keys.py
 ds-kspt-fa369f3d21c5.json
 __pycache__
