@@ -48,16 +48,13 @@ npm run setup
 .\setup.ps1
 ```
 
-## Manual Setup
+## Initial Configuration
 
-### 1. Install Dependencies
+### 1. Clone Repository
 
 ```bash
-# Frontend
-cd webpage && npm install
-
-# Functions
-cd functions && npm install
+git clone https://github.com/yourusername/202510_ENGR496_KSPT.git
+cd 202510_ENGR496_KSPT
 ```
 
 ### 2. Firebase Authentication
@@ -67,7 +64,36 @@ firebase login
 firebase use engr49x-kspt
 ```
 
-### 3. Python Dependencies (optional)
+### 3. Environment Variables (Optional)
+
+**No `.env` file required!** The application works out-of-the-box using production Firebase configuration.
+
+#### For Local Development
+
+The frontend automatically uses the production Firebase project (`engr49x-kspt`). No configuration needed.
+
+#### To Override with Custom Firebase Project (Advanced)
+
+Create `webpage/.env.local` with:
+
+```env
+PUBLIC_FIREBASE_API_KEY=your-api-key
+PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+```
+
+#### For CI/CD (GitHub Actions)
+
+GitHub Secrets are automatically used in workflows:
+- `PUBLIC_FIREBASE_API_KEY`
+- `PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `PUBLIC_FIREBASE_PROJECT_ID`
+- `FIREBASE_SERVICE_ACCOUNT`
+- `GOOGLE_APPLICATION_CREDENTIALS`
+
+See `.github/workflows/` for implementation details.
+
+### 4. Python Dependencies (optional)
 
 ```bash
 pip install -r requirements.txt
