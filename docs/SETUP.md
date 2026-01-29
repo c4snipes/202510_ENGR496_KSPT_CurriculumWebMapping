@@ -100,8 +100,8 @@ All commands run from the **project root**:
 ├── setup.py         # Cross-platform setup entry point
 ├── setup.sh         # macOS setup script
 ├── setup.ps1        # Windows PowerShell setup script
-├── CLAUDE.md        # Architecture documentation
-└── SETUP.md         # This file
+├── docs/              # All project documentation
+└── README.md          # Project overview
 ```
 
 ## URLs
