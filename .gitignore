@@ -1,5 +1,15 @@
 # Environment variables
 .env
+# Ignore root package files but not subdirectories
+/package-lock.json
+/package.json
+node_modules/
+keys.py
+ds-kspt-fa369f3d21c5.json
+__pycache__
+firebasekey.json
+.claude
+.vscode
 *.env
 !.env.example
 
