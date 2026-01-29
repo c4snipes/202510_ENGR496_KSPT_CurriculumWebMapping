@@ -22,7 +22,7 @@ export interface AuthState {
 }
 
 // Admin allowlist - permanent admins who cannot be demoted
-export const ADMIN_ALLOWLIST = ['portert@uindy.edu', 'snipesc@uindy.edu'];
+export const ADMIN_ALLOWLIST = ['portert@uindy.edu', 'snipesc@uindy.edu', 'lkim@uindy.edu', 'daltonam@uindy.edu'];
 
 /**
  * Check if a user is an allowlisted admin

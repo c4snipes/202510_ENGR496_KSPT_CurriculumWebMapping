@@ -37,3 +37,4 @@ ds-kspt-*.json
 *.profraw
 
 .claude/
+Claude.md
