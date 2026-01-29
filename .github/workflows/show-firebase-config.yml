@@ -1,0 +1,20 @@
+name: Show Firebase Config
+
+on:
+  workflow_dispatch:  # Manual trigger only
+
+jobs:
+  show-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Display Firebase Configuration
+        run: |
+          echo "🔥 Firebase Configuration:"
+          echo ""
+          echo "Copy these values for local development:"
+          echo ""
+          echo "export PUBLIC_FIREBASE_API_KEY='${{ secrets.PUBLIC_FIREBASE_API_KEY }}'"
+          echo "export PUBLIC_FIREBASE_AUTH_DOMAIN='${{ secrets.PUBLIC_FIREBASE_AUTH_DOMAIN }}'"
+          echo "export PUBLIC_FIREBASE_PROJECT_ID='${{ secrets.PUBLIC_FIREBASE_PROJECT_ID }}'"
+          echo ""
+          echo "Then run: npm run dev"
