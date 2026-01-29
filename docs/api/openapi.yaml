@@ -1,0 +1,1133 @@
+openapi: 3.0.3
+info:
+  title: KSPT Accreditation Tracking API
+  version: 1.0.0
+  description: |
+    REST API for managing CAPTE accreditation standards, courses, and objectives.
+
+    ## Authentication
+    Most endpoints require Firebase Authentication with role-based access control:
+    - **Viewer**: Can read public data (no auth required for GET endpoints)
+    - **Admin**: Full access including deletion and user management
+
+    To authenticate, include the Firebase ID token in the Authorization header:
+    ```
+    Authorization: Bearer <firebase-id-token>
+    ```
+
+    ## Rate Limiting
+    - Standard endpoints: 100 requests per minute per IP
+    - Admin endpoints: 20 requests per minute per IP
+
+    ## Caching
+    GET endpoints use a 5-minute server-side cache to improve performance.
+
+servers:
+  - url: https://us-central1-engr49x-kspt.cloudfunctions.net/api
+    description: Production server
+  - url: http://localhost:5173/api
+    description: Local development server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Public
+    description: Publicly accessible read endpoints (no auth required)
+  - name: Courses
+    description: Course management endpoints
+  - name: Objectives
+    description: Learning objective management
+  - name: Standards
+    description: CAPTE accreditation standards
+  - name: Mappings
+    description: Course-objective relationship mappings
+  - name: Admin
+    description: Admin-only user and role management
+  - name: Export
+    description: Data export functionality
+
+paths:
+  /courses:
+    get:
+      summary: Get all courses
+      description: |
+        Fetch all courses with expanded objectives. Results are cached for 5 minutes.
+
+        This endpoint uses optimized batch queries to avoid N+1 query problems,
+        fetching all courses and their related objectives in parallel.
+      operationId: listCourses
+      tags:
+        - Public
+        - Courses
+      security: []
+      responses:
+        '200':
+          description: Successful response with courses and expanded objectives
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseExpanded'
+              example:
+                - id: "ABC123"
+                  code: "PT-501"
+                  name: "Clinical Anatomy"
+                  credits: 3
+                  objectives: ["obj1", "obj2"]
+                  objectives_expanded:
+                    - code: "PLO-1"
+                      description: "Apply anatomical knowledge to clinical scenarios"
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      summary: Create a new course
+      description: Create a new course. Requires editor or admin role.
+      operationId: createCourse
+      tags:
+        - Courses
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+            example:
+              code: "PT-501"
+              name: "Clinical Anatomy"
+              credits: 3
+              objectives: ["obj1", "obj2"]
+      responses:
+        '201':
+          description: Course created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+              example:
+                success: true
+                id: "ABC123"
+                message: "Course created successfully"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /courses/{id}:
+    put:
+      summary: Update a course
+      description: Update an existing course. Requires editor or admin role.
+      operationId: updateCourse
+      tags:
+        - Courses
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdateSuccess'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      summary: Delete a course
+      description: Delete a course permanently. Requires admin role.
+      operationId: deleteCourse
+      tags:
+        - Courses
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/DeleteSuccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /objectives:
+    get:
+      summary: Get all learning objectives
+      description: Fetch all learning objectives. Results are cached for 5 minutes.
+      operationId: listObjectives
+      tags:
+        - Public
+        - Objectives
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Objective'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      summary: Create a learning objective
+      description: Create a new learning objective. Requires editor or admin role.
+      operationId: createObjective
+      tags:
+        - Objectives
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectiveInput'
+      responses:
+        '201':
+          description: Objective created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /objectives/{id}:
+    put:
+      summary: Update an objective
+      description: Update an existing learning objective. Requires editor or admin role.
+      operationId: updateObjective
+      tags:
+        - Objectives
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectiveInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdateSuccess'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      summary: Delete an objective
+      description: Delete a learning objective permanently. Requires admin role.
+      operationId: deleteObjective
+      tags:
+        - Objectives
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/DeleteSuccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /standards:
+    get:
+      summary: Get all CAPTE standards
+      description: Fetch all CAPTE accreditation standards. Results are cached for 5 minutes.
+      operationId: listStandards
+      tags:
+        - Public
+        - Standards
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Standard'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /standards/{id}:
+    put:
+      summary: Update a CAPTE standard
+      description: |
+        Update a CAPTE accreditation standard. Requires admin role.
+
+        **Note**: Standards are critical accreditation data and can only be modified by admins.
+      operationId: updateStandard
+      tags:
+        - Standards
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StandardInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdateSuccess'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /course_objectives:
+    get:
+      summary: Get all course-objective mappings
+      description: Fetch all course-objective relationship mappings. Results are cached for 5 minutes.
+      operationId: listCourseMappings
+      tags:
+        - Public
+        - Mappings
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseObjective'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      summary: Create course-objective mapping
+      description: Create a new mapping between a course and an objective. Requires editor or admin role.
+      operationId: createCourseMapping
+      tags:
+        - Mappings
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseMappingInput'
+      responses:
+        '201':
+          description: Mapping created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /course_objectives/{id}:
+    put:
+      summary: Update course-objective mapping
+      description: Update an existing course-objective mapping. Requires editor or admin role.
+      operationId: updateCourseMapping
+      tags:
+        - Mappings
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseMappingInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdateSuccess'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      summary: Delete course-objective mapping
+      description: Delete a course-objective mapping permanently. Requires admin role.
+      operationId: deleteCourseMapping
+      tags:
+        - Mappings
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/DeleteSuccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /auth/me:
+    get:
+      summary: Get current user info
+      description: Get the authenticated user's information including role.
+      operationId: getCurrentUser
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/users:
+    get:
+      summary: List all users
+      description: |
+        Get a list of all users in the system. Admin only.
+
+        Returns up to 1000 users with their roles and metadata.
+      operationId: listUsers
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserInfo'
+              example:
+                success: true
+                count: 3
+                users:
+                  - uid: "abc123"
+                    email: "admin@example.com"
+                    displayName: "Admin User"
+                    role: "admin"
+                    emailVerified: true
+                    disabled: false
+                    createdAt: "2024-01-15T10:00:00Z"
+                    lastSignIn: "2024-01-22T14:30:00Z"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/set-role:
+    post:
+      summary: Assign role to user
+      description: |
+        Set custom role claims for a user. Admin only.
+
+        **Rate Limited**: 20 requests per minute
+      operationId: setUserRole
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleAssignment'
+            example:
+              uid: "user123"
+              role: "editor"
+      responses:
+        '200':
+          description: Role assigned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  user:
+                    type: object
+                    properties:
+                      uid:
+                        type: string
+                      email:
+                        type: string
+                      role:
+                        type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /users/{uid}/role:
+    put:
+      summary: Update user role
+      description: |
+        Update a user's role. Admin only.
+
+        **Rate Limited**: 20 requests per minute
+      operationId: updateUserRole
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          description: Firebase user ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdate'
+      responses:
+        '200':
+          description: Role updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  user:
+                    type: object
+                    properties:
+                      uid:
+                        type: string
+                      email:
+                        type: string
+                      oldRole:
+                        type: string
+                      newRole:
+                        type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /users/{uid}:
+    delete:
+      summary: Delete user account
+      description: |
+        Permanently delete a user account. Admin only.
+
+        **Rate Limited**: 20 requests per minute
+
+        **Note**: Users cannot delete their own accounts.
+      operationId: deleteUser
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          description: Firebase user ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  deletedUser:
+                    type: object
+                    properties:
+                      uid:
+                        type: string
+                      email:
+                        type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - cannot delete own account or insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /audit-log:
+    get:
+      summary: Query audit logs
+      description: |
+        Query audit logs with filtering options. Admin only.
+
+        All CRUD operations and role changes are automatically logged.
+      operationId: getAuditLogs
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: collection
+          in: query
+          description: Filter by collection name
+          schema:
+            type: string
+            enum: [courses, objectives, capte_standards_v2, course_objectives, users]
+        - name: action
+          in: query
+          description: Filter by action type
+          schema:
+            type: string
+            enum: [create, update, delete, role_change]
+        - name: userId
+          in: query
+          description: Filter by user ID
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of results (max 1000)
+          schema:
+            type: integer
+            default: 100
+            maximum: 1000
+        - name: startAfter
+          in: query
+          description: Pagination cursor (timestamp in milliseconds)
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Audit logs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  logs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLog'
+                  pagination:
+                    type: object
+                    properties:
+                      limit:
+                        type: integer
+                      hasMore:
+                        type: boolean
+                      nextCursor:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /export/{collection}:
+    get:
+      summary: Export collection data as CSV
+      description: |
+        Export data from a collection as CSV file. Admin only.
+
+        Supported collections: courses, objectives, standards, course_objectives, audit_log
+      operationId: exportCollection
+      tags:
+        - Export
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: collection
+          in: path
+          required: true
+          description: Collection to export
+          schema:
+            type: string
+            enum: [courses, objectives, standards, course_objectives, audit_log]
+      responses:
+        '200':
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+          headers:
+            Content-Disposition:
+              description: Attachment with filename
+              schema:
+                type: string
+                example: 'attachment; filename="courses_2024-01-22.csv"'
+        '400':
+          description: Invalid collection
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Firebase ID token from Google OAuth authentication
+
+  parameters:
+    DocumentId:
+      name: id
+      in: path
+      required: true
+      description: Firestore document ID
+      schema:
+        type: string
+
+  schemas:
+    CourseInput:
+      type: object
+      required:
+        - code
+        - name
+        - credits
+      properties:
+        code:
+          type: string
+          description: Course code (e.g., PT-501)
+          example: "PT-501"
+        name:
+          type: string
+          description: Course name
+          example: "Clinical Anatomy"
+        credits:
+          type: number
+          description: Credit hours
+          example: 3
+        objectives:
+          type: array
+          description: Array of objective IDs
+          items:
+            type: string
+          example: ["obj1", "obj2"]
+
+    CourseExpanded:
+      allOf:
+        - $ref: '#/components/schemas/CourseInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              description: Firestore document ID
+            objectives_expanded:
+              type: array
+              description: Full objective objects
+              items:
+                $ref: '#/components/schemas/Objective'
+            createdAt:
+              type: string
+              format: date-time
+            createdBy:
+              type: string
+            updatedAt:
+              type: string
+              format: date-time
+            updatedBy:
+              type: string
+
+    ObjectiveInput:
+      type: object
+      required:
+        - code
+        - description
+      properties:
+        code:
+          type: string
+          description: Objective code (e.g., PLO-1)
+          example: "PLO-1"
+        description:
+          type: string
+          description: Objective description
+          example: "Apply anatomical knowledge to clinical scenarios"
+
+    Objective:
+      allOf:
+        - $ref: '#/components/schemas/ObjectiveInput'
+        - type: object
+          properties:
+            id:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            createdBy:
+              type: string
+            updatedAt:
+              type: string
+              format: date-time
+            updatedBy:
+              type: string
+
+    StandardInput:
+      type: object
+      required:
+        - standard_id
+        - text
+      properties:
+        standard_id:
+          type: string
+          description: CAPTE standard identifier
+          example: "4D1"
+        text:
+          type: string
+          description: Standard description
+        category:
+          type: string
+          description: Standard category
+
+    Standard:
+      allOf:
+        - $ref: '#/components/schemas/StandardInput'
+        - type: object
+          properties:
+            id:
+              type: string
+            updatedAt:
+              type: string
+              format: date-time
+            updatedBy:
+              type: string
+
+    CourseMappingInput:
+      type: object
+      required:
+        - courseId
+        - objectiveId
+      properties:
+        courseId:
+          type: string
+          description: Course document ID
+        objectiveId:
+          type: string
+          description: Objective document ID
+
+    CourseObjective:
+      allOf:
+        - $ref: '#/components/schemas/CourseMappingInput'
+        - type: object
+          properties:
+            id:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            createdBy:
+              type: string
+            updatedAt:
+              type: string
+              format: date-time
+            updatedBy:
+              type: string
+
+    RoleAssignment:
+      type: object
+      required:
+        - uid
+        - role
+      properties:
+        uid:
+          type: string
+          description: Firebase user ID
+        role:
+          type: string
+          enum: [admin, editor, viewer]
+          description: Role to assign
+
+    RoleUpdate:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          type: string
+          enum: [admin, editor, viewer]
+          description: New role
+
+    User:
+      type: object
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, editor, viewer]
+
+    UserInfo:
+      type: object
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+          enum: [admin, editor, viewer]
+        emailVerified:
+          type: boolean
+        disabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        lastSignIn:
+          type: string
+          format: date-time
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+        timestamp:
+          type: integer
+          description: Timestamp in milliseconds
+        userId:
+          type: string
+        userEmail:
+          type: string
+        action:
+          type: string
+          enum: [create, update, delete, role_change]
+        collection:
+          type: string
+        documentId:
+          type: string
+        originalData:
+          type: object
+          description: Snapshot of data before change
+
+    CreateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        id:
+          type: string
+        message:
+          type: string
+
+  responses:
+    UpdateSuccess:
+      description: Resource updated successfully
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              message:
+                type: string
+
+    DeleteSuccess:
+      description: Resource deleted successfully
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              message:
+                type: string
+
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              details:
+                type: array
+                items:
+                  type: object
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+              retryAfter:
+                type: integer
+                description: Seconds until limit resets
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string

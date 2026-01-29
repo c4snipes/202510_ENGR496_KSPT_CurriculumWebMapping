@@ -5,10 +5,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'webpage/**'
-      - 'functions/**'
-      - 'public/**'
-      - 'firebase.json'
+      - "webpage/**"
+      - "functions/**"
+      - "public/**"
+      - "firebase.json"
 
 jobs:
   deploy:
@@ -22,8 +22,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: "22"
+          cache: "npm"
           cache-dependency-path: webpage/package-lock.json
 
       - name: Install webpage dependencies
@@ -33,6 +33,10 @@ jobs:
       - name: Build webpage
         working-directory: webpage
         run: npm run build
+        env:
+          PUBLIC_FIREBASE_API_KEY: ${{ secrets.PUBLIC_FIREBASE_API_KEY }}
+          PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.PUBLIC_FIREBASE_PROJECT_ID }}
 
       - name: Install functions dependencies
         working-directory: functions

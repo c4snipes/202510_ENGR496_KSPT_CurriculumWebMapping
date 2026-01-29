@@ -1,3 +1,4 @@
+# Environment variables
 .env
 # Ignore root package files but not subdirectories
 /package-lock.json
@@ -9,4 +10,40 @@ __pycache__
 firebasekey.json
 .claude
 .vscode
+*.env
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
+webpage/build/
+webpage/.svelte-kit/
+functions/lib/
+.firebase/
+
+# IDE and editor configs
+.vscode/
+.idea/
+.zed/
+.serena/
+conductor/
+
+# macOS
 .DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+firebase-debug.log*
+
+# Firebase
+.firebaserc.local
+firebasekey.json
+*-service-account.json
+ds-kspt-*.json
+
+# Misc
+*.profraw
+
+.claude/
