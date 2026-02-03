@@ -2,7 +2,7 @@
 import json
 from collections import defaultdict
 import csv
-INPUT_CSV = "sample - Sheet1.csv"
+INPUT_CSV = "testing.csv"
 OUTPUT_JSON = "courses.json"
 
 courses = {}
