@@ -1,4 +1,4 @@
-# This program will create a json file based on a pdf uploaded with CAPTE standards.
+# This program will create a json file based on a pdf uploaded with CAPTE standards. 
 import json
 import re
 import pdfplumber
@@ -112,6 +112,6 @@ def extract_capte_standards_v2(pdf_path, output_json_path):
 if __name__ == "__main__":
     # Ensure these filenames match your local files
     input_pdf = "2024CAPTEAccreditationRequirements.pdf"
-    output_json = "captestandards.json"
+    output_json = "captestandards_generated.json"
     
     extract_capte_standards_v2(input_pdf, output_json)
