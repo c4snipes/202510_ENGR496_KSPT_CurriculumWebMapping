@@ -1128,4 +1128,4 @@ app.get(
   },
 );
 
-export const api = https.onRequest(app);
+export const api = functions.https.onRequest(app);
