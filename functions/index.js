@@ -2,7 +2,15 @@ import * as functions from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+// Lazy-loaded to avoid deployment timeout
+let GoogleGenerativeAI;
+async function getGoogleGenerativeAI() {
+  if (!GoogleGenerativeAI) {
+    const mod = await import("@google/generative-ai");
+    GoogleGenerativeAI = mod.GoogleGenerativeAI;
+  }
+  return GoogleGenerativeAI;
+}
 import {
   verifyToken,
   requireRole,
@@ -659,12 +667,21 @@ app.delete(
   },
 );
 
-// Initialize Gemini AI with environment variable or runtime config
-const geminiKey =
-  process.env.GEMINI_API_KEY ||
-  (functions.config().gemini && functions.config().gemini.key);
-
-const genAI = geminiKey ? new GoogleGenerativeAI(geminiKey) : null;
+// Gemini AI initialized lazily on first call
+let _genAI = null;
+async function getGenAI() {
+  if (_genAI !== undefined && _genAI !== null) return _genAI;
+  const geminiKey =
+    process.env.GEMINI_API_KEY ||
+    (functions.config().gemini && functions.config().gemini.key);
+  if (!geminiKey) {
+    _genAI = null;
+    return null;
+  }
+  const GenAIClass = await getGoogleGenerativeAI();
+  _genAI = new GenAIClass(geminiKey);
+  return _genAI;
+}
 
 // Callable Cloud Function
 export const runAiMapping = functions.https.onCall(async (data, context) => {
@@ -675,7 +692,8 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
     );
   }
 
-  // Check if Gemini API is configured
+  // Check if Gemini API is configured (lazy init)
+  const genAI = await getGenAI();
   if (!genAI) {
     throw new functions.https.HttpsError(
       "failed-precondition",
@@ -721,6 +739,7 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
 
 // Helper function: Gemini call
 async function runGeminiMapping(objectiveText) {
+  const genAI = await getGenAI();
   const model = genAI.getGenerativeModel({
     model: "gemini-2.5-pro",
   });
