@@ -117,5 +117,37 @@ export const strictRateLimit = createRateLimitMiddleware(strictRateLimiter, {
   message: "Too many authentication attempts. Please try again after 1 hour.",
 });
 
-// Note: Rate limiting uses in-memory storage (RateLimiterMemory).
-// No Firestore cleanup needed — records are ephemeral per instance.
+/**
+ * Clean up old rate limit records (optional maintenance function)
+ *
+ * Call this periodically to remove expired rate limit documents
+ * Can be scheduled as a Cloud Function or run manually
+ */
+export async function cleanupExpiredRateLimits() {
+  const db = admin.firestore();
+  const now = Date.now();
+
+  // Delete records older than 24 hours
+  const cutoff = new Date(now - 24 * 60 * 60 * 1000);
+
+  const snapshot = await db
+    .collection("rate_limits")
+    .where("expire", "<", cutoff)
+    .limit(500) // Batch limit
+    .get();
+
+  if (snapshot.empty) {
+    console.log("✅ No expired rate limits to clean up");
+    return 0;
+  }
+
+  const batch = db.batch();
+  snapshot.docs.forEach((doc) => {
+    batch.delete(doc.ref);
+  });
+
+  await batch.commit();
+  console.log(`✅ Cleaned up ${snapshot.docs.length} expired rate limits`);
+
+  return snapshot.docs.length;
+}

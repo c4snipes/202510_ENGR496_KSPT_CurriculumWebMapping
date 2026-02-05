@@ -2,6 +2,8 @@ import * as functions from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
 import {
   verifyToken,
   requireRole,
@@ -11,42 +13,10 @@ import {
 import { apiRateLimit, strictRateLimit } from "./middleware/rateLimiter.js";
 import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
 
-/**
- * COLLECTION NAME MAPPING
- * ──────────────────────────────────────────────────────────────
- * API Route Path          → Firestore Collection
- * ──────────────────────────────────────────────────────────────
- * /courses, /objectives   → Courses_Objectives
- * /capte_standards_v2     → Capte_Standards
- * /client_mappings        → Client_Mappings
- * (runAiMapping callable) → Finalized_Mappings, AI_Mappings
- * /admin/audit-logs       → audit_log
- * /admin/users, /users/*  → users (Firebase Auth + Firestore)
- * ──────────────────────────────────────────────────────────────
- */
-
-// Initialize Firebase Admin (lightweight — safe at module level)
-// This MUST run before auth middleware calls admin.auth()
-if (!admin.apps.length) admin.initializeApp();
-
-// Lazy Firestore — defers heavy gRPC init to first request, avoids deploy timeout
-let _db;
-function getDb() {
-  if (!_db) {
-    _db = admin.firestore();
-  }
-  return _db;
+if (!admin.apps.length) {
+  admin.initializeApp();
 }
-
-// Lazy GoogleGenerativeAI import
-let _GoogleGenerativeAI;
-async function getGoogleGenerativeAI() {
-  if (!_GoogleGenerativeAI) {
-    const mod = await import("@google/generative-ai");
-    _GoogleGenerativeAI = mod.GoogleGenerativeAI;
-  }
-  return _GoogleGenerativeAI;
-}
+const db = admin.firestore();
 
 const app = express();
 app.use(cors({ origin: true }));
@@ -108,8 +78,8 @@ async function getObjectivesBulkCached(objIds) {
   for (let i = 0; i < missing.length; i += 10) {
     const chunk = missing.slice(i, i + 10);
 
-    const qs = await getDb()
-      .collection("Courses_Objectives")
+    const qs = await db
+      .collection("objectives")
       .where(admin.firestore.FieldPath.documentId(), "in", chunk)
       .get();
 
@@ -125,27 +95,7 @@ async function getObjectivesBulkCached(objIds) {
 
 app.get("/courses", async (req, res) => {
   try {
-    const [snapshot, cmSnap] = await Promise.all([
-      getDb().collection("Courses_Objectives").get(),
-      getDb().collection("Client_Mappings").get(),
-    ]);
-
-    // Build course → Set<standard_code> from client_mappings
-    const courseStandards = new Map();
-    for (const doc of cmSnap.docs) {
-      const data = doc.data();
-      const courseId = data.CourseID || data.course_id || doc.id;
-      const objectives = data.Objectives || data.objectives || [];
-      const stdSet = courseStandards.get(courseId) || new Set();
-      for (const obj of objectives) {
-        const capteStandards = obj.CAPTEStandards || obj.capte_standards || [];
-        for (const code of capteStandards) {
-          stdSet.add(code);
-        }
-      }
-      courseStandards.set(courseId, stdSet);
-    }
-
+    const snapshot = await db.collection("courses").get();
     const courses = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
     // Collect all objective IDs
@@ -158,17 +108,14 @@ app.get("/courses", async (req, res) => {
     // Bulk fetch with caching
     const objectivesById = await getObjectivesBulkCached(allObjIds);
 
-    // Expand objectives and attach linked_standards for each course
+    // Expand objectives for each course
     const data = courses.map((course) => {
       const ids = Array.isArray(course.objectives) ? course.objectives : [];
       const expanded = ids.map((id) => objectivesById.get(id)).filter(Boolean);
-      const courseCode = course.course_id || course.code || course.id;
-      const linkedStds = courseStandards.get(courseCode);
 
       return {
         ...course,
         objectives_expanded: expanded,
-        linked_standards: linkedStds ? [...linkedStds].sort() : [],
       };
     });
 
@@ -180,7 +127,7 @@ app.get("/courses", async (req, res) => {
 
 app.get("/objectives", async (req, res) => {
   try {
-    const snapshot = await getDb().collection("Courses_Objectives").get();
+    const snapshot = await db.collection("objectives").get();
     const data = snapshot.docs.map((doc) => {
       const obj = { id: doc.id, ...doc.data() };
       objectiveCache.set(doc.id, obj); // warm the cache
@@ -200,7 +147,7 @@ app.get("/capte_standards_v2", async (req, res) => {
       return res.json(cachedAll);
     }
 
-    const snapshot = await getDb().collection("Capte_Standards").get();
+    const snapshot = await db.collection("capte_standards_v2").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
     // Cache the results
@@ -214,7 +161,7 @@ app.get("/capte_standards_v2", async (req, res) => {
 
 app.get("/client_mappings", async (req, res) => {
   try {
-    const snapshot = await getDb().collection("Client_Mappings").get();
+    const snapshot = await db.collection("client_mappings").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     res.json(data);
   } catch (err) {
@@ -259,7 +206,7 @@ app.post(
         created_by: req.user.email,
       };
 
-      const docRef = await getDb().collection("Courses_Objectives").add(courseData);
+      const docRef = await db.collection("courses").add(courseData);
 
       console.log(`✅ Course created by ${req.user.email}: ${code} - ${name}`);
 
@@ -291,7 +238,7 @@ app.put(
       const { id } = req.params;
       const { code, name, semester, year, objectives } = req.body;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const docRef = db.collection("courses").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -343,7 +290,7 @@ app.delete(
     try {
       const { id } = req.params;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const docRef = db.collection("courses").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -404,17 +351,19 @@ app.post(
         created_by: req.user.email,
       };
 
-      const docRef = await getDb().collection("Courses_Objectives").add(objectiveData);
+      const docRef = await db.collection("objectives").add(objectiveData);
 
       // If course_id is provided, add this objective to the course's objectives array
       if (course_id) {
-        const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
+        const courseRef = db.collection("courses").doc(course_id);
         await courseRef.update({
           objectives: admin.firestore.FieldValue.arrayUnion(docRef.id),
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
           updated_by: req.user.email,
         });
-        console.log(`✅ Added objective ${docRef.id} to course ${course_id}`);
+        console.log(
+          `✅ Added objective ${docRef.id} to course ${course_id}`,
+        );
       }
 
       // Clear cache
@@ -449,7 +398,7 @@ app.put(
       const { id } = req.params;
       const { objective_number, objective_text } = req.body;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const docRef = db.collection("objectives").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -502,7 +451,7 @@ app.delete(
     try {
       const { id } = req.params;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const docRef = db.collection("objectives").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -519,13 +468,15 @@ app.delete(
 
       // If this objective was linked to a course, remove it from the course's objectives array
       if (course_id) {
-        const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
+        const courseRef = db.collection("courses").doc(course_id);
         await courseRef.update({
           objectives: admin.firestore.FieldValue.arrayRemove(id),
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
           updated_by: req.user.email,
         });
-        console.log(`✅ Removed objective ${id} from course ${course_id}`);
+        console.log(
+          `✅ Removed objective ${id} from course ${course_id}`,
+        );
       }
 
       // Clear cache
@@ -548,12 +499,8 @@ app.delete(
 // CAPTE STANDARDS CRUD OPERATIONS
 // =====================================================
 
-// =====================================================
-// CAPTE Standards V2 CRUD
-// =====================================================
-
 /**
- * Create a new standard
+ * Create a new CAPTE standard
  * @route POST /capte_standards_v2
  * @access Private - requires admin role
  */
@@ -565,38 +512,48 @@ app.post(
   auditLog("create", "capte_standards_v2"),
   async (req, res) => {
     try {
-      const { objective_code, objective_text, year } = req.body;
-      if (!objective_code || !objective_text) {
+      const { objective_code, full_text, year } = req.body;
+
+      if (!objective_code || !full_text) {
         return res.status(400).json({
           error: "Validation error",
-          message: "Objective code and text are required",
+          message: "Objective code and full text are required",
         });
       }
+
       const standardData = {
         objective_code,
-        objective_text,
+        full_text,
         year: year || null,
         imported_at: admin.firestore.FieldValue.serverTimestamp(),
         created_by: req.user.email,
       };
-      const docRef = await getDb()
-        .collection("Capte_Standards")
+
+      const docRef = await db
+        .collection("capte_standards_v2")
         .add(standardData);
+
+      // Clear cache
       standardCache.clear();
+
+      console.log(
+        `✅ CAPTE Standard created by ${req.user.email}: ${objective_code}`,
+      );
+
       res.status(201).json({
         success: true,
-        message: "Standard created",
+        message: "CAPTE Standard created successfully",
         standard: { id: docRef.id, ...standardData },
       });
     } catch (err) {
-      console.error("Error creating standard:", err);
+      console.error("Error creating CAPTE standard:", err);
       res.status(500).json({ error: err.message });
     }
   },
 );
 
 /**
- * Update a standard
+ * Update a CAPTE standard
  * @route PUT /capte_standards_v2/:id
  * @access Private - requires admin role
  */
@@ -609,35 +566,49 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const { objective_code, objective_text, year } = req.body;
-      const docRef = getDb().collection("Capte_Standards").doc(id);
+      const { objective_code, full_text, year } = req.body;
+
+      const docRef = db.collection("capte_standards_v2").doc(id);
       const doc = await docRef.get();
-      if (!doc.exists) return res.status(404).json({ error: "Not found" });
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "CAPTE Standard not found",
+        });
+      }
+
       const updateData = {
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_by: req.user.email,
       };
+
       if (objective_code !== undefined)
         updateData.objective_code = objective_code;
-      if (objective_text !== undefined)
-        updateData.objective_text = objective_text;
+      if (full_text !== undefined) updateData.full_text = full_text;
       if (year !== undefined) updateData.year = year;
+
       await docRef.update(updateData);
+
+      // Clear cache
       standardCache.clear();
+
+      console.log(`✅ CAPTE Standard updated by ${req.user.email}: ${id}`);
+
       res.json({
         success: true,
-        message: "Standard updated",
+        message: "CAPTE Standard updated successfully",
         standard: { id, ...doc.data(), ...updateData },
       });
     } catch (err) {
-      console.error("Error updating standard:", err);
+      console.error("Error updating CAPTE standard:", err);
       res.status(500).json({ error: err.message });
     }
   },
 );
 
 /**
- * Delete a standard
+ * Delete a CAPTE standard
  * @route DELETE /capte_standards_v2/:id
  * @access Private - requires admin role
  */
@@ -650,54 +621,55 @@ app.delete(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const docRef = getDb().collection("Capte_Standards").doc(id);
+
+      const docRef = db.collection("capte_standards_v2").doc(id);
       const doc = await docRef.get();
-      if (!doc.exists) return res.status(404).json({ error: "Not found" });
-      const data = doc.data();
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "CAPTE Standard not found",
+        });
+      }
+
+      const standardData = doc.data();
       await docRef.delete();
+
+      // Clear cache
       standardCache.clear();
+
+      console.log(
+        `✅ CAPTE Standard deleted by ${req.user.email}: ${id} (${standardData.objective_code})`,
+      );
+
       res.json({
         success: true,
-        message: `Standard "${data.objective_code}" deleted`,
+        message: `CAPTE Standard "${standardData.objective_code}" deleted successfully`,
       });
     } catch (err) {
-      console.error("Error deleting standard:", err);
+      console.error("Error deleting CAPTE standard:", err);
       res.status(500).json({ error: err.message });
     }
   },
 );
 
-// Gemini AI initialized lazily on first call
-let _genAI = null;
-async function getGenAI() {
-  if (_genAI !== undefined && _genAI !== null) return _genAI;
-  const geminiKey =
-    process.env.GEMINI_API_KEY ||
-    (functions.config().gemini && functions.config().gemini.key);
-  if (!geminiKey) {
-    _genAI = null;
-    return null;
+app.get("/course_objectives", async (req, res) => {
+  try {
+    const snapshot = await db.collection("course_objectives").get();
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
-  const GenAIClass = await getGoogleGenerativeAI();
-  _genAI = new GenAIClass(geminiKey);
-  return _genAI;
-}
+});
+const genAI = new GoogleGenerativeAI(functions.config().gemini.key);
 
 // Callable Cloud Function
 export const runAiMapping = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
-      "Authentication required",
-    );
-  }
-
-  // Check if Gemini API is configured (lazy init)
-  const genAI = await getGenAI();
-  if (!genAI) {
-    throw new functions.https.HttpsError(
-      "failed-precondition",
-      "Gemini API key not configured. Set GEMINI_API_KEY environment variable or run: firebase functions:config:set gemini.key=YOUR_KEY",
+      "Authentication required"
     );
   }
 
@@ -705,19 +677,19 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
   if (!objectiveId) {
     throw new functions.https.HttpsError(
       "invalid-argument",
-      "objectiveId is required",
+      "objectiveId is required"
     );
   }
 
   // Fetch the objective
-  const objSnap = await getDb().collection("Courses_Objectives").doc(objectiveId).get();
+  const objSnap = await db.collection("objectives").doc(objectiveId).get();
   if (!objSnap.exists) {
     throw new functions.https.HttpsError("not-found", "Objective not found");
   }
   const objective = objSnap.data();
 
   // Guard: do not overwrite human-finalized mappings
-  const finalSnap = await getDb().collection("Finalized_Mappings").doc(objectiveId).get();
+  const finalSnap = await db.collection("finalMappings").doc(objectiveId).get();
   if (finalSnap.exists && finalSnap.data().source === "human") {
     return { skipped: true };
   }
@@ -726,20 +698,16 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
   const aiResult = await runGeminiMapping(objective.text);
 
   // Save AI output to Firestore
-  await getDb()
-    .collection("AI_Mappings")
-    .doc(objectiveId)
-    .set({
-      ...aiResult,
-      generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+  await db.collection("aiMappings").doc(objectiveId).set({
+    ...aiResult,
+    generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
 
   return { success: true };
 });
 
 // Helper function: Gemini call
 async function runGeminiMapping(objectiveText) {
-  const genAI = await getGenAI();
   const model = genAI.getGenerativeModel({
     model: "gemini-2.5-pro",
   });
@@ -780,22 +748,11 @@ Objective:
   };
 }
 // Cache management endpoint
-/**
- * Clear all server-side caches
- * @route POST /cache/clear
- * @access Private - requires admin role
- * @returns Confirmation message
- */
-app.post(
-  "/cache/clear",
-  verifyToken,
-  requireRole("admin"),
-  async (req, res) => {
-    objectiveCache.clear();
-    standardCache.clear();
-    res.json({ ok: true, message: "All caches cleared" });
-  },
-);
+app.post("/cache/clear", async (req, res) => {
+  objectiveCache.clear();
+  standardCache.clear();
+  res.json({ ok: true, message: "All caches cleared" });
+});
 
 /**
  * List all users
@@ -808,7 +765,7 @@ app.get("/admin/users", verifyToken, requireRole("admin"), async (req, res) => {
     const listUsersResult = await admin.auth().listUsers(1000);
 
     // Fetch user status from Firestore for all users
-    const userDocs = await getDb().collection("users").get();
+    const userDocs = await db.collection("users").get();
     const statusMap = {};
     userDocs.forEach((doc) => {
       const data = doc.data();
@@ -921,7 +878,7 @@ app.put(
       const { status } = req.body;
 
       // Validate status value
-      const validStatuses = ["active", "inactive"];
+      const validStatuses = ["active", "inactive", "suspended", "pending"];
       if (!validStatuses.includes(status)) {
         return res.status(400).json({
           error: "Invalid status",
@@ -939,7 +896,7 @@ app.put(
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 
-      await getDb().collection("users").doc(uid).set(userDoc, { merge: true });
+      await db.collection("users").doc(uid).set(userDoc, { merge: true });
 
       console.log(
         `✅ Status updated by ${req.user.email}: ${user.email} → ${status}`,
@@ -1060,7 +1017,7 @@ app.get(
       } = req.query;
 
       // Build query
-      let query = getDb().collection("audit_log").orderBy("timestamp", "desc");
+      let query = db.collection("audit_log").orderBy("timestamp", "desc");
 
       // Apply filters
       if (action) {
@@ -1120,7 +1077,7 @@ app.get(
   async (req, res) => {
     try {
       // Get counts by action type
-      const snapshot = await getDb()
+      const snapshot = await db
         .collection("audit_log")
         .orderBy("timestamp", "desc")
         .limit(500) // Limit for performance
@@ -1171,4 +1128,4 @@ app.get(
   },
 );
 
-export const api = functions.https.onRequest(app);
+export const api = https.onRequest(app);
