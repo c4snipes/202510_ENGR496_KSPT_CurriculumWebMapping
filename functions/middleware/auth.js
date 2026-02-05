@@ -10,12 +10,7 @@ import admin from "firebase-admin";
 export { auditLog, captureOriginal } from "./auditLog.js";
 
 // Admin allowlist - permanent admins who cannot be demoted
-export const ADMIN_ALLOWLIST = [
-  "portert@uindy.edu",
-  "snipesc@uindy.edu",
-  "lkim@uindy.edu",
-  "daltonam@uindy.edu",
-];
+export const ADMIN_ALLOWLIST = ["portert@uindy.edu", "snipesc@uindy.edu"];
 
 /**
  * Check if a user is an allowlisted admin
