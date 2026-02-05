@@ -12,6 +12,24 @@ import {
 import { apiRateLimit, strictRateLimit } from "./middleware/rateLimiter.js";
 import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
 
+/**
+ * COLLECTION NAME MAPPING
+ * ──────────────────────────────────────────────────────────────
+ * API Route Path          → Firestore Collection
+ * ──────────────────────────────────────────────────────────────
+ * /courses, /objectives   → Courses_Objectives
+ * /capte_standards_v2     → Capte_Standards
+ * /client_mappings        → Client_Mappings
+ * (runAiMapping callable) → Finalized_Mappings, AI_Mappings
+ * /admin/audit-logs       → audit_log
+ * /admin/users, /users/*  → users (Firebase Auth + Firestore)
+ * ──────────────────────────────────────────────────────────────
+ * Note: API route paths (e.g. "/courses") are kept for backward
+ * compatibility with the frontend. The Firestore collection names
+ * use PascalCase_Snake (e.g. "Courses_Objectives") to match the
+ * actual Firestore database schema.
+ */
+
 if (!admin.apps.length) {
   admin.initializeApp();
 }
