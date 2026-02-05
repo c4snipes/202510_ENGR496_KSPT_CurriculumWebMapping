@@ -72,12 +72,12 @@ service cloud.firestore {
     // ========================================================================
 
     /**
-     * Courses Collection
+     * Courses & Objectives Collection
      * - Read: All authenticated users
      * - Create/Update: Editors and Admins
      * - Delete: Admins only
      */
-    match /courses/{courseId} {
+    match /Courses_Objectives/{docId} {
       allow read: if canRead();
       allow create: if canEdit();
       allow update: if canEdit();
@@ -85,24 +85,21 @@ service cloud.firestore {
     }
 
     /**
-     * Objectives Collection
-     * - Read: All authenticated users
-     * - Create/Update: Editors and Admins
-     * - Delete: Admins only
-     */
-    match /objectives/{objectiveId} {
-      allow read: if canRead();
-      allow create: if canEdit();
-      allow update: if canEdit();
-      allow delete: if isAdmin();
-    }
-
-    /**
-     * CAPTE Standards Collection (v2)
+     * CAPTE Standards Collection
      * - Read: All authenticated users
      * - Write: Admins only (standards should rarely change)
      */
-    match /capte_standards_v2/{standardId} {
+    match /Capte_Standards/{standardId} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+
+    /**
+     * Client Mappings Collection
+     * - Read: All authenticated users
+     * - Write: Admins only
+     */
+    match /Client_Mappings/{mappingId} {
       allow read: if canRead();
       allow write: if isAdmin();
     }
@@ -118,27 +115,7 @@ service cloud.firestore {
     }
 
     /**
-     * Accreditation Settings Collection
-     * - Read: All authenticated users
-     * - Write: Admins only
-     */
-    match /accreditation_settings/{settingsId} {
-      allow read: if canRead();
-      allow write: if isAdmin();
-    }
-
-    /**
-     * Course-Objective Mappings Collection
-     * - Read: All authenticated users
-     * - Create/Update/Delete: Editors and Admins
-     */
-    match /course_objectives/{mappingId} {
-      allow read: if canRead();
-      allow write: if canEdit();
-    }
-
-    /**
-     * User Profile Collection (Optional - for future use)
+     * User Profile Collection
      * - Read own profile: All authenticated users
      * - Write own profile: Owner only
      * - Read any profile: Admins only
@@ -149,29 +126,8 @@ service cloud.firestore {
     }
 
     /**
-     * CAPTE Standards V2 Copy Collection
-     * - Read: All authenticated users
-     * - Write: Admins only
-     */
-    match /capte_standards_v2_copy/{standardId} {
-      allow read: if canRead();
-      allow write: if isAdmin();
-    }
-
-    /**
-     * Client Mappings Collection
-     * - Read: All authenticated users
-     * - Write: Admins only
-     */
-    match /client_mappings/{mappingId} {
-      allow read: if canRead();
-      allow write: if isAdmin();
-    }
-
-    /**
      * Rate Limits Collection
      * - Read/Write: Server-side only (Cloud Functions for distributed rate limiting)
-     * - No client access needed
      */
     match /rate_limits/{limitId} {
       allow read, write: if false;  // Only Cloud Functions can access
