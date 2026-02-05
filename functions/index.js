@@ -1,27 +1,38 @@
 import * as functions from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
-import admin from "firebase-admin";
 
 // ============================================================================
 // DEFERRED INITIALIZATION
-// All heavy modules loaded lazily to stay under Firebase deploy's 10s timeout.
-// admin.initializeApp() is deferred to first request (triggers ADC lookup).
+// firebase-admin is the heaviest dependency (gRPC native bindings).
+// Loading it lazily keeps module init under Firebase deploy's 10s timeout.
 // ============================================================================
 
-let _adminInitialized = false;
-function ensureAdminInit() {
-  if (!_adminInitialized) {
-    if (!admin.apps.length) admin.initializeApp();
-    _adminInitialized = true;
+let _admin;
+async function getAdmin() {
+  if (!_admin) {
+    const mod = await import("firebase-admin");
+    _admin = mod.default;
+    if (!_admin.apps.length) _admin.initializeApp();
   }
+  return _admin;
 }
 
 let _db;
-function getDb() {
-  ensureAdminInit();
+async function getDb() {
+  const admin = await getAdmin();
   if (!_db) _db = admin.firestore();
   return _db;
+}
+
+// Helpers for FieldValue (avoids repeating await getAdmin() everywhere)
+async function serverTimestamp() {
+  const admin = await getAdmin();
+  return admin.firestore.FieldValue.serverTimestamp();
+}
+async function fieldDelete() {
+  const admin = await getAdmin();
+  return admin.firestore.FieldValue.delete();
 }
 
 /**
@@ -39,7 +50,7 @@ function toArray(val) {
 // ---------------------------------------------------------------------------
 let _authMod;
 async function loadAuth() {
-  ensureAdminInit();
+  await getAdmin(); // ensure admin is ready before auth.js uses it
   if (!_authMod) _authMod = await import("./middleware/auth.js");
   return _authMod;
 }
@@ -264,7 +275,7 @@ app.post(
         CourseName,
         Timeline: Timeline || null,
         Objectives: Objectives || {},
-        importedAt: admin.firestore.FieldValue.serverTimestamp(),
+        importedAt: await serverTimestamp(),
       };
 
       const docRef = await db
@@ -538,7 +549,7 @@ app.delete(
       }
 
       await courseRef.update({
-        [`Objectives.${key}`]: admin.firestore.FieldValue.delete(),
+        [`Objectives.${key}`]: await fieldDelete(),
       });
 
       console.log(
@@ -586,7 +597,7 @@ app.post(
         objective_code,
         objective_text,
         year: year || null,
-        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: await serverTimestamp(),
         updated_by: req.user.email,
       };
 
@@ -638,7 +649,7 @@ app.put(
       }
 
       const updateData = {
-        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: await serverTimestamp(),
         updated_by: req.user.email,
       };
 
@@ -715,8 +726,6 @@ app.delete(
 // =====================================================
 
 export const runAiMapping = functions.https.onCall(async (data, context) => {
-  ensureAdminInit();
-
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
@@ -770,7 +779,7 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
     .doc(`${courseId}_${objectiveId}`)
     .set({
       ...aiResult,
-      generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      generatedAt: await serverTimestamp(),
     });
 
   return { success: true };
@@ -835,10 +844,10 @@ app.get(
   requireRole("admin"),
   async (req, res) => {
     try {
-      ensureAdminInit();
+
       const db = getDb();
 
-      const listUsersResult = await admin.auth().listUsers(1000);
+      const listUsersResult = await (await getAdmin()).auth().listUsers(1000);
 
       const userDocs = await db.collection("users").get();
       const statusMap = {};
@@ -883,11 +892,11 @@ app.put(
   auditLog("role_change", "users"),
   async (req, res) => {
     try {
-      ensureAdminInit();
+
       const { uid } = req.params;
       const { role } = req.body;
 
-      const user = await admin.auth().getUser(uid);
+      const user = await (await getAdmin()).auth().getUser(uid);
       const oldRole = user.customClaims?.role || "viewer";
 
       if (isAllowlistedAdmin(user.email)) {
@@ -897,7 +906,7 @@ app.put(
         });
       }
 
-      await admin.auth().setCustomUserClaims(uid, { role });
+      await (await getAdmin()).auth().setCustomUserClaims(uid, { role });
 
       console.log(
         `Role changed by ${req.user.email}: ${user.email} (${oldRole} -> ${role})`,
@@ -923,7 +932,7 @@ app.put(
   auditLog("status_change", "users"),
   async (req, res) => {
     try {
-      ensureAdminInit();
+
       const db = getDb();
       const { uid } = req.params;
       const { status } = req.body;
@@ -936,13 +945,13 @@ app.put(
         });
       }
 
-      const user = await admin.auth().getUser(uid);
+      const user = await (await getAdmin()).auth().getUser(uid);
 
       const userDoc = {
         email: user.email,
         displayName: user.displayName,
         status,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: await serverTimestamp(),
       };
 
       await db.collection("users").doc(uid).set(userDoc, { merge: true });
@@ -971,10 +980,10 @@ app.delete(
   auditLog("delete", "users"),
   async (req, res) => {
     try {
-      ensureAdminInit();
+
       const { uid } = req.params;
 
-      const user = await admin.auth().getUser(uid);
+      const user = await (await getAdmin()).auth().getUser(uid);
 
       if (isAllowlistedAdmin(user.email)) {
         return res.status(403).json({
@@ -983,7 +992,7 @@ app.delete(
         });
       }
 
-      await admin.auth().deleteUser(uid);
+      await (await getAdmin()).auth().deleteUser(uid);
 
       console.log(`User deleted by ${req.user.email}: ${user.email}`);
 
