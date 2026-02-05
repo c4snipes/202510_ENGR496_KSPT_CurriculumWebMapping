@@ -1,0 +1,1563 @@
+/**
+ * Admin Panel GUI Shared Styles
+ * Comprehensive stylesheet for admin components
+ * Provides consistent styling for layouts, modals, forms, tables, and states
+ *
+ * ============================================================================
+ * TABLE OF CONTENTS
+ * ============================================================================
+ *
+ * CSS VARIABLES (DESIGN TOKENS) ...................... Lines 108-213
+ *   Color Palette
+ *     - Primary Colors ............................... Lines 110-116
+ *     - Secondary Colors ............................. Lines 118-119
+ *     - Success Colors ............................... Lines 121-123
+ *     - Warning Colors ............................... Lines 125-127
+ *     - Danger Colors ................................ Lines 129-133
+ *     - Info Colors .................................. Lines 135-138
+ *     - Neutral Colors (Gray) ........................ Lines 140-152
+ *     - Neutral Colors (Slate) ....................... Lines 154-159
+ *     - Blue Gradient Colors ......................... Lines 161-168
+ *   Spacing Scale .................................... Lines 170-178
+ *   Border Radius .................................... Lines 180-185
+ *   Shadows .......................................... Lines 187-191
+ *   Typography ....................................... Lines 193-200
+ *   Transitions ...................................... Lines 202-205
+ *   Z-Index Scale .................................... Lines 207-212
+ *
+ * COMPONENTS
+ *   Admin Layout Containers .......................... Lines 219-320
+ *     - Base Containers .............................. Lines 219-233
+ *     - Card Headers ................................. Lines 235-286
+ *     - Controls Bar ................................. Lines 288-309
+ *     - Actions Bar .................................. Lines 311-320
+ *
+ *   Modal System ..................................... Lines 326-412
+ *     - Modal Overlay & Structure .................... Lines 326-351
+ *     - Modal Header ................................. Lines 353-373
+ *     - Modal Body & Footer .......................... Lines 375-392
+ *     - Close Button ................................. Lines 394-412
+ *
+ *   Button Patterns .................................. Lines 418-670
+ *     - Base Button Styles ........................... Lines 419-442
+ *     - Button Sizes ................................. Lines 445-453
+ *     - Primary Button ............................... Lines 456-469
+ *     - Secondary Button ............................. Lines 472-485
+ *     - Danger Button ................................ Lines 488-501
+ *     - Success Button ............................... Lines 504-513
+ *     - Ghost Button ................................. Lines 516-524
+ *     - Action Buttons (Specific Use Cases) .......... Lines 527-618
+ *     - Small Action Buttons ......................... Lines 637-670
+ *
+ *   Form Elements .................................... Lines 676-875
+ *     - Form Groups & Layouts ........................ Lines 676-699
+ *     - Labels & Hints ............................... Lines 701-718
+ *     - Inputs ....................................... Lines 721-756
+ *     - Search Input ................................. Lines 758-772
+ *     - Select Inputs ................................ Lines 775-799
+ *     - Checkbox & Radio ............................. Lines 802-808
+ *     - Textarea ..................................... Lines 811-815
+ *     - Date Inputs .................................. Lines 818-836
+ *     - Validation States ............................ Lines 839-867
+ *     - Calculation Display .......................... Lines 870-875
+ *
+ *   Table Components ................................. Lines 881-1033
+ *     - Table Wrapper & Base Styles .................. Lines 881-920
+ *     - Table Cell Types ............................. Lines 922-945
+ *     - Nested Tables (Objectives) ................... Lines 948-985
+ *     - Expandable Rows .............................. Lines 988-1016
+ *     - Details Button ............................... Lines 1019-1033
+ *
+ *   State Indicators ................................. Lines 1040-1237
+ *     - Loading State ................................ Lines 1040-1059
+ *     - Spinner Animation ............................ Lines 1062-1083
+ *     - Error State .................................. Lines 1086-1101
+ *     - Alert Messages ............................... Lines 1104-1137
+ *     - Empty State .................................. Lines 1140-1144
+ *     - Success Message .............................. Lines 1147-1155
+ *     - Status Indicators ............................ Lines 1158-1181
+ *     - Badges ....................................... Lines 1184-1237
+ *
+ *   Utility Classes .................................. Lines 1244-1425
+ *     - Icons ........................................ Lines 1244-1259
+ *     - Chevrons ..................................... Lines 1262-1271
+ *     - Stats Footer ................................. Lines 1274-1299
+ *     - Load More Button ............................. Lines 1302-1315
+ *     - Tabs ......................................... Lines 1318-1344
+ *     - Filters ...................................... Lines 1347-1364
+ *     - Actions Group ................................ Lines 1367-1377
+ *     - Highlight Current User Row ................... Lines 1380-1386
+ *     - Compact Containers ........................... Lines 1389-1394
+ *     - Collapsible Header ........................... Lines 1397-1425
+ *
+ * RESPONSIVE DESIGN .................................. Lines 1431-1512
+ *   Media Query: max-width 768px ..................... Lines 1431-1488
+ *   Media Query: max-width 640px ..................... Lines 1490-1512
+ *
+ * ACCESSIBILITY ...................................... Lines 1518-1563
+ *   Focus Visible (Keyboard Navigation) .............. Lines 1519-1522
+ *   Skip to Main Content ............................. Lines 1525-1539
+ *   Screen Reader Only ............................... Lines 1542-1552
+ *   High Contrast Mode Support ....................... Lines 1555-1563
+ */
+
+/* ============================================================================
+   CSS Custom Properties (Variables)
+   ========================================================================== */
+
+:root {
+	/* Color Palette */
+	--admin-primary: #3b82f6;
+	--admin-primary-dark: #2563eb;
+	--admin-primary-darker: #1d4ed8;
+	--admin-primary-light: #60a5fa;
+	--admin-primary-lighter: #93c5fd;
+	--admin-primary-bg: #dbeafe;
+	--admin-primary-bg-soft: #eff6ff;
+
+	--admin-secondary: #6366f1;
+	--admin-secondary-dark: #4f46e5;
+
+	--admin-success: #22c55e;
+	--admin-success-dark: #16a34a;
+	--admin-success-bg: #dcfce7;
+
+	--admin-warning: #f59e0b;
+	--admin-warning-dark: #d97706;
+	--admin-warning-bg: #fef3c7;
+
+	--admin-danger: #ef4444;
+	--admin-danger-dark: #dc2626;
+	--admin-danger-darker: #b91c1c;
+	--admin-danger-bg: #fee2e2;
+	--admin-danger-bg-soft: #fecaca;
+
+	--admin-info: #0ea5e9;
+	--admin-info-dark: #0284c7;
+	--admin-info-darker: #0369a1;
+	--admin-info-bg: #e0f2fe;
+
+	/* Neutral Colors */
+	--admin-white: #ffffff;
+	--admin-black: #000000;
+	--admin-gray-50: #f9fafb;
+	--admin-gray-100: #f3f4f6;
+	--admin-gray-200: #e5e7eb;
+	--admin-gray-300: #d1d5db;
+	--admin-gray-400: #9ca3af;
+	--admin-gray-500: #6b7280;
+	--admin-gray-600: #4b5563;
+	--admin-gray-700: #374151;
+	--admin-gray-800: #1f2937;
+	--admin-gray-900: #111827;
+
+	/* Slate Colors (alternative neutral) */
+	--admin-slate-50: #f8fafc;
+	--admin-slate-100: #f1f5f9;
+	--admin-slate-200: #e2e8f0;
+	--admin-slate-600: #475569;
+	--admin-slate-700: #334155;
+
+	/* Blue Gradient Colors */
+	--admin-blue-50: #f0f9ff;
+	--admin-blue-100: #e0f2fe;
+	--admin-blue-200: #bae6fd;
+	--admin-blue-600: #0284c7;
+	--admin-blue-700: #0369a1;
+	--admin-blue-800: #075985;
+	--admin-blue-900: #0c4a6e;
+
+	/* Spacing Scale */
+	--admin-space-1: 0.25rem; /* 4px */
+	--admin-space-2: 0.5rem; /* 8px */
+	--admin-space-3: 0.75rem; /* 12px */
+	--admin-space-4: 1rem; /* 16px */
+	--admin-space-5: 1.25rem; /* 20px */
+	--admin-space-6: 1.5rem; /* 24px */
+	--admin-space-8: 2rem; /* 32px */
+	--admin-space-10: 2.5rem; /* 40px */
+
+	/* Border Radius */
+	--admin-radius-sm: 0.25rem;
+	--admin-radius-md: 0.375rem;
+	--admin-radius-lg: 0.5rem;
+	--admin-radius-xl: 1rem;
+	--admin-radius-full: 9999px;
+
+	/* Shadows */
+	--admin-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+	--admin-shadow-md: 0 1px 3px rgba(0, 0, 0, 0.1);
+	--admin-shadow-lg: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+	--admin-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+
+	/* Typography */
+	--admin-font-xs: 0.6875rem; /* 11px */
+	--admin-font-sm: 0.75rem; /* 12px */
+	--admin-font-base: 0.875rem; /* 14px */
+	--admin-font-md: 1rem; /* 16px */
+	--admin-font-lg: 1.125rem; /* 18px */
+	--admin-font-xl: 1.25rem; /* 20px */
+	--admin-font-2xl: 1.5rem; /* 24px */
+
+	/* Transitions */
+	--admin-transition-fast: 0.15s ease;
+	--admin-transition-base: 0.2s ease;
+	--admin-transition-slow: 0.3s ease;
+
+	/* Z-index Scale */
+	--admin-z-dropdown: 100;
+	--admin-z-sticky: 200;
+	--admin-z-modal-overlay: 1000;
+	--admin-z-modal: 1001;
+	--admin-z-tooltip: 2000;
+}
+
+/* ============================================================================
+   Admin Layout Containers
+   ========================================================================== */
+
+.admin-container {
+	background: var(--admin-white);
+	border: 1px solid var(--admin-gray-200);
+	border-radius: var(--admin-radius-lg);
+	overflow: hidden;
+	box-shadow: var(--admin-shadow-md);
+}
+
+.admin-card {
+	background: var(--admin-white);
+	border: none;
+	border-radius: var(--admin-radius-xl);
+	overflow: hidden;
+	box-shadow: var(--admin-shadow-lg);
+}
+
+/* Card Headers */
+.admin-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: var(--admin-space-6);
+	background: linear-gradient(135deg, var(--admin-primary) 0%, var(--admin-primary-darker) 100%);
+	color: var(--admin-white);
+}
+
+.admin-header-simple {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	padding: var(--admin-space-6);
+	border-bottom: 1px solid var(--admin-gray-200);
+}
+
+.admin-header h2,
+.admin-header-simple h2 {
+	font-size: var(--admin-font-2xl);
+	font-weight: 600;
+	margin: 0 0 var(--admin-space-1) 0;
+	color: inherit;
+}
+
+.admin-header h2 {
+	color: var(--admin-white);
+}
+
+.admin-header-simple h2 {
+	color: var(--admin-gray-900);
+}
+
+.admin-subtitle {
+	color: rgba(255, 255, 255, 0.85);
+	font-size: var(--admin-font-base);
+	margin: 0;
+}
+
+.admin-subtitle-dark {
+	color: var(--admin-gray-500);
+	font-size: var(--admin-font-base);
+	margin: 0;
+}
+
+.admin-section-title {
+	font-weight: 600;
+	font-size: var(--admin-font-base);
+	color: var(--admin-gray-900);
+	margin: 0 0 var(--admin-space-2) 0;
+}
+
+/* Controls Bar */
+.admin-controls {
+	display: flex;
+	gap: var(--admin-space-3);
+	padding: var(--admin-space-4) var(--admin-space-6);
+	background: var(--admin-slate-50);
+	border-bottom: 1px solid var(--admin-slate-200);
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.admin-controls-left,
+.admin-controls-right {
+	display: flex;
+	gap: var(--admin-space-2);
+	align-items: center;
+}
+
+.admin-controls-left {
+	flex: 1;
+}
+
+/* Actions Bar */
+.admin-actions-bar {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--admin-space-3);
+	padding: var(--admin-space-4) var(--admin-space-6);
+	background: var(--admin-gray-50);
+	border-bottom: 1px solid var(--admin-gray-200);
+	flex-wrap: wrap;
+}
+
+/* ============================================================================
+   Modal System
+   ========================================================================== */
+
+.modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.5);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: var(--admin-z-modal-overlay);
+	padding: var(--admin-space-4);
+}
+
+.modal {
+	background: var(--admin-white);
+	border-radius: var(--admin-radius-lg);
+	box-shadow: var(--admin-shadow-xl);
+	width: 100%;
+	max-width: 460px;
+	max-height: 90vh;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.modal-wide {
+	max-width: 640px;
+}
+
+.modal-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	padding: var(--admin-space-5) var(--admin-space-6);
+	border-bottom: 1px solid var(--admin-gray-200);
+	flex-shrink: 0;
+}
+
+.modal-header h3 {
+	font-size: var(--admin-font-lg);
+	font-weight: 600;
+	color: var(--admin-gray-900);
+	margin: 0;
+}
+
+.modal-subtitle {
+	margin: var(--admin-space-1) 0 0;
+	font-size: 0.8rem;
+	color: var(--admin-gray-500);
+}
+
+.modal-body {
+	padding: var(--admin-space-5) var(--admin-space-6);
+	display: flex;
+	flex-direction: column;
+	gap: var(--admin-space-5);
+	overflow-y: auto;
+	flex: 1;
+}
+
+.modal-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--admin-space-2);
+	padding: var(--admin-space-5) var(--admin-space-6);
+	border-top: 1px solid var(--admin-gray-200);
+	background: var(--admin-gray-50);
+	flex-shrink: 0;
+}
+
+.close-btn {
+	background: none;
+	border: none;
+	font-size: 1.5rem;
+	color: var(--admin-gray-500);
+	cursor: pointer;
+	line-height: 1;
+	padding: 0;
+	transition: color var(--admin-transition-fast);
+}
+
+.close-btn:hover {
+	color: var(--admin-gray-900);
+}
+
+.close-btn:focus {
+	outline: none;
+	color: var(--admin-gray-900);
+}
+
+/* ============================================================================
+   Button Patterns
+   ========================================================================== */
+
+/* Base Button Styles */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--admin-space-2);
+	padding: var(--admin-space-2) var(--admin-space-4);
+	border-radius: var(--admin-radius-md);
+	font-weight: 500;
+	font-size: var(--admin-font-base);
+	cursor: pointer;
+	transition: all var(--admin-transition-base);
+	border: 1px solid transparent;
+	white-space: nowrap;
+}
+
+.btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.btn:focus {
+	outline: none;
+	box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* Button Sizes */
+.btn-sm {
+	padding: var(--admin-space-1) var(--admin-space-2);
+	font-size: var(--admin-font-sm);
+}
+
+.btn-lg {
+	padding: var(--admin-space-3) var(--admin-space-6);
+	font-size: var(--admin-font-md);
+}
+
+/* Primary Button */
+.btn-primary {
+	background: var(--admin-primary);
+	color: var(--admin-white);
+	border-color: var(--admin-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+	background: var(--admin-primary-dark);
+	border-color: var(--admin-primary-dark);
+}
+
+.btn-primary:active:not(:disabled) {
+	background: var(--admin-primary-darker);
+}
+
+/* Secondary Button */
+.btn-secondary {
+	background: var(--admin-white);
+	color: var(--admin-gray-700);
+	border-color: var(--admin-gray-300);
+}
+
+.btn-secondary:hover:not(:disabled) {
+	background: var(--admin-gray-100);
+	border-color: var(--admin-gray-400);
+}
+
+.btn-secondary:active:not(:disabled) {
+	background: var(--admin-gray-200);
+}
+
+/* Danger Button */
+.btn-danger {
+	background: var(--admin-danger);
+	color: var(--admin-white);
+	border-color: var(--admin-danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+	background: var(--admin-danger-dark);
+	border-color: var(--admin-danger-dark);
+}
+
+.btn-danger:active:not(:disabled) {
+	background: var(--admin-danger-darker);
+}
+
+/* Success Button */
+.btn-success {
+	background: var(--admin-success);
+	color: var(--admin-white);
+	border-color: var(--admin-success);
+}
+
+.btn-success:hover:not(:disabled) {
+	background: var(--admin-success-dark);
+	border-color: var(--admin-success-dark);
+}
+
+/* Ghost Button */
+.btn-ghost {
+	background: transparent;
+	color: var(--admin-gray-700);
+	border-color: transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+	background: var(--admin-gray-100);
+}
+
+/* Action Buttons (Specific use cases) */
+.refresh-btn,
+.download-btn,
+.filter-btn,
+.add-btn,
+.edit-btn,
+.delete-btn,
+.cancel-btn,
+.save-btn,
+.reset-btn,
+.apply-btn,
+.clear-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--admin-space-2);
+	padding: var(--admin-space-2) var(--admin-space-4);
+	border-radius: var(--admin-radius-md);
+	font-weight: 500;
+	font-size: var(--admin-font-base);
+	cursor: pointer;
+	transition: all var(--admin-transition-base);
+	border: 1px solid var(--admin-gray-300);
+}
+
+.refresh-btn,
+.filter-btn {
+	background: var(--admin-white);
+	color: var(--admin-gray-700);
+}
+
+.refresh-btn:hover:not(:disabled),
+.filter-btn:hover:not(:disabled) {
+	background: var(--admin-gray-50);
+	border-color: var(--admin-gray-400);
+}
+
+.download-btn,
+.add-btn,
+.save-btn,
+.apply-btn {
+	background: var(--admin-primary);
+	color: var(--admin-white);
+	border-color: var(--admin-primary);
+}
+
+.download-btn:hover:not(:disabled),
+.add-btn:hover:not(:disabled),
+.save-btn:hover:not(:disabled),
+.apply-btn:hover:not(:disabled) {
+	background: var(--admin-primary-dark);
+	border-color: var(--admin-primary-dark);
+}
+
+.edit-btn {
+	background: var(--admin-primary-bg);
+	color: var(--admin-primary-darker);
+	border-color: transparent;
+}
+
+.edit-btn:hover:not(:disabled) {
+	background: var(--admin-primary-lighter);
+}
+
+.delete-btn {
+	background: var(--admin-danger-bg);
+	color: var(--admin-danger-dark);
+	border-color: transparent;
+}
+
+.delete-btn:hover:not(:disabled) {
+	background: var(--admin-danger-bg-soft);
+}
+
+.cancel-btn,
+.clear-btn {
+	background: var(--admin-white);
+	color: var(--admin-gray-700);
+}
+
+.cancel-btn:hover:not(:disabled),
+.clear-btn:hover:not(:disabled) {
+	background: var(--admin-gray-100);
+}
+
+.reset-btn {
+	background: var(--admin-warning);
+	color: var(--admin-white);
+	border-color: var(--admin-warning);
+}
+
+.reset-btn:hover:not(:disabled) {
+	background: var(--admin-warning-dark);
+}
+
+/* Button disabled states */
+.refresh-btn:disabled,
+.download-btn:disabled,
+.filter-btn:disabled,
+.add-btn:disabled,
+.edit-btn:disabled,
+.delete-btn:disabled,
+.cancel-btn:disabled,
+.save-btn:disabled,
+.reset-btn:disabled,
+.apply-btn:disabled,
+.clear-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* Small Action Buttons */
+.action-btn {
+	padding: var(--admin-space-1) var(--admin-space-2);
+	border-radius: var(--admin-radius-sm);
+	font-size: var(--admin-font-sm);
+	font-weight: 500;
+	cursor: pointer;
+	border: none;
+	margin-left: var(--admin-space-1);
+	transition: all var(--admin-transition-fast);
+}
+
+.action-btn.small {
+	padding: 0.2rem 0.4rem;
+	font-size: var(--admin-font-xs);
+}
+
+.action-btn.edit {
+	background: var(--admin-primary-bg);
+	color: var(--admin-primary-darker);
+}
+
+.action-btn.edit:hover {
+	background: var(--admin-primary-lighter);
+}
+
+.action-btn.delete {
+	background: var(--admin-danger-bg);
+	color: var(--admin-danger-dark);
+}
+
+.action-btn.delete:hover {
+	background: var(--admin-danger-bg-soft);
+}
+
+/* ============================================================================
+   Form Elements
+   ========================================================================== */
+
+/* Form Groups */
+.form-group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--admin-space-1);
+}
+
+.form-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--admin-space-4);
+}
+
+.form-row-3col {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr;
+	gap: var(--admin-space-4);
+}
+
+.field-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--admin-space-4);
+}
+
+/* Labels */
+.form-group label,
+label {
+	font-size: 0.8rem;
+	font-weight: 500;
+	color: var(--admin-gray-700);
+	display: block;
+}
+
+.hint {
+	color: var(--admin-gray-500);
+	font-weight: 400;
+	font-size: 0.8rem;
+}
+
+.required::after {
+	content: ' *';
+	color: var(--admin-danger);
+}
+
+/* Inputs */
+.form-group input,
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='number'],
+input[type='date'],
+textarea {
+	padding: var(--admin-space-2) var(--admin-space-3);
+	border: 1px solid var(--admin-gray-300);
+	border-radius: var(--admin-radius-md);
+	font-size: var(--admin-font-base);
+	transition: all var(--admin-transition-fast);
+	background: var(--admin-white);
+	color: var(--admin-gray-900);
+}
+
+.form-group input:focus,
+input[type='text']:focus,
+input[type='email']:focus,
+input[type='password']:focus,
+input[type='number']:focus,
+input[type='date']:focus,
+textarea:focus {
+	outline: none;
+	border-color: var(--admin-primary);
+	box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-group input:disabled,
+input:disabled,
+textarea:disabled {
+	background: var(--admin-gray-100);
+	color: var(--admin-gray-500);
+	cursor: not-allowed;
+}
+
+/* Search Input */
+.search-input,
+.filter-input {
+	flex: 1;
+	padding: var(--admin-space-2);
+	border: 1px solid var(--admin-gray-300);
+	border-radius: var(--admin-radius-md);
+	font-size: var(--admin-font-base);
+}
+
+.search-input:focus,
+.filter-input:focus {
+	outline: none;
+	border-color: var(--admin-primary);
+	box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* Select Inputs */
+.form-group select,
+select,
+.filter-select,
+.inline-select {
+	padding: var(--admin-space-2);
+	border: 1px solid var(--admin-gray-300);
+	border-radius: var(--admin-radius-md);
+	background: var(--admin-white);
+	font-size: var(--admin-font-base);
+	cursor: pointer;
+	transition: all var(--admin-transition-fast);
+}
+
+.form-group select:focus,
+select:focus,
+.filter-select:focus {
+	outline: none;
+	border-color: var(--admin-primary);
+	box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.inline-select {
+	padding: var(--admin-space-1) var(--admin-space-2);
+	font-size: var(--admin-font-base);
+}
+
+/* Checkbox & Radio */
+input[type='checkbox'],
+input[type='radio'] {
+	width: 1rem;
+	height: 1rem;
+	cursor: pointer;
+	accent-color: var(--admin-primary);
+}
+
+/* Textarea */
+textarea {
+	min-height: 100px;
+	resize: vertical;
+	font-family: inherit;
+}
+
+/* Date Inputs */
+.date-filter {
+	display: flex;
+	align-items: center;
+	gap: var(--admin-space-2);
+}
+
+.date-filter label {
+	font-size: var(--admin-font-base);
+	font-weight: 500;
+	color: var(--admin-gray-700);
+	white-space: nowrap;
+}
+
+.date-input {
+	padding: var(--admin-space-2);
+	border: 1px solid var(--admin-gray-300);
+	border-radius: var(--admin-radius-md);
+	font-size: var(--admin-font-base);
+}
+
+/* Validation States */
+.form-group.error input,
+.form-group.error select,
+.form-group.error textarea {
+	border-color: var(--admin-danger);
+}
+
+.form-group.error input:focus,
+.form-group.error select:focus,
+.form-group.error textarea:focus {
+	box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.form-group.success input,
+.form-group.success select,
+.form-group.success textarea {
+	border-color: var(--admin-success);
+}
+
+.error-message {
+	color: var(--admin-danger);
+	font-size: var(--admin-font-sm);
+	margin-top: var(--admin-space-1);
+}
+
+.help-text {
+	color: var(--admin-gray-500);
+	font-size: var(--admin-font-sm);
+	margin-top: var(--admin-space-1);
+}
+
+/* Calculation Display */
+.calculation {
+	font-size: 0.7rem;
+	color: var(--admin-gray-500);
+	margin-top: var(--admin-space-1);
+	font-style: italic;
+}
+
+/* ============================================================================
+   Table Components
+   ========================================================================== */
+
+.table-wrapper {
+	padding: 0 var(--admin-space-6);
+	overflow-x: auto;
+}
+
+.admin-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--admin-font-base);
+	background: var(--admin-white);
+}
+
+.admin-table thead {
+	background: var(--admin-gray-100);
+	border-bottom: 2px solid var(--admin-gray-300);
+}
+
+.admin-table th {
+	text-align: left;
+	padding: var(--admin-space-3) var(--admin-space-4);
+	font-weight: 600;
+	color: var(--admin-gray-700);
+	white-space: nowrap;
+	font-size: var(--admin-font-base);
+}
+
+.admin-table tbody tr {
+	border-bottom: 1px solid var(--admin-gray-200);
+	transition: background var(--admin-transition-fast);
+}
+
+.admin-table tbody tr:hover {
+	background: var(--admin-gray-50);
+}
+
+.admin-table td {
+	padding: var(--admin-space-3) var(--admin-space-4);
+	color: var(--admin-gray-800);
+}
+
+/* Table Cell Types */
+.code-cell {
+	font-family: monospace;
+	font-weight: 600;
+	color: var(--admin-primary);
+	font-size: var(--admin-font-sm);
+}
+
+.description-cell {
+	max-width: 500px;
+	line-height: 1.5;
+}
+
+.actions-col {
+	width: 140px;
+	text-align: right;
+}
+
+.actions-cell {
+	text-align: right;
+	white-space: nowrap;
+	display: flex;
+	gap: var(--admin-space-2);
+	justify-content: flex-end;
+}
+
+/* Nested Tables */
+.objectives-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.8125rem;
+	background: var(--admin-white);
+	border-radius: var(--admin-radius-md);
+	overflow: hidden;
+	box-shadow: var(--admin-shadow-sm);
+}
+
+.objectives-table th {
+	text-align: left;
+	padding: var(--admin-space-2) var(--admin-space-3);
+	font-weight: 600;
+	color: var(--admin-gray-700);
+	background: var(--admin-gray-50);
+	border-bottom: 1px solid var(--admin-gray-200);
+}
+
+.objectives-table td {
+	padding: var(--admin-space-2) var(--admin-space-3);
+	border-bottom: 1px solid var(--admin-gray-100);
+	color: var(--admin-gray-800);
+}
+
+.objectives-table tbody tr:hover {
+	background: #fafafa;
+}
+
+.obj-number {
+	width: 60px;
+	font-weight: 600;
+	color: var(--admin-secondary);
+}
+
+.obj-text {
+	line-height: 1.5;
+}
+
+/* Expandable Rows */
+.changes-row {
+	background: var(--admin-gray-50) !important;
+}
+
+.changes-container {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--admin-space-4);
+	padding: var(--admin-space-4);
+	background: var(--admin-white);
+	border-radius: var(--admin-radius-md);
+	margin: var(--admin-space-2);
+}
+
+.changes-section h4 {
+	font-size: var(--admin-font-base);
+	font-weight: 600;
+	color: var(--admin-gray-900);
+	margin: 0 0 var(--admin-space-2) 0;
+}
+
+.changes-section pre {
+	background: var(--admin-gray-100);
+	padding: var(--admin-space-3);
+	border-radius: var(--admin-radius-sm);
+	font-size: var(--admin-font-sm);
+	overflow-x: auto;
+	margin: 0;
+}
+
+/* Details Button */
+.details-btn {
+	padding: var(--admin-space-1) var(--admin-space-3);
+	background: var(--admin-primary-bg);
+	color: var(--admin-primary-darker);
+	border: none;
+	border-radius: var(--admin-radius-sm);
+	font-size: var(--admin-font-sm);
+	font-weight: 500;
+	cursor: pointer;
+	transition: all var(--admin-transition-fast);
+}
+
+.details-btn:hover {
+	background: var(--admin-primary-lighter);
+}
+
+/* ============================================================================
+   State Indicators
+   ========================================================================== */
+
+/* Loading State */
+.loading,
+.error,
+.empty-state {
+	text-align: center;
+	padding: var(--admin-space-10);
+	color: var(--admin-gray-500);
+}
+
+.loading {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--admin-space-4);
+}
+
+.loading p {
+	margin: 0;
+	color: var(--admin-gray-600);
+	font-size: var(--admin-font-base);
+}
+
+/* Spinner Animation */
+.spinner {
+	width: 3rem;
+	height: 3rem;
+	border: 3px solid var(--admin-gray-300);
+	border-top-color: var(--admin-primary);
+	border-radius: 50%;
+	animation: admin-spin 0.8s linear infinite;
+}
+
+@keyframes admin-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+	.spinner {
+		animation: none;
+		border-top-color: var(--admin-primary);
+	}
+}
+
+/* Error State */
+.error {
+	color: var(--admin-danger);
+	background: var(--admin-danger-bg);
+	border-radius: var(--admin-radius-md);
+	padding: var(--admin-space-4);
+	margin: var(--admin-space-4);
+}
+
+.error p {
+	margin: 0 0 var(--admin-space-2) 0;
+	font-weight: 500;
+}
+
+.error button {
+	margin-top: var(--admin-space-2);
+}
+
+/* Alert Messages */
+.alert-error,
+.alert-success,
+.alert-warning,
+.alert-info {
+	padding: var(--admin-space-3) var(--admin-space-4);
+	border-radius: var(--admin-radius-md);
+	font-size: var(--admin-font-base);
+	margin: var(--admin-space-2) 0;
+	border: 1px solid;
+}
+
+.alert-error {
+	background: var(--admin-danger-bg);
+	color: var(--admin-danger-darker);
+	border-color: var(--admin-danger-dark);
+}
+
+.alert-success {
+	background: var(--admin-success-bg);
+	color: var(--admin-success-dark);
+	border-color: var(--admin-success);
+}
+
+.alert-warning {
+	background: var(--admin-warning-bg);
+	color: var(--admin-warning-dark);
+	border-color: var(--admin-warning);
+}
+
+.alert-info {
+	background: var(--admin-info-bg);
+	color: var(--admin-info-darker);
+	border-color: var(--admin-info-dark);
+}
+
+/* Empty State */
+.empty-state {
+	color: var(--admin-gray-500);
+	font-style: italic;
+	padding: var(--admin-space-8);
+}
+
+/* Success Message */
+.success-message {
+	padding: var(--admin-space-3) var(--admin-space-4);
+	background: var(--admin-success-bg);
+	color: var(--admin-success-dark);
+	border-radius: var(--admin-radius-md);
+	font-size: var(--admin-font-base);
+	margin: var(--admin-space-2) 0;
+	border: 1px solid var(--admin-success);
+}
+
+/* Status Indicators */
+.status-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--admin-space-2);
+	font-size: var(--admin-font-base);
+	color: var(--admin-gray-500);
+	text-transform: capitalize;
+}
+
+.status-indicator.active {
+	color: var(--admin-success);
+}
+
+.status-dot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--admin-gray-400);
+}
+
+.status-indicator.active .status-dot {
+	background: var(--admin-success);
+	box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+}
+
+/* Badge */
+.badge {
+	display: inline-flex;
+	align-items: center;
+	padding: var(--admin-space-1) var(--admin-space-2);
+	border-radius: var(--admin-radius-full);
+	font-size: var(--admin-font-sm);
+	font-weight: 600;
+	line-height: 1;
+	border: 1px solid;
+}
+
+.badge-primary {
+	background: var(--admin-primary-bg);
+	color: var(--admin-primary-darker);
+	border-color: var(--admin-primary-lighter);
+}
+
+.badge-success {
+	background: var(--admin-success-bg);
+	color: var(--admin-success-dark);
+	border-color: var(--admin-success);
+}
+
+.badge-danger {
+	background: var(--admin-danger-bg);
+	color: var(--admin-danger-dark);
+	border-color: var(--admin-danger);
+}
+
+.badge-warning {
+	background: var(--admin-warning-bg);
+	color: var(--admin-warning-dark);
+	border-color: var(--admin-warning);
+}
+
+.badge-info {
+	background: var(--admin-info-bg);
+	color: var(--admin-info-darker);
+	border-color: var(--admin-info);
+}
+
+/* Metric Badge */
+.metric-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.5rem;
+	padding: var(--admin-space-1) var(--admin-space-2);
+	border: 1px solid;
+	border-radius: var(--admin-radius-full);
+	font-size: var(--admin-font-xs);
+	font-weight: 600;
+	line-height: 1;
+}
+
+/* ============================================================================
+   Utility Classes
+   ========================================================================== */
+
+/* Icons */
+.icon {
+	width: 1rem;
+	height: 1rem;
+	display: inline-block;
+	vertical-align: middle;
+}
+
+.icon-sm {
+	width: 0.875rem;
+	height: 0.875rem;
+}
+
+.icon-lg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+/* Chevrons */
+.chevron {
+	font-size: var(--admin-font-xs);
+	color: var(--admin-gray-500);
+	transition: transform var(--admin-transition-base);
+	display: inline-block;
+}
+
+.chevron.rotated {
+	transform: rotate(90deg);
+}
+
+/* Stats Footer */
+.stats,
+.footer {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: var(--admin-space-4) var(--admin-space-6);
+	background: linear-gradient(135deg, var(--admin-blue-50) 0%, var(--admin-blue-100) 100%);
+	font-size: var(--admin-font-base);
+	color: var(--admin-blue-700);
+	border-top: 1px solid var(--admin-blue-200);
+}
+
+.stats strong {
+	color: var(--admin-blue-900);
+	font-weight: 600;
+}
+
+.count {
+	color: var(--admin-gray-600);
+	font-size: var(--admin-font-base);
+}
+
+.filtered-count {
+	color: var(--admin-blue-600);
+	font-weight: 600;
+}
+
+/* Load More Button */
+.load-more-btn {
+	padding: var(--admin-space-2) var(--admin-space-4);
+	background: var(--admin-primary);
+	color: var(--admin-white);
+	border: none;
+	border-radius: var(--admin-radius-md);
+	font-weight: 500;
+	cursor: pointer;
+	transition: all var(--admin-transition-fast);
+}
+
+.load-more-btn:hover {
+	background: var(--admin-primary-dark);
+}
+
+/* Tabs */
+.tabs {
+	display: flex;
+	gap: var(--admin-space-2);
+	padding: 0 var(--admin-space-6);
+	border-bottom: 1px solid var(--admin-gray-200);
+}
+
+.tab {
+	padding: var(--admin-space-3) var(--admin-space-4);
+	background: transparent;
+	border: none;
+	border-bottom: 2px solid transparent;
+	cursor: pointer;
+	font-weight: 500;
+	color: var(--admin-gray-500);
+	transition: all var(--admin-transition-base);
+	font-size: var(--admin-font-base);
+}
+
+.tab:hover {
+	color: var(--admin-gray-700);
+}
+
+.tab.active {
+	color: var(--admin-primary);
+	border-bottom-color: var(--admin-primary);
+}
+
+/* Filters */
+.filters {
+	background: var(--admin-gray-50);
+	border: 1px solid var(--admin-gray-200);
+	border-radius: var(--admin-radius-md);
+	padding: var(--admin-space-4);
+	margin-bottom: var(--admin-space-4);
+}
+
+.filter-row {
+	display: flex;
+	gap: var(--admin-space-3);
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.filter-row + .filter-row {
+	margin-top: var(--admin-space-3);
+}
+
+/* Actions Group */
+.actions {
+	display: flex;
+	gap: var(--admin-space-2);
+	flex-wrap: wrap;
+}
+
+/* Header Actions */
+.header-actions {
+	display: flex;
+	gap: var(--admin-space-2);
+}
+
+/* Highlight Current User Row */
+.current-user-row {
+	background: rgba(59, 130, 246, 0.05) !important;
+}
+
+.current-user-row:hover {
+	background: rgba(59, 130, 246, 0.1) !important;
+}
+
+/* Compact Containers */
+.compact-container {
+	border: 1px solid var(--admin-gray-200);
+	border-radius: var(--admin-radius-lg);
+	margin: 0 var(--admin-space-6);
+	overflow: hidden;
+}
+
+/* Collapsible Header */
+.collapsible-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	padding: var(--admin-space-2) var(--admin-space-4);
+	background: var(--admin-gray-50);
+	border: none;
+	cursor: pointer;
+	transition: background var(--admin-transition-fast);
+	text-align: left;
+}
+
+.collapsible-header:hover {
+	background: var(--admin-gray-100);
+}
+
+.header-left,
+.header-right {
+	display: flex;
+	align-items: center;
+	gap: var(--admin-space-2);
+}
+
+.header-title {
+	font-size: var(--admin-font-base);
+	font-weight: 600;
+	color: var(--admin-gray-700);
+}
+
+/* ============================================================================
+   Responsive Design
+   ========================================================================== */
+
+@media (max-width: 768px) {
+	.modal {
+		max-width: 100%;
+	}
+
+	.admin-controls,
+	.admin-actions-bar {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.admin-controls-left,
+	.admin-controls-right {
+		justify-content: center;
+	}
+
+	.form-row,
+	.form-row-3col,
+	.field-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.changes-container {
+		grid-template-columns: 1fr;
+	}
+
+	.header-actions {
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.header-actions button {
+		width: 100%;
+	}
+
+	.filter-row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.filter-row .filter-select,
+	.filter-row .filter-input {
+		width: 100%;
+	}
+
+	.table-wrapper {
+		padding: 0 var(--admin-space-4);
+	}
+
+	.admin-table {
+		font-size: var(--admin-font-sm);
+	}
+
+	.admin-table th,
+	.admin-table td {
+		padding: var(--admin-space-2);
+	}
+}
+
+@media (max-width: 640px) {
+	.admin-header,
+	.admin-header-simple {
+		flex-direction: column;
+		gap: var(--admin-space-4);
+	}
+
+	.stats,
+	.footer {
+		flex-direction: column;
+		gap: var(--admin-space-2);
+		align-items: flex-start;
+	}
+
+	.modal {
+		margin: var(--admin-space-2);
+	}
+
+	.changes-container {
+		padding: var(--admin-space-2);
+		gap: var(--admin-space-2);
+	}
+}
+
+/* ============================================================================
+   Accessibility
+   ========================================================================== */
+
+/* Focus visible for keyboard navigation */
+*:focus-visible {
+	outline: 2px solid var(--admin-primary);
+	outline-offset: 2px;
+}
+
+/* Skip to main content */
+.skip-to-main {
+	position: absolute;
+	top: -40px;
+	left: 0;
+	background: var(--admin-primary);
+	color: var(--admin-white);
+	padding: var(--admin-space-2) var(--admin-space-4);
+	text-decoration: none;
+	border-radius: var(--admin-radius-md);
+	z-index: 9999;
+}
+
+.skip-to-main:focus {
+	top: 0;
+}
+
+/* Screen reader only */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border-width: 0;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+	.btn,
+	.admin-table,
+	input,
+	select,
+	textarea {
+		border-width: 2px;
+	}
+}
