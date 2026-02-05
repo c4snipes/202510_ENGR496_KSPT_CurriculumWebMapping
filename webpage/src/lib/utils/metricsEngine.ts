@@ -1,0 +1,253 @@
+// ── Constants ──────────────────────────────────────────────
+
+/**
+ * Default threshold percentages for CAPTE accreditation compliance
+ * These values can be overridden by admins through the UI
+ */
+export const DEFAULT_THRESHOLDS = {
+	/** Courses linked to more than this % of standards are flagged as "over-linked" */
+	COURSE_HIGH_PERCENT: 30,
+	/** Courses linked to less than this % of standards are flagged as "under-linked" */
+	COURSE_LOW_PERCENT: 5,
+	/** Standards used by more than this % of courses are flagged as "over-used" */
+	STANDARD_HIGH_PERCENT: 60,
+	/** Standards used by this % of courses are flagged as "unused" (typically 0) */
+	STANDARD_LOW_PERCENT: 0
+} as const;
+
+/** Minimum safe divisor to avoid division by zero */
+const MIN_DIVISOR = 1;
+
+/** Default CAPTE standards year when not specified */
+export const DEFAULT_CAPTE_YEAR = '2024';
+
+/** localStorage key for custom threshold persistence */
+export const STORAGE_KEY = 'kspt_alert_thresholds';
+
+// ── Types ──────────────────────────────────────────────────
+
+export type AlertTone = 'good' | 'warn' | 'bad' | 'neutral';
+
+export interface Thresholds {
+	courseHighPercent: number; // % of standards a course should link to (e.g., 30 = 30%)
+	courseLowPercent: number; // Minimum % of standards (e.g., 5 = 5%)
+	standardHighPercent: number; // % of courses that use a standard (e.g., 60 = 60%)
+	standardLowPercent: number; // Minimum % (typically 0)
+}
+
+export interface MetricResult {
+	key: string;
+	label: string;
+	value: number;
+	tone: AlertTone;
+	subtitle: string;
+}
+
+export interface MetricsOutput {
+	metrics: MetricResult[];
+	thresholds: Thresholds;
+}
+
+// ── Helpers ────────────────────────────────────────────────
+
+function courseLinkedCount(course: any): number {
+	const ls = course.linked_standards ?? course.objectives_expanded ?? [];
+	return Array.isArray(ls) ? ls.length : 0;
+}
+
+// ── Thresholds ─────────────────────────────────────────────
+
+export function getDefaultThresholds(courses: any[], standards: any[]): Thresholds {
+	return {
+		courseHighPercent: DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
+		courseLowPercent: DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
+		standardHighPercent: DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT,
+		standardLowPercent: DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT
+	};
+}
+
+export function resolveThresholds(
+	courses: any[],
+	standards: any[],
+	custom?: Partial<Thresholds> | null
+): Thresholds {
+	const defaults = getDefaultThresholds(courses, standards);
+	if (!custom) return defaults;
+	return {
+		courseHighPercent: custom.courseHighPercent ?? defaults.courseHighPercent,
+		courseLowPercent: custom.courseLowPercent ?? defaults.courseLowPercent,
+		standardHighPercent: custom.standardHighPercent ?? defaults.standardHighPercent,
+		standardLowPercent: custom.standardLowPercent ?? defaults.standardLowPercent
+	};
+}
+
+// ── Core computation ───────────────────────────────────────
+
+export function computeMetrics(
+	courses: any[],
+	standards: any[],
+	customThresholds?: Partial<Thresholds> | null
+): MetricsOutput {
+	const t = resolveThresholds(courses, standards, customThresholds);
+
+	const totalStandards = standards.length || MIN_DIVISOR;
+	const totalCourses = courses.length || MIN_DIVISOR;
+
+	// Calculate percentage thresholds as absolute numbers
+	const courseHighCount = Math.ceil((t.courseHighPercent / 100) * totalStandards);
+	const courseLowCount = Math.ceil((t.courseLowPercent / 100) * totalStandards);
+	const standardHighCount = Math.ceil((t.standardHighPercent / 100) * totalCourses);
+
+	const unlinked = courses.filter((c) => courseLinkedCount(c) === 0);
+	const overLinked = courses.filter((c) => courseLinkedCount(c) > courseHighCount);
+	const underLinked = courses.filter(
+		(c) => courseLinkedCount(c) > 0 && courseLinkedCount(c) < courseLowCount
+	);
+
+	// Standard usage: count how many courses reference each standard
+	const usageMap = new Map<string, number>();
+	for (const c of courses) {
+		const ls = c.linked_standards ?? c.objectives_expanded ?? [];
+		if (Array.isArray(ls)) {
+			for (const item of ls) {
+				const sid = typeof item === 'string' ? item : (item.id ?? item.objective_code ?? '');
+				if (sid) usageMap.set(String(sid), (usageMap.get(String(sid)) ?? 0) + 1);
+			}
+		}
+	}
+
+	const overUsed = standards.filter(
+		(s) => (usageMap.get(s.id ?? s.objective_code ?? '') ?? 0) > standardHighCount
+	);
+	const unused = standards.filter((s) => (usageMap.get(s.id ?? s.objective_code ?? '') ?? 0) === 0);
+
+	const tone = (val: number, warnAt: number): AlertTone =>
+		val === 0 ? 'good' : val >= warnAt ? 'bad' : 'warn';
+
+	const metrics: MetricResult[] = [
+		{
+			key: 'm1',
+			label: 'Unlinked Courses',
+			value: unlinked.length,
+			tone: tone(unlinked.length, 3),
+			subtitle: 'courses with 0 linked standards'
+		},
+		{
+			key: 'm2',
+			label: 'Over-linked Courses',
+			value: overLinked.length,
+			tone: tone(overLinked.length, 2),
+			subtitle: `courses linked to >${t.courseHighPercent}% of standards`
+		},
+		{
+			key: 'm3',
+			label: 'Under-linked Courses',
+			value: underLinked.length,
+			tone: tone(underLinked.length, 3),
+			subtitle: `courses linked to <${t.courseLowPercent}% of standards`
+		},
+		{
+			key: 'm4',
+			label: 'Over-used Standards',
+			value: overUsed.length,
+			tone: tone(overUsed.length, 2),
+			subtitle: `standards used by >${t.standardHighPercent}% of courses`
+		},
+		{
+			key: 'm5',
+			label: 'Unused Standards',
+			value: unused.length,
+			tone: tone(unused.length, 3),
+			subtitle: 'standards in 0 courses'
+		}
+	];
+
+	return { metrics, thresholds: t };
+}
+
+// ── Classification (for row coloring) ─────────────────────
+
+export function classifyCourse(
+	course: any,
+	thresholds: Thresholds,
+	totalStandards: number
+): AlertTone {
+	const count = courseLinkedCount(course);
+	if (count === 0) return 'bad';
+
+	const courseHighCount = Math.ceil(
+		(thresholds.courseHighPercent / 100) * (totalStandards || MIN_DIVISOR)
+	);
+	const courseLowCount = Math.ceil(
+		(thresholds.courseLowPercent / 100) * (totalStandards || MIN_DIVISOR)
+	);
+
+	if (count > courseHighCount) return 'warn';
+	if (count < courseLowCount) return 'warn';
+	return 'good';
+}
+
+export function classifyStandard(standard: any, courses: any[], thresholds: Thresholds): AlertTone {
+	const sid = standard.id ?? standard.objective_code ?? '';
+
+	// Scan courses to count how many link to this standard
+	let usage = 0;
+	for (const c of courses) {
+		const ls = c.linked_standards ?? c.objectives_expanded ?? [];
+		if (Array.isArray(ls)) {
+			for (const item of ls) {
+				const itemId = typeof item === 'string' ? item : (item.id ?? item.objective_code ?? '');
+				if (String(itemId) === String(sid)) usage++;
+			}
+		}
+	}
+
+	if (usage === 0) return 'bad';
+
+	const standardHighCount = Math.ceil(
+		(thresholds.standardHighPercent / 100) * (courses.length || MIN_DIVISOR)
+	);
+	if (usage > standardHighCount) return 'warn';
+	return 'good';
+}
+
+// ── localStorage persistence ──────────────────────────────
+
+export function loadCustomThresholds(): Partial<Thresholds> | null {
+	if (typeof window === 'undefined') return null;
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (!raw) return null;
+		const d = JSON.parse(raw);
+		if (!d || d.resetToAuto) return null;
+		const t: Partial<Thresholds> = {
+			courseHighPercent: d.courseHighPercent ?? 0,
+			courseLowPercent: d.courseLowPercent ?? 0,
+			standardHighPercent: d.standardHighPercent ?? 0,
+			standardLowPercent: d.standardLowPercent ?? 0
+		};
+		if (
+			!t.courseHighPercent &&
+			!t.courseLowPercent &&
+			!t.standardHighPercent &&
+			!t.standardLowPercent
+		)
+			return null;
+		return t;
+	} catch {
+		return null;
+	}
+}
+
+export function saveCustomThresholds(thresholds: Partial<Thresholds>): void {
+	if (typeof window === 'undefined') return;
+	localStorage.setItem(
+		STORAGE_KEY,
+		JSON.stringify({ ...thresholds, resetToAuto: false, updatedAt: Date.now() })
+	);
+}
+
+export function resetCustomThresholds(): void {
+	if (typeof window === 'undefined') return;
+	localStorage.removeItem(STORAGE_KEY);
+}

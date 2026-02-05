@@ -1,5 +1,5 @@
 <!--
- * Admin Dashboard Page
+ * Admin Page
  *
  * Admin-only page for managing application data.
  * Requires authentication and admin role.
@@ -12,8 +12,9 @@
 	import DataEditor from '$lib/components/admin/DataEditor.svelte';
 	import UserManagement from '$lib/components/admin/UserManagement.svelte';
 	import AuditLog from '$lib/components/admin/AuditLog.svelte';
+	import StandardsMapping from '$lib/components/admin/StandardsMapping.svelte';
 
-	let activeTab: 'data' | 'users' | 'audit' = $state('data');
+	let activeTab: 'data' | 'users' | 'audit' | 'mapping' = $state('data');
 
 	// Reactive auth check - only runs in browser, waits for loading to complete
 	$effect(() => {
@@ -29,7 +30,7 @@
 </script>
 
 <svelte:head>
-	<title>Admin Dashboard - KSPT</title>
+	<title>Admin - KSPT</title>
 </svelte:head>
 
 {#if $authStore.loading}
@@ -45,7 +46,7 @@
 				<div class="header-content">
 					<img src="/uindy-logo.png" alt="UIndy Logo" class="header-logo" />
 					<div>
-						<h1>KSPT Admin Dashboard</h1>
+						<h1>KSPT Admin</h1>
 						<p class="subtitle">Manage CAPTE accreditation data and user permissions</p>
 					</div>
 				</div>
@@ -98,6 +99,21 @@
 					</svg>
 					Audit Log
 				</button>
+				<button
+					class="tab"
+					class:active={activeTab === 'mapping'}
+					onclick={() => (activeTab = 'mapping')}
+				>
+					<svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+						/>
+					</svg>
+					Mapping
+				</button>
 			</div>
 
 			<!-- Tab Content -->
@@ -108,6 +124,8 @@
 					<UserManagement />
 				{:else if activeTab === 'audit'}
 					<AuditLog />
+				{:else if activeTab === 'mapping'}
+					<StandardsMapping />
 				{/if}
 			</div>
 		</div>

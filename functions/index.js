@@ -2,15 +2,6 @@ import * as functions from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
-// Lazy-loaded to avoid deployment timeout
-let GoogleGenerativeAI;
-async function getGoogleGenerativeAI() {
-  if (!GoogleGenerativeAI) {
-    const mod = await import("@google/generative-ai");
-    GoogleGenerativeAI = mod.GoogleGenerativeAI;
-  }
-  return GoogleGenerativeAI;
-}
 import {
   verifyToken,
   requireRole,
@@ -32,16 +23,30 @@ import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
  * /admin/audit-logs       → audit_log
  * /admin/users, /users/*  → users (Firebase Auth + Firestore)
  * ──────────────────────────────────────────────────────────────
- * Note: API route paths (e.g. "/courses") are kept for backward
- * compatibility with the frontend. The Firestore collection names
- * use PascalCase_Snake (e.g. "Courses_Objectives") to match the
- * actual Firestore database schema.
  */
 
-if (!admin.apps.length) {
-  admin.initializeApp();
+// Initialize Firebase Admin (lightweight — safe at module level)
+// This MUST run before auth middleware calls admin.auth()
+if (!admin.apps.length) admin.initializeApp();
+
+// Lazy Firestore — defers heavy gRPC init to first request, avoids deploy timeout
+let _db;
+function getDb() {
+  if (!_db) {
+    _db = admin.firestore();
+  }
+  return _db;
 }
-const db = admin.firestore();
+
+// Lazy GoogleGenerativeAI import
+let _GoogleGenerativeAI;
+async function getGoogleGenerativeAI() {
+  if (!_GoogleGenerativeAI) {
+    const mod = await import("@google/generative-ai");
+    _GoogleGenerativeAI = mod.GoogleGenerativeAI;
+  }
+  return _GoogleGenerativeAI;
+}
 
 const app = express();
 app.use(cors({ origin: true }));
@@ -103,7 +108,7 @@ async function getObjectivesBulkCached(objIds) {
   for (let i = 0; i < missing.length; i += 10) {
     const chunk = missing.slice(i, i + 10);
 
-    const qs = await db
+    const qs = await getDb()
       .collection("Courses_Objectives")
       .where(admin.firestore.FieldPath.documentId(), "in", chunk)
       .get();
@@ -121,8 +126,8 @@ async function getObjectivesBulkCached(objIds) {
 app.get("/courses", async (req, res) => {
   try {
     const [snapshot, cmSnap] = await Promise.all([
-      db.collection("Courses_Objectives").get(),
-      db.collection("Client_Mappings").get(),
+      getDb().collection("Courses_Objectives").get(),
+      getDb().collection("Client_Mappings").get(),
     ]);
 
     // Build course → Set<standard_code> from client_mappings
@@ -175,7 +180,7 @@ app.get("/courses", async (req, res) => {
 
 app.get("/objectives", async (req, res) => {
   try {
-    const snapshot = await db.collection("Courses_Objectives").get();
+    const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => {
       const obj = { id: doc.id, ...doc.data() };
       objectiveCache.set(doc.id, obj); // warm the cache
@@ -195,7 +200,7 @@ app.get("/capte_standards_v2", async (req, res) => {
       return res.json(cachedAll);
     }
 
-    const snapshot = await db.collection("Capte_Standards").get();
+    const snapshot = await getDb().collection("Capte_Standards").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
     // Cache the results
@@ -209,7 +214,7 @@ app.get("/capte_standards_v2", async (req, res) => {
 
 app.get("/client_mappings", async (req, res) => {
   try {
-    const snapshot = await db.collection("Client_Mappings").get();
+    const snapshot = await getDb().collection("Client_Mappings").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     res.json(data);
   } catch (err) {
@@ -254,7 +259,7 @@ app.post(
         created_by: req.user.email,
       };
 
-      const docRef = await db.collection("Courses_Objectives").add(courseData);
+      const docRef = await getDb().collection("Courses_Objectives").add(courseData);
 
       console.log(`✅ Course created by ${req.user.email}: ${code} - ${name}`);
 
@@ -286,7 +291,7 @@ app.put(
       const { id } = req.params;
       const { code, name, semester, year, objectives } = req.body;
 
-      const docRef = db.collection("Courses_Objectives").doc(id);
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -338,7 +343,7 @@ app.delete(
     try {
       const { id } = req.params;
 
-      const docRef = db.collection("Courses_Objectives").doc(id);
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -399,11 +404,11 @@ app.post(
         created_by: req.user.email,
       };
 
-      const docRef = await db.collection("Courses_Objectives").add(objectiveData);
+      const docRef = await getDb().collection("Courses_Objectives").add(objectiveData);
 
       // If course_id is provided, add this objective to the course's objectives array
       if (course_id) {
-        const courseRef = db.collection("Courses_Objectives").doc(course_id);
+        const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
         await courseRef.update({
           objectives: admin.firestore.FieldValue.arrayUnion(docRef.id),
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -444,7 +449,7 @@ app.put(
       const { id } = req.params;
       const { objective_number, objective_text } = req.body;
 
-      const docRef = db.collection("Courses_Objectives").doc(id);
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -497,7 +502,7 @@ app.delete(
     try {
       const { id } = req.params;
 
-      const docRef = db.collection("Courses_Objectives").doc(id);
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
 
       if (!doc.exists) {
@@ -514,7 +519,7 @@ app.delete(
 
       // If this objective was linked to a course, remove it from the course's objectives array
       if (course_id) {
-        const courseRef = db.collection("Courses_Objectives").doc(course_id);
+        const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
         await courseRef.update({
           objectives: admin.firestore.FieldValue.arrayRemove(id),
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -560,7 +565,7 @@ app.post(
   auditLog("create", "capte_standards_v2"),
   async (req, res) => {
     try {
-      const { objective_code, objective_text, year, linked_courses } = req.body;
+      const { objective_code, objective_text, year } = req.body;
       if (!objective_code || !objective_text) {
         return res.status(400).json({
           error: "Validation error",
@@ -571,11 +576,10 @@ app.post(
         objective_code,
         objective_text,
         year: year || null,
-        linked_courses: Array.isArray(linked_courses) ? linked_courses : [],
         imported_at: admin.firestore.FieldValue.serverTimestamp(),
         created_by: req.user.email,
       };
-      const docRef = await db
+      const docRef = await getDb()
         .collection("Capte_Standards")
         .add(standardData);
       standardCache.clear();
@@ -605,8 +609,8 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const { objective_code, objective_text, year, linked_courses } = req.body;
-      const docRef = db.collection("Capte_Standards").doc(id);
+      const { objective_code, objective_text, year } = req.body;
+      const docRef = getDb().collection("Capte_Standards").doc(id);
       const doc = await docRef.get();
       if (!doc.exists) return res.status(404).json({ error: "Not found" });
       const updateData = {
@@ -618,10 +622,6 @@ app.put(
       if (objective_text !== undefined)
         updateData.objective_text = objective_text;
       if (year !== undefined) updateData.year = year;
-      if (linked_courses !== undefined)
-        updateData.linked_courses = Array.isArray(linked_courses)
-          ? linked_courses
-          : [];
       await docRef.update(updateData);
       standardCache.clear();
       res.json({
@@ -650,7 +650,7 @@ app.delete(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const docRef = db.collection("Capte_Standards").doc(id);
+      const docRef = getDb().collection("Capte_Standards").doc(id);
       const doc = await docRef.get();
       if (!doc.exists) return res.status(404).json({ error: "Not found" });
       const data = doc.data();
@@ -710,14 +710,14 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
   }
 
   // Fetch the objective
-  const objSnap = await db.collection("Courses_Objectives").doc(objectiveId).get();
+  const objSnap = await getDb().collection("Courses_Objectives").doc(objectiveId).get();
   if (!objSnap.exists) {
     throw new functions.https.HttpsError("not-found", "Objective not found");
   }
   const objective = objSnap.data();
 
   // Guard: do not overwrite human-finalized mappings
-  const finalSnap = await db.collection("Finalized_Mappings").doc(objectiveId).get();
+  const finalSnap = await getDb().collection("Finalized_Mappings").doc(objectiveId).get();
   if (finalSnap.exists && finalSnap.data().source === "human") {
     return { skipped: true };
   }
@@ -726,7 +726,7 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
   const aiResult = await runGeminiMapping(objective.text);
 
   // Save AI output to Firestore
-  await db
+  await getDb()
     .collection("AI_Mappings")
     .doc(objectiveId)
     .set({
@@ -808,7 +808,7 @@ app.get("/admin/users", verifyToken, requireRole("admin"), async (req, res) => {
     const listUsersResult = await admin.auth().listUsers(1000);
 
     // Fetch user status from Firestore for all users
-    const userDocs = await db.collection("users").get();
+    const userDocs = await getDb().collection("users").get();
     const statusMap = {};
     userDocs.forEach((doc) => {
       const data = doc.data();
@@ -939,7 +939,7 @@ app.put(
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 
-      await db.collection("users").doc(uid).set(userDoc, { merge: true });
+      await getDb().collection("users").doc(uid).set(userDoc, { merge: true });
 
       console.log(
         `✅ Status updated by ${req.user.email}: ${user.email} → ${status}`,
@@ -1060,7 +1060,7 @@ app.get(
       } = req.query;
 
       // Build query
-      let query = db.collection("audit_log").orderBy("timestamp", "desc");
+      let query = getDb().collection("audit_log").orderBy("timestamp", "desc");
 
       // Apply filters
       if (action) {
@@ -1120,7 +1120,7 @@ app.get(
   async (req, res) => {
     try {
       // Get counts by action type
-      const snapshot = await db
+      const snapshot = await getDb()
         .collection("audit_log")
         .orderBy("timestamp", "desc")
         .limit(500) // Limit for performance
