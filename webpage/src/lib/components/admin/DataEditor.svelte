@@ -114,7 +114,7 @@
 				lastLoadTimestamp = Date.now();
 				logger.info(`Loaded ${courses.length} courses and ${objectives.length} objectives`);
 			} else {
-				const result = await fetchFromAPI('/capte_standards_v2');
+				const result = await fetchFromAPI('/capte_standards_v2_copy');
 				standards = Array.isArray(result) ? result : [];
 				lastLoadTimestamp = Date.now();
 				logger.info(`Loaded ${standards.length} standards`);
@@ -211,7 +211,7 @@
 			case 'objective':
 				return '/objectives';
 			case 'standard':
-				return '/capte_standards_v2';
+				return '/capte_standards_v2_copy';
 		}
 	}
 

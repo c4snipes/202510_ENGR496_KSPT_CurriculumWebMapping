@@ -484,7 +484,7 @@
 		font-size: 1.5rem;
 		font-weight: 600;
 		margin-bottom: 0.25rem;
-		color: white;
+		color: #111827;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;

@@ -238,7 +238,6 @@
 				<option value="update">Update</option>
 				<option value="delete">Delete</option>
 				<option value="role_change">Role Change</option>
-				<option value="status_change">Status Change</option>
 			</select>
 
 			<select bind:value={filterCollection} class="filter-select">

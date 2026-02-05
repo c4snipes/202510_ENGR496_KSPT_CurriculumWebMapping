@@ -149,6 +149,26 @@ service cloud.firestore {
     }
 
     /**
+     * CAPTE Standards V2 Copy Collection
+     * - Read: All authenticated users
+     * - Write: Admins only
+     */
+    match /capte_standards_v2_copy/{standardId} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+
+    /**
+     * Client Mappings Collection
+     * - Read: All authenticated users
+     * - Write: Admins only
+     */
+    match /client_mappings/{mappingId} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+
+    /**
      * Rate Limits Collection
      * - Read/Write: Server-side only (Cloud Functions for distributed rate limiting)
      * - No client access needed
