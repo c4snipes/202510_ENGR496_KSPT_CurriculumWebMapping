@@ -51,8 +51,18 @@ export interface MetricsOutput {
 // ── Helpers ────────────────────────────────────────────────
 
 function courseLinkedCount(course: any): number {
-	const ls = course.linked_standards ?? course.objectives_expanded ?? [];
-	return Array.isArray(ls) ? ls.length : 0;
+	// Extract CAPTE standards from course.Objectives[].CAPTEStandards, flatten and dedupe
+	const linkedStandards = new Set<string>();
+	if (Array.isArray(course.Objectives)) {
+		for (const obj of course.Objectives) {
+			if (Array.isArray(obj.CAPTEStandards)) {
+				for (const std of obj.CAPTEStandards) {
+					if (std) linkedStandards.add(String(std));
+				}
+			}
+		}
+	}
+	return linkedStandards.size;
 }
 
 // ── Thresholds ─────────────────────────────────────────────
@@ -107,19 +117,26 @@ export function computeMetrics(
 	// Standard usage: count how many courses reference each standard
 	const usageMap = new Map<string, number>();
 	for (const c of courses) {
-		const ls = c.linked_standards ?? c.objectives_expanded ?? [];
-		if (Array.isArray(ls)) {
-			for (const item of ls) {
-				const sid = typeof item === 'string' ? item : (item.id ?? item.objective_code ?? '');
-				if (sid) usageMap.set(String(sid), (usageMap.get(String(sid)) ?? 0) + 1);
+		// Extract CAPTE standards from course.Objectives[].CAPTEStandards, flatten and dedupe
+		const linkedStandards = new Set<string>();
+		if (Array.isArray(c.Objectives)) {
+			for (const obj of c.Objectives) {
+				if (Array.isArray(obj.CAPTEStandards)) {
+					for (const std of obj.CAPTEStandards) {
+						if (std) linkedStandards.add(String(std));
+					}
+				}
 			}
+		}
+		for (const sid of linkedStandards) {
+			usageMap.set(sid, (usageMap.get(sid) ?? 0) + 1);
 		}
 	}
 
 	const overUsed = standards.filter(
-		(s) => (usageMap.get(s.id ?? s.objective_code ?? '') ?? 0) > standardHighCount
+		(s) => (usageMap.get(s.objective_code ?? '') ?? 0) > standardHighCount
 	);
-	const unused = standards.filter((s) => (usageMap.get(s.id ?? s.objective_code ?? '') ?? 0) === 0);
+	const unused = standards.filter((s) => (usageMap.get(s.objective_code ?? '') ?? 0) === 0);
 
 	const tone = (val: number, warnAt: number): AlertTone =>
 		val === 0 ? 'good' : val >= warnAt ? 'bad' : 'warn';
@@ -188,16 +205,19 @@ export function classifyCourse(
 }
 
 export function classifyStandard(standard: any, courses: any[], thresholds: Thresholds): AlertTone {
-	const sid = standard.id ?? standard.objective_code ?? '';
+	const sid = standard.objective_code ?? '';
 
 	// Scan courses to count how many link to this standard
 	let usage = 0;
 	for (const c of courses) {
-		const ls = c.linked_standards ?? c.objectives_expanded ?? [];
-		if (Array.isArray(ls)) {
-			for (const item of ls) {
-				const itemId = typeof item === 'string' ? item : (item.id ?? item.objective_code ?? '');
-				if (String(itemId) === String(sid)) usage++;
+		// Extract CAPTE standards from course.Objectives[].CAPTEStandards
+		if (Array.isArray(c.Objectives)) {
+			for (const obj of c.Objectives) {
+				if (Array.isArray(obj.CAPTEStandards)) {
+					for (const std of obj.CAPTEStandards) {
+						if (String(std) === String(sid)) usage++;
+					}
+				}
 			}
 		}
 	}

@@ -175,13 +175,13 @@
 	});
 
 	$: filteredStandards = standards.filter((s) => {
-		const code = (s.id ?? s.code ?? '').toLowerCase();
+		const code = (s.objective_code ?? '').toLowerCase();
 		// Only show "7" standards (relevant to physical therapy curriculum)
 		if (!code.startsWith('7')) return false;
 
 		const q = debouncedSearchQuery.toLowerCase();
 		if (!q) return true;
-		const desc = (s.objective_text ?? s.description ?? s.text ?? '').toLowerCase();
+		const desc = (s.objective_text ?? '').toLowerCase();
 		return code.includes(q) || desc.includes(q);
 	});
 
@@ -189,11 +189,11 @@
 		const q = debouncedSearchQuery.toLowerCase();
 		let match = true;
 		if (q) {
-			const code = (c.code ?? c.course_code ?? '').toLowerCase();
-			const name = (c.name ?? c.course_name ?? '').toLowerCase();
+			const code = (c.CourseID ?? '').toLowerCase();
+			const name = (c.CourseName ?? '').toLowerCase();
 			match = code.includes(q) || name.includes(q);
 		}
-		if (selectedSemester && c.semester !== selectedSemester) match = false;
+		if (selectedSemester && c.Timeline !== selectedSemester) match = false;
 		if (selectedYear !== null && c.year !== selectedYear) match = false;
 		return match;
 	});
@@ -297,10 +297,10 @@
 						{@const globalIndex = (currentPage - 1) * itemsPerPage + i}
 						{@const isExpanded = expandedRows.has(globalIndex)}
 						{@const needsButton = textHeights.get(globalIndex) ?? false}
-						{@const fullText = s.objective_text ?? s.description ?? s.text ?? ''}
+						{@const fullText = s.objective_text ?? ''}
 						<tr class="border-b align-top hover:bg-gray-50">
 							<td class="p-3 font-semibold text-[#a51d36]">
-								{text(s.id ?? s.code)}
+								{text(s.objective_code)}
 							</td>
 
 							<td class="p-3 text-base leading-relaxed text-gray-900">
@@ -378,15 +378,15 @@
 								}}
 							>
 								<td class="p-2 text-xs font-semibold text-[#a51d36]">
-									{text(c.code ?? c.course_code)}
+									{text(c.CourseID)}
 									<span class="ml-1 text-gray-400"
 										>{expandedDetailRows.has(courseIndex) ? '▲' : '▼'}</span
 									>
 								</td>
-								<td class="p-2 text-xs">{text(c.name ?? c.course_name)}</td>
+								<td class="p-2 text-xs">{text(c.CourseName)}</td>
 								<td class="p-2 text-xs text-gray-600">
-									{#if Array.isArray(c.objectives) && c.objectives.length}
-										{c.objectives.length} obj
+									{#if Array.isArray(c.Objectives) && c.Objectives.length}
+										{c.Objectives.length} obj
 									{:else}
 										—
 									{/if}
@@ -398,7 +398,7 @@
 										<div class="space-y-2 text-xs">
 											<div>
 												<span class="font-semibold text-gray-600">Semester:</span>
-												<span class="ml-1">{text(c.semester)}</span>
+												<span class="ml-1">{text(c.Timeline)}</span>
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Year:</span>
@@ -406,17 +406,17 @@
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Standards:</span>
-												<span class="ml-1">{arrList(c.linked_standards)}</span>
+												<span class="ml-1">{arrList(c.Objectives?.flatMap(obj => obj.CAPTEStandards || []) ?? [])}</span>
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Objectives:</span>
-												{#if Array.isArray(c.objectives) && c.objectives.length}
+												{#if Array.isArray(c.Objectives) && c.Objectives.length}
 													<ul class="mt-1 list-disc space-y-1 pl-4">
-														{#each c.objectives as obj}
+														{#each c.Objectives as obj}
 															<li class="text-gray-700">
 																{typeof obj === 'string'
 																	? obj
-																	: (obj?.objective_text ?? obj?.text ?? '—')}
+																	: (obj?.Description ?? '—')}
 															</li>
 														{/each}
 													</ul>
@@ -431,30 +431,19 @@
 						{:else}
 							<tr class="border-b align-top hover:bg-gray-50">
 								<td class="p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
-									{text(c.code ?? c.course_code)}
+									{text(c.CourseID)}
 								</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.name ?? c.course_name)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.semester)}</td>
+								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.CourseName)}</td>
+								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.Timeline)}</td>
 								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.year)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{arrList(c.linked_standards)}</td>
+								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{arrList(c.Objectives?.flatMap(obj => obj.CAPTEStandards || []) ?? [])}</td>
 								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm">
-									{#if Array.isArray(c.objectives_expanded) && c.objectives_expanded.length}
+									{#if Array.isArray(c.Objectives) && c.Objectives.length}
 										{preview(
-											c.objectives_expanded[0]?.objective_text ??
-												c.objectives_expanded[0]?.text ??
-												''
+											c.Objectives[0]?.Description ?? ''
 										)}
-										{#if c.objectives_expanded.length > 1}
-											<span class="text-gray-500">(+{c.objectives_expanded.length - 1} more)</span>
-										{/if}
-									{:else if Array.isArray(c.objectives) && c.objectives.length}
-										{#if typeof c.objectives[0] === 'string'}
-											{preview(c.objectives[0])}
-										{:else}
-											{preview(c.objectives[0]?.objective_text ?? c.objectives[0]?.text)}
-										{/if}
-										{#if c.objectives.length > 1}
-											<span class="text-gray-500">(+{c.objectives.length - 1} more)</span>
+										{#if c.Objectives.length > 1}
+											<span class="text-gray-500">(+{c.Objectives.length - 1} more)</span>
 										{/if}
 									{:else}
 										—

@@ -52,8 +52,8 @@
       ? courses.filter((c) => {
           const q = searchQuery.toLowerCase();
           return (
-            (c.code || "").toLowerCase().includes(q) ||
-            (c.name || "").toLowerCase().includes(q)
+            (c.CourseID || "").toLowerCase().includes(q) ||
+            (c.CourseName || "").toLowerCase().includes(q)
           );
         })
       : courses,
@@ -244,9 +244,9 @@
     expandedCourses = newSet;
   }
 
-  // Get objectives for a course (using objectives_expanded from API)
+  // Get objectives for a course (using Objectives from API)
   function getCourseObjectives(course: any): any[] {
-    return course.objectives_expanded || [];
+    return course.Objectives || [];
   }
 
   // =====================================================
@@ -268,11 +268,11 @@
     formData = {
       ...getEmptyFormData("objective"),
       course_id: course.id,
-      course_code: course.code,
+      course_code: course.CourseID,
     };
     logger.info("Opening create modal for course:", {
       courseId: course.id,
-      courseCode: course.code,
+      courseCode: course.CourseID,
       formData,
     });
     showModal = true;
@@ -297,9 +297,9 @@
   ): Record<string, any> {
     switch (type) {
       case "course":
-        return { code: "", name: "", semester: "", year: "" };
+        return { CourseID: "", CourseName: "", Timeline: "" };
       case "objective":
-        return { objective_number: "", objective_text: "" };
+        return { Description: "" };
       case "standard":
         return {
           objective_code: "",
@@ -612,10 +612,9 @@
               <thead>
                 <tr>
                   <th class="expand-col"></th>
-                  <th>Code</th>
-                  <th>Name</th>
-                  <th>Semester</th>
-                  <th>Year</th>
+                  <th>Course ID</th>
+                  <th>Course Name</th>
+                  <th>Timeline</th>
                   <th>Objectives</th>
                   <th class="actions-col">Actions</th>
                 </tr>
@@ -638,10 +637,9 @@
                         >▶</span
                       >
                     </td>
-                    <td class="code-cell">{course.code || "—"}</td>
-                    <td>{course.name || "—"}</td>
-                    <td>{course.semester || "—"}</td>
-                    <td>{course.year || "—"}</td>
+                    <td class="code-cell">{course.CourseID || "—"}</td>
+                    <td>{course.CourseName || "—"}</td>
+                    <td>{course.Timeline || "—"}</td>
                     <td>{courseObjectives.length}</td>
                     <td
                       class="actions-cell"
@@ -684,19 +682,16 @@
                               <thead>
                                 <tr>
                                   <th>#</th>
-                                  <th>Objective Text</th>
+                                  <th>Description</th>
                                   <th class="actions-col">Actions</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {#each courseObjectives as objective, index}
                                   <tr>
-                                    <td class="obj-number"
-                                      >{objective.objective_number ||
-                                        index + 1}</td
-                                    >
+                                    <td class="obj-number">{index + 1}</td>
                                     <td class="obj-text"
-                                      >{objective.objective_text || "—"}</td
+                                      >{objective.Description || "—"}</td
                                     >
                                     <td class="actions-cell">
                                       <button
@@ -832,42 +827,33 @@
       <div class="modal-body">
         {#if modalType === "course"}
           <div class="form-group">
-            <label for="code">Course Code *</label>
+            <label for="CourseID">Course ID *</label>
             <input
               type="text"
-              id="code"
-              bind:value={formData.code}
+              id="CourseID"
+              bind:value={formData.CourseID}
               placeholder="e.g., PT 601"
               required
             />
           </div>
           <div class="form-group">
-            <label for="name">Course Name *</label>
+            <label for="CourseName">Course Name *</label>
             <input
               type="text"
-              id="name"
-              bind:value={formData.name}
+              id="CourseName"
+              bind:value={formData.CourseName}
               placeholder="e.g., Surface Anatomy"
               required
             />
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="semester">Semester</label>
-              <select id="semester" bind:value={formData.semester}>
+              <label for="Timeline">Timeline</label>
+              <select id="Timeline" bind:value={formData.Timeline}>
                 <option value="">Select...</option>
                 <option value="Semester I">Semester I</option>
                 <option value="Semester II">Semester II</option>
                 <option value="Summer">Summer</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="year">Year</label>
-              <select id="year" bind:value={formData.year}>
-                <option value="">Select...</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
               </select>
             </div>
           </div>
@@ -887,33 +873,24 @@
                   const course = courses.find(
                     (c) => c.id === formData.course_id,
                   );
-                  if (course) formData.course_code = course.code;
+                  if (course) formData.course_code = course.CourseID;
                 }}
               >
                 <option value="">Select a course...</option>
                 {#each courses as course}
                   <option value={course.id}
-                    >{course.code} - {course.name}</option
+                    >{course.CourseID} - {course.CourseName}</option
                   >
                 {/each}
               </select>
             </div>
           {/if}
           <div class="form-group">
-            <label for="objective_number">Objective Number</label>
-            <input
-              type="text"
-              id="objective_number"
-              bind:value={formData.objective_number}
-              placeholder="e.g., 1, 2, 3..."
-            />
-          </div>
-          <div class="form-group">
-            <label for="objective_text">Objective Text *</label>
+            <label for="Description">Objective Description *</label>
             <textarea
-              id="objective_text"
-              bind:value={formData.objective_text}
-              placeholder="Enter objective text..."
+              id="Description"
+              bind:value={formData.Description}
+              placeholder="Enter objective description..."
               rows="4"
               required
             ></textarea>
@@ -989,11 +966,11 @@
         </p>
         {#if deleteType === "course" && itemToDelete}
           <p class="delete-item">
-            <strong>{itemToDelete.code}</strong> - {itemToDelete.name}
+            <strong>{itemToDelete.CourseID}</strong> - {itemToDelete.CourseName}
           </p>
         {:else if deleteType === "objective" && itemToDelete}
           <p class="delete-item">
-            {itemToDelete.objective_text?.substring(0, 100)}...
+            {itemToDelete.Description?.substring(0, 100)}...
           </p>
         {:else if deleteType === "standard" && itemToDelete}
           <p class="delete-item">

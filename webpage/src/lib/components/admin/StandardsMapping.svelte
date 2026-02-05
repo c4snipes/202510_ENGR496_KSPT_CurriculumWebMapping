@@ -13,22 +13,22 @@
 	// --- Types ---
 	interface Course {
 		id: string;
-		code?: string;
-		name?: string;
-		course_name?: string;
-		course_code?: string;
-		semester?: string;
-		year?: number;
-		linked_standards?: string[];
-		objectives?: any[];
+		CourseID?: string;
+		CourseName?: string;
+		Timeline?: string;
+		Objectives?: Array<{
+			Description?: string;
+			BloomsLevel?: string[];
+			CAPTEStandards?: string[];
+		}>;
+		importedAt?: string;
 	}
 
 	interface Standard {
 		id: string;
 		objective_code?: string;
 		objective_text?: string;
-		description?: string;
-		text?: string;
+		year?: string;
 	}
 
 	interface ClientMapping {
@@ -120,7 +120,7 @@
 			const q = searchQuery.toLowerCase();
 			return (
 				code.toLowerCase().includes(q) ||
-				(s.objective_text ?? s.description ?? '').toLowerCase().includes(q)
+				(s.objective_text ?? '').toLowerCase().includes(q)
 			);
 		});
 		for (const s of filtered) {
@@ -139,8 +139,8 @@
 		if (!searchQuery) return courses;
 		const q = searchQuery.toLowerCase();
 		return courses.filter((c) => {
-			const code = (c.code ?? c.course_code ?? '').toLowerCase();
-			const name = (c.name ?? c.course_name ?? '').toLowerCase();
+			const code = (c.CourseID ?? '').toLowerCase();
+			const name = (c.CourseName ?? '').toLowerCase();
 			return code.includes(q) || name.includes(q);
 		});
 	});
@@ -179,16 +179,16 @@
 
 	function getStandardDescription(code: string): string {
 		const s = standards.find(
-			(s) => (s.id ?? s.objective_code) === code
+			(s) => s.objective_code === code || s.id === code
 		);
-		return s ? (s.objective_text ?? s.description ?? s.text ?? '') : '';
+		return s ? (s.objective_text ?? '') : '';
 	}
 
 	function getCourseName(code: string): string {
 		const c = courses.find(
-			(c) => (c.code ?? c.course_code) === code || c.id === code
+			(c) => c.CourseID === code || c.id === code
 		);
-		return c ? (c.name ?? c.course_name ?? code) : code;
+		return c ? (c.CourseName ?? code) : code;
 	}
 
 	// Load on mount
@@ -294,7 +294,7 @@
 					</thead>
 					<tbody>
 						{#each filteredCourses as course}
-							{@const code = course.code ?? course.course_code ?? course.id}
+							{@const code = course.CourseID ?? course.id}
 							{@const stdSet = courseToStandards.get(code) ?? new Set()}
 							{@const count = stdSet.size}
 							{@const isExpanded = expandedId === code}
@@ -304,7 +304,7 @@
 								onclick={() => toggleExpand(code)}
 							>
 								<td class="code-cell">{code}</td>
-								<td>{course.name ?? course.course_name ?? '—'}</td>
+								<td>{course.CourseName ?? '—'}</td>
 								<td>
 									<span class="metric-badge {getCoverageClass(count, 5)}">
 										{count}

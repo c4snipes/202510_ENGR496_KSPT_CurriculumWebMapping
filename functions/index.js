@@ -88,7 +88,7 @@ async function getObjectivesBulkCached(objIds) {
   for (let i = 0; i < missing.length; i += 10) {
     const chunk = missing.slice(i, i + 10);
 
-    const qs = await db
+    const qs = await getDb()
       .collection("Courses_Objectives")
       .where(admin.firestore.FieldPath.documentId(), "in", chunk)
       .get();
@@ -106,29 +106,7 @@ async function getObjectivesBulkCached(objIds) {
 app.get("/courses", async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
-    const courses = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-
-    // Collect all objective IDs
-    const allObjIds = [];
-    for (const c of courses) {
-      const ids = Array.isArray(c.objectives) ? c.objectives : [];
-      allObjIds.push(...ids);
-    }
-
-    // Bulk fetch with caching
-    const objectivesById = await getObjectivesBulkCached(allObjIds);
-
-    // Expand objectives for each course
-    const data = courses.map((course) => {
-      const ids = Array.isArray(course.objectives) ? course.objectives : [];
-      const expanded = ids.map((id) => objectivesById.get(id)).filter(Boolean);
-
-      return {
-        ...course,
-        objectives_expanded: expanded,
-      };
-    });
-
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -138,11 +116,7 @@ app.get("/courses", async (req, res) => {
 app.get("/objectives", async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
-    const data = snapshot.docs.map((doc) => {
-      const obj = { id: doc.id, ...doc.data() };
-      objectiveCache.set(doc.id, obj); // warm the cache
-      return obj;
-    });
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -193,7 +167,7 @@ app.post(
   strictRateLimit,
   verifyToken,
   requireRole("admin"),
-  auditLog("create", "courses"),
+  auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
       const { code, name, semester, year, objectives = [] } = req.body;
@@ -242,7 +216,7 @@ app.put(
   strictRateLimit,
   verifyToken,
   requireRole("admin"),
-  auditLog("update", "courses"),
+  auditLog("update", "Courses_Objectives"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -295,7 +269,7 @@ app.delete(
   strictRateLimit,
   verifyToken,
   requireRole("admin"),
-  auditLog("delete", "courses"),
+  auditLog("delete", "Courses_Objectives"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -341,7 +315,7 @@ app.post(
   "/objectives",
   verifyToken,
   requireRole("admin"),
-  auditLog("create", "objectives"),
+  auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
       const { objective_number, objective_text, course_id } = req.body;
@@ -402,7 +376,7 @@ app.put(
   "/objectives/:id",
   verifyToken,
   requireRole("admin"),
-  auditLog("update", "objectives"),
+  auditLog("update", "Courses_Objectives"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -456,7 +430,7 @@ app.delete(
   "/objectives/:id",
   verifyToken,
   requireRole("admin"),
-  auditLog("delete", "objectives"),
+  auditLog("delete", "Courses_Objectives"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -519,27 +493,27 @@ app.post(
   strictRateLimit,
   verifyToken,
   requireRole("admin"),
-  auditLog("create", "capte_standards_v2"),
+  auditLog("create", "Capte_Standards"),
   async (req, res) => {
     try {
-      const { objective_code, full_text, year } = req.body;
+      const { objective_code, objective_text, year } = req.body;
 
-      if (!objective_code || !full_text) {
+      if (!objective_code || !objective_text) {
         return res.status(400).json({
           error: "Validation error",
-          message: "Objective code and full text are required",
+          message: "Objective code and objective text are required",
         });
       }
 
       const standardData = {
         objective_code,
-        full_text,
+        objective_text,
         year: year || null,
         imported_at: admin.firestore.FieldValue.serverTimestamp(),
         created_by: req.user.email,
       };
 
-      const docRef = await db
+      const docRef = await getDb()
         .collection("Capte_Standards")
         .add(standardData);
 
@@ -572,11 +546,11 @@ app.put(
   strictRateLimit,
   verifyToken,
   requireRole("admin"),
-  auditLog("update", "capte_standards_v2"),
+  auditLog("update", "Capte_Standards"),
   async (req, res) => {
     try {
       const { id } = req.params;
-      const { objective_code, full_text, year } = req.body;
+      const { objective_code, objective_text, year } = req.body;
 
       const docRef = getDb().collection("Capte_Standards").doc(id);
       const doc = await docRef.get();
@@ -595,7 +569,7 @@ app.put(
 
       if (objective_code !== undefined)
         updateData.objective_code = objective_code;
-      if (full_text !== undefined) updateData.full_text = full_text;
+      if (objective_text !== undefined) updateData.objective_text = objective_text;
       if (year !== undefined) updateData.year = year;
 
       await docRef.update(updateData);
@@ -627,7 +601,7 @@ app.delete(
   strictRateLimit,
   verifyToken,
   requireRole("admin"),
-  auditLog("delete", "capte_standards_v2"),
+  auditLog("delete", "Capte_Standards"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -1087,7 +1061,7 @@ app.get(
   async (req, res) => {
     try {
       // Get counts by action type
-      const snapshot = await db
+      const snapshot = await getDb()
         .collection("audit_log")
         .orderBy("timestamp", "desc")
         .limit(500) // Limit for performance

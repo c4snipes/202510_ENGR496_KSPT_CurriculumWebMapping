@@ -39,16 +39,17 @@
   let stdLow = 0;
 
   function courseLinkedCount(c: any) {
-    const a = c?.linked_standards;
-    return Array.isArray(a) ? a.length : 0;
+    const objs = Array.isArray(c?.Objectives) ? c.Objectives : [];
+    const standards = new Set(objs.flatMap((o: any) => o.CAPTEStandards || []));
+    return standards.size;
   }
 
   function getCourseLabel(c: any) {
-    return c?.code ?? c?.course_code ?? c?.id ?? "—";
+    return c?.CourseID ?? c?.id ?? "—";
   }
 
   function getCourseName(c: any) {
-    return c?.name ?? c?.course_name ?? "—";
+    return c?.CourseName ?? "—";
   }
 
   function computeAll() {
@@ -72,7 +73,7 @@
       rows: notMeeting.map((c) => ({
         course: getCourseLabel(c),
         name: getCourseName(c),
-        semester: c?.semester ?? "—",
+        semester: c?.Timeline ?? "—",
         linkedStandardsCount: 0
       }))
     };
@@ -82,7 +83,7 @@
       rows: meetingMore.map((c) => ({
         course: getCourseLabel(c),
         name: getCourseName(c),
-        semester: c?.semester ?? "—",
+        semester: c?.Timeline ?? "—",
         linkedStandardsCount: courseLinkedCount(c)
       }))
     };
@@ -92,7 +93,7 @@
       rows: meetingLess.map((c) => ({
         course: getCourseLabel(c),
         name: getCourseName(c),
-        semester: c?.semester ?? "—",
+        semester: c?.Timeline ?? "—",
         linkedStandardsCount: courseLinkedCount(c)
       }))
     };
@@ -100,7 +101,8 @@
     // standards usage counts
     const counts = new Map<string, number>();
     for (const c of courses) {
-      const ls = Array.isArray(c?.linked_standards) ? c.linked_standards : [];
+      const objs = Array.isArray(c?.Objectives) ? c.Objectives : [];
+      const ls = new Set(objs.flatMap((o: any) => o.CAPTEStandards || []));
       for (const sid of ls) {
         const k = String(sid);
         counts.set(k, (counts.get(k) ?? 0) + 1);
