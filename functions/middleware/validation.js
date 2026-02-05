@@ -244,9 +244,8 @@ export {
 /**
  * Generic validation middleware factory
  *
- * Accepts either a Joi schema directly OR an async getter function.
- * index.js passes the getter name as a string and resolves it itself,
- * so by the time this runs the schema is already resolved.
+ * Accepts a resolved Joi schema object.
+ * index.js resolves the async getter before calling this.
  *
  * @param {Joi.Schema} schema - Joi schema to validate against
  * @returns {Function} Express middleware function
@@ -254,9 +253,9 @@ export {
 export function validateRequest(schema) {
   return (req, res, next) => {
     const { error, value } = schema.validate(req.body, {
-      abortEarly: false, // Return all errors, not just first
-      stripUnknown: true, // Remove fields not in schema (security)
-      convert: true, // Type coercion (string "1" -> number 1)
+      abortEarly: false,
+      stripUnknown: true,
+      convert: true,
     });
 
     if (error) {
@@ -273,7 +272,6 @@ export function validateRequest(schema) {
       });
     }
 
-    // Replace req.body with sanitized/validated data
     req.body = value;
     next();
   };
@@ -283,9 +281,6 @@ export function validateRequest(schema) {
 // FIRESTORE ID HELPERS
 // ============================================================================
 
-/**
- * Validate that a string is a valid Firestore document ID
- */
 export function isValidFirestoreId(id) {
   if (typeof id !== "string") return false;
   if (id.length === 0 || id.length > 1500) return false;
@@ -295,9 +290,6 @@ export function isValidFirestoreId(id) {
   return true;
 }
 
-/**
- * Validate array of Firestore document IDs
- */
 export function validateFirestoreIds(ids) {
   if (!Array.isArray(ids)) return [];
   return ids.filter((id) => isValidFirestoreId(id));

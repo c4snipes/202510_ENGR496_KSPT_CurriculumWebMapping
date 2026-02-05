@@ -1,12 +1,12 @@
 /**
  * Rate Limiting Middleware
  *
- * This implementation uses in-memory rate limiting for Cloud Functions.
- * While this resets on cold starts, it provides protection against
- * rapid abuse within a single function instance lifetime.
+ * In-memory rate limiting for Cloud Functions.
+ * Resets on cold starts but protects against rapid abuse
+ * within a single function instance lifetime.
  *
- * All imports are lazy to avoid exceeding Firebase deploy's 10-second
- * timeout when the CLI inspects the module graph.
+ * All imports are lazy to avoid exceeding Firebase deploy's
+ * 10-second timeout when the CLI inspects the module graph.
  */
 
 // ---------------------------------------------------------------------------
@@ -30,7 +30,7 @@ async function getApiLimiter() {
   const RLM = await getRateLimiterMemory();
   _apiLimiter = new RLM({
     points: 100,
-    duration: 15 * 60, // 15 minutes
+    duration: 15 * 60,
     keyPrefix: "api_",
     blockDuration: 0,
   });
@@ -43,7 +43,7 @@ async function getStrictLimiter() {
   const RLM = await getRateLimiterMemory();
   _strictLimiter = new RLM({
     points: 10,
-    duration: 60 * 60, // 1 hour
+    duration: 60 * 60,
     keyPrefix: "strict_",
     blockDuration: 0,
   });
@@ -53,15 +53,6 @@ async function getStrictLimiter() {
 // ---------------------------------------------------------------------------
 // Middleware factory
 // ---------------------------------------------------------------------------
-
-/**
- * Express middleware factory for rate limiting
- *
- * @param {Function} getLimiter - Async getter that returns a RateLimiterMemory
- * @param {Object} options
- * @param {string} options.message - Error message for rate limit exceeded
- * @returns {Function} Express middleware function
- */
 function createRateLimitMiddleware(
   getLimiter,
   { message = "Too many requests" } = {},
@@ -74,11 +65,9 @@ function createRateLimitMiddleware(
       next();
     } catch (rejRes) {
       if (rejRes instanceof Error) {
-        // Internal error – fail open so the API doesn't break
-        console.error("❌ Rate limiter error:", rejRes);
+        console.error("Rate limiter error:", rejRes);
         next();
       } else {
-        // Rate limit exceeded
         const retryAfter = Math.ceil(rejRes.msBeforeNext / 1000) || 60;
         const msBeforeNext = rejRes.msBeforeNext || 60000;
 
@@ -103,17 +92,11 @@ function createRateLimitMiddleware(
 // Pre-built middleware (exported for use in index.js)
 // ---------------------------------------------------------------------------
 
-/**
- * General API rate limit – 100 requests per 15 minutes
- */
 export const apiRateLimit = createRateLimitMiddleware(getApiLimiter, {
   message:
     "Too many requests from this IP, please try again after 15 minutes.",
 });
 
-/**
- * Strict rate limit for admin/auth endpoints – 10 requests per hour
- */
 export const strictRateLimit = createRateLimitMiddleware(getStrictLimiter, {
   message:
     "Too many authentication attempts. Please try again after 1 hour.",
