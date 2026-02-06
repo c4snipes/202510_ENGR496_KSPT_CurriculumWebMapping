@@ -1,13 +1,17 @@
 // src/lib/api.ts
+import { get } from 'svelte/store';
+import { authStore } from '$lib/stores/auth';
+
 export const API_BASE = 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
 
 export async function fetchFromAPI<T>(endpoint: string, options?: RequestInit): Promise<T> {
 	try {
 		const url = `${API_BASE}${endpoint}`;
-		// Merge default headers with provided options
+		const token = get(authStore).token;
 		const defaultOptions: RequestInit = {
 			headers: {
 				'Content-Type': 'application/json',
+				...(token ? { Authorization: `Bearer ${token}` } : {}),
 				...options?.headers
 			},
 			...options

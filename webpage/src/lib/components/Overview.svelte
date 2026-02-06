@@ -6,7 +6,7 @@
 	import { isMobile } from '$lib/stores/viewport';
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
+
 	import {
 		classifyCourse,
 		classifyStandard,
@@ -464,7 +464,7 @@
 			</Table.Root>
 
 			{#if filteredStandards.length === 0}
-				<EmptyState icon="alert" title="No matching standards" subtitle="Try adjusting your search or filters" />
+				<p class="py-8 text-center text-gray-400">No matching standards</p>
 			{/if}
 		</div>
 
@@ -587,7 +587,7 @@
 			</table>
 
 			{#if filteredCourses.length === 0}
-				<EmptyState icon="table" title="No courses found" subtitle="Try adjusting your search or filters" />
+				<p class="py-8 text-center text-gray-400">No courses found</p>
 			{/if}
 		</div>
 

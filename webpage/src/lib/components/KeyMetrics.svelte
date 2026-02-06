@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import Drawer from './Drawer.svelte';
 	import { swrFetch } from '$lib/Cache';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
+
 
 	type Tone = 'good' | 'warn' | 'bad' | 'neutral';
 	type SummaryItem = { label: string; value: any };
@@ -211,7 +211,7 @@
 	</div>
 
 	{#if filtered.length === 0}
-		<EmptyState icon="data" title={emptyStateText} />
+		<p class="py-8 text-center text-gray-400">{emptyStateText}</p>
 	{:else}
 		<div class="tableWrap">
 			<table class="table">
