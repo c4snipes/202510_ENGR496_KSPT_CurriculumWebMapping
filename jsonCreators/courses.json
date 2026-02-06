@@ -1,0 +1,94 @@
+{
+  "PT 634": {
+    "Objectives": {
+      "1": {
+        "BloomsLevel": [],
+        "Description": "Access, critical appraise and integrate scientific literature into introduction/background and methods of a proposed research project."
+      },
+      "2": {
+        "BloomsLevel": [],
+        "Description": "Participate in peer assessment through critical evaluation another group's research proposal."
+      },
+      "3": {
+        "BloomsLevel": [],
+        "Description": "Develop a written research proposal incorporating critical feedback from peers, course instructor, and research advisor(s)."
+      }
+    },
+    "Timeline": "Summer",
+    "Year": 1,
+    "CourseName": "Research I",
+    "CourseID": "PT 634"
+  },
+  "PT 635": {
+    "Objectives": {
+      "1": {
+        "BloomsLevel": [],
+        "Description": "Participate in a service learning project with a community partner to promote health in the underserved."
+      },
+      "2": {
+        "BloomsLevel": [],
+        "Description": "Recognize and challenge any biases and/or stereotypes about individuals from differing groups, moving toward development of appreciation for individual differences."
+      },
+      "3": {
+        "BloomsLevel": [],
+        "Description": "Adapt communication and behaviors to reflect respect for and sensitivity to individual differences."
+      },
+      "4": {
+        "BloomsLevel": [],
+        "Description": "Relate service project experiences to a future career as a physical therapist and health care provider."
+      },
+      "5": {
+        "BloomsLevel": [],
+        "Description": "Demonstrate an awareness of personal strengths and areas for development through provision of a service learning project."
+      },
+      "6": {
+        "BloomsLevel": [],
+        "Description": "Expand a sense of professional and social responsibility beyond those defined by work or job expectations through provision of a service learning project."
+      }
+    },
+    "Timeline": "Summer",
+    "Year": 1,
+    "CourseName": "Service Learning",
+    "CourseID": "PT 635"
+  },
+  "PT 641": {
+    "Objectives": {
+      "1": {
+        "BloomsLevel": [],
+        "Description": "Identify when patients/clients presenting with apparent signs and symptoms of a musculoskeletal origin need further examination or consultation by a physical therapist or referral to another health care professional. This includes both patients who self-refer and those referred to physical therapy by another health care provider"
+      },
+      "2": {
+        "BloomsLevel": [],
+        "Description": "Select the elements required for a comprehensive musculoskeletal history and systems review and relevant information from the patient/client and from other sources needed."
+      },
+      "3": {
+        "BloomsLevel": [],
+        "Description": "Use appropriate standardized tests and measures that address impairments, functional status, and participation"
+      },
+      "4": {
+        "BloomsLevel": [],
+        "Description": "Select when imaging or additional testing might be appropriate in the management  of a patient."
+      },
+      "5": {
+        "BloomsLevel": [],
+        "Description": "Select, and competently administer test and measures appropriate to the pateint's age, diagnosis, and health status including, but not limited to, those that assess: Joint integrity and mobility, mobility (including Locomotion), Muscle Performance (including Strength, Power, Endurance, and Length), pain, posture, rage of motion, reflex integrity, sensory integrity, skeletal integrity."
+      },
+      "6": {
+        "BloomsLevel": [],
+        "Description": "Apply clinical reasoning to synthesize the examination data to determine a differential diagnosis, physical therapy diagnosis, prognosis and appropriate plan of care."
+      },
+      "7": {
+        "BloomsLevel": [],
+        "Description": "Select and administer musculoskeletal interventions consisting of but not limited to manual therapy techniques (including mobilization/manipulation thrust and non-trust techniques), therapeutic exercise, patient/client education."
+      },
+      "8": {
+        "BloomsLevel": [],
+        "Description": "Create a discontinuation of an episode of care plan that optimizes success for the patient in moving along the continuum of care."
+      }
+    },
+    "Timeline": "Semester 1",
+    "Year": 2,
+    "CourseName": "Exam & Intervention_MSK I",
+    "CourseID": "PT 641"
+  }
+}
