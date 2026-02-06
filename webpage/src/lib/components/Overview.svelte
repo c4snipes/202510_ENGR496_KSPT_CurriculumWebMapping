@@ -54,29 +54,33 @@
 		return map;
 	});
 
+	// Safely coerce Firestore map-objects or arrays into a proper JS array
+	function toArray<T>(v: T[] | Record<string, T> | null | undefined): T[] {
+		if (Array.isArray(v)) return v;
+		if (v && typeof v === 'object') return Object.values(v);
+		return [];
+	}
+
 	// Get CAPTE standards for a course, preferring Client_Mappings data over embedded Objectives
 	function getMappedStandards(course: Course): string[] {
 		const code = course.CourseID ?? course.id;
 		const cm = code ? clientMappingByCourse.get(code) : undefined;
-		if (cm?.Objectives?.length) {
-			return cm.Objectives.flatMap((o) => o.CAPTEStandards || []);
-		}
-		return (course.Objectives ?? []).flatMap((o) => o.CAPTEStandards || []);
+		const objs = toArray(cm?.Objectives).length ? toArray(cm?.Objectives) : toArray(course.Objectives);
+		return objs.flatMap((o: any) => toArray(o?.CAPTEStandards));
 	}
 
 	// Get objectives for a course, preferring Client_Mappings data
 	function getMappedObjectives(course: Course): CourseObjective[] {
 		const code = course.CourseID ?? course.id;
 		const cm = code ? clientMappingByCourse.get(code) : undefined;
-		if (cm?.Objectives?.length) {
-			return cm.Objectives;
-		}
-		return course.Objectives ?? [];
+		const cmObjs = toArray(cm?.Objectives);
+		if (cmObjs.length) return cmObjs;
+		return toArray(course.Objectives);
 	}
 
 	const TTL_MS = 10 * 60 * 1000;
 
-	let loading = $state(false);
+	let loading = $state(true);
 	let refreshing = $state(false);
 	let error = $state('');
 	let openIndex: number | null = $state(null);
