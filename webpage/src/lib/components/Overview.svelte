@@ -135,7 +135,7 @@
 				swrFetch<any[]>({
 					key: 'standards',
 					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/capte_standards_v2'),
+					fetcher: () => fetchFromAPI('/Capte_Standards'),
 					setData: (v: any) => (standards = Array.isArray(v) ? v : []),
 					setStatus: (v: any) =>
 						(standardsStatus = typeof v === 'function' ? v(standardsStatus) : v),
@@ -144,16 +144,38 @@
 				swrFetch<any[]>({
 					key: 'courses',
 					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/courses'),
-					setData: (v: any) => (courses = Array.isArray(v) ? v : []),
+					fetcher: () => fetchFromAPI('/Courses_Objectives'),
+					setData: (v: any) => {
+						const arr = Array.isArray(v) ? v : [];
+						courses = arr.map((c: any) => ({
+							...c,
+							code: c.CourseID ?? c.code ?? c.course_code,
+							name: c.CourseName ?? c.name ?? c.course_name,
+							semester: c.Timeline ?? c.semester,
+							objectives: c.Objectives
+								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
+								: (c.objectives ?? []),
+							objectives_expanded: c.Objectives
+								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
+								: (c.objectives_expanded ?? [])
+						}));
+					},
 					setStatus: (v: any) => (coursesStatus = typeof v === 'function' ? v(coursesStatus) : v),
 					forceRefresh
 				}),
 				swrFetch<any[]>({
 					key: 'objectives',
 					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/course_objectives'),
-					setData: (v: any) => (objectives = Array.isArray(v) ? v : []),
+					fetcher: () => fetchFromAPI('/Courses_Objectives'),
+					setData: (v: any) => {
+						const arr = Array.isArray(v) ? v : [];
+						objectives = arr.flatMap((c: any) => {
+							const objs = c.Objectives
+								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
+								: [];
+							return objs.map((o: any) => ({ ...o, courseId: c.CourseID ?? c.id }));
+						});
+					},
 					setStatus: (v: any) =>
 						(objectivesStatus = typeof v === 'function' ? v(objectivesStatus) : v),
 					forceRefresh

@@ -197,17 +197,32 @@
     try {
       if (type === "curriculum") {
         const [coursesResult, objectivesResult] = await Promise.all([
-          fetchFromAPI("/courses"),
-          fetchFromAPI("/objectives"),
+          fetchFromAPI("/Courses_Objectives"),
+          fetchFromAPI("/Courses_Objectives"),
         ]);
-        courses = Array.isArray(coursesResult) ? coursesResult : [];
-        objectives = Array.isArray(objectivesResult) ? objectivesResult : [];
+        const rawCourses = Array.isArray(coursesResult) ? coursesResult : [];
+        courses = rawCourses.map((c: any) => ({
+          ...c,
+          code: c.CourseID ?? c.code,
+          name: c.CourseName ?? c.name,
+          semester: c.Timeline ?? c.semester,
+          objectives_expanded: c.Objectives
+            ? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
+            : (c.objectives_expanded ?? [])
+        }));
+        const rawObjs = Array.isArray(objectivesResult) ? objectivesResult : [];
+        objectives = rawObjs.flatMap((c: any) => {
+          const objs = c.Objectives
+            ? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
+            : [];
+          return objs.map((o: any) => ({ ...o, courseId: c.CourseID ?? c.id }));
+        });
         lastLoadTimestamp = Date.now();
         logger.info(
           `Loaded ${courses.length} courses and ${objectives.length} objectives`,
         );
       } else if (type === "standards") {
-        const result = await fetchFromAPI("/capte_standards_v2");
+        const result = await fetchFromAPI("/Capte_Standards");
         standards = Array.isArray(result) ? result : [];
         lastLoadTimestamp = Date.now();
         logger.info(`Loaded ${standards.length} standards`);

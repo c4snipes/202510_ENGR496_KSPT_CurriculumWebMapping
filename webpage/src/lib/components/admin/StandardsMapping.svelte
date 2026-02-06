@@ -152,13 +152,22 @@
 		error = '';
 		try {
 			const [coursesData, standardsData, mappingsData] = await Promise.all([
-				fetchFromAPI<Course[]>('/courses'),
-				fetchFromAPI<Standard[]>('/capte_standards_v2'),
-				fetchFromAPI<ClientMapping[]>('/client_mappings')
+				fetchFromAPI<any[]>('/Courses_Objectives'),
+				fetchFromAPI<Standard[]>('/Capte_Standards'),
+				fetchFromAPI<any[]>('/Client_Mappings')
 			]);
-			courses = Array.isArray(coursesData) ? coursesData : [];
+			courses = Array.isArray(coursesData) ? coursesData.map((c: any) => ({
+				...c,
+				code: c.CourseID ?? c.code,
+				name: c.CourseName ?? c.name
+			})) : [];
 			standards = Array.isArray(standardsData) ? standardsData : [];
-			clientMappings = Array.isArray(mappingsData) ? mappingsData : [];
+			clientMappings = Array.isArray(mappingsData) ? mappingsData.map((cm: any) => ({
+				...cm,
+				Objectives: cm.Objectives
+					? (Array.isArray(cm.Objectives) ? cm.Objectives : Object.values(cm.Objectives))
+					: []
+			})) : [];
 		} catch (e: any) {
 			error = e?.message ?? 'Failed to load mapping data';
 		} finally {
