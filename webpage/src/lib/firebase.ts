@@ -1,7 +1,6 @@
 // webpage/src/lib/firebase.ts
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth, GoogleAuthProvider } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
 import { env } from '$env/dynamic/public';
 
 // Firebase configuration from environment variables
@@ -13,9 +12,7 @@ const firebaseConfig = {
 
 // Validate configuration
 if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
-	throw new Error(
-		'Missing Firebase configuration. Run: npm run fetch-secrets'
-	);
+	throw new Error('Missing Firebase configuration. Run: npm run fetch-secrets');
 }
 
 // Log configuration in development
@@ -26,5 +23,4 @@ if (import.meta.env.DEV) {
 // Initialize Firebase
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 export const auth: Auth = getAuth(app);
-export const db: Firestore = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();

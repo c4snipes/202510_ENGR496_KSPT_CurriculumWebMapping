@@ -42,6 +42,7 @@
   let courses: any[] = $state([]);
   let objectives: any[] = $state([]);
   let standards: any[] = $state([]);
+  let clientMappings: any[] = $state([]);
   let loading = $state(false);
   let error = $state<string | null>(null);
   let successMessage = $state<string | null>(null);
@@ -213,9 +214,10 @@
 
     try {
       if (type === "curriculum") {
-        const [coursesResult, objectivesResult] = await Promise.all([
+        const [coursesResult, objectivesResult, mappingsResult] = await Promise.all([
           fetchFromAPI("/courses"),
           fetchFromAPI("/objectives"),
+          fetchFromAPI("/client_mappings"),
         ]);
         const rawCourses = Array.isArray(coursesResult) ? coursesResult : [];
         courses = rawCourses.map((c: any) => ({
@@ -234,9 +236,16 @@
             : [];
           return objs.map((o: any) => ({ ...o, courseId: c.CourseID ?? c.id }));
         });
+        const rawMappings = Array.isArray(mappingsResult) ? mappingsResult : [];
+        clientMappings = rawMappings.map((cm: any) => ({
+          ...cm,
+          Objectives: cm.Objectives
+            ? (Array.isArray(cm.Objectives) ? cm.Objectives : Object.values(cm.Objectives))
+            : []
+        }));
         lastLoadTimestamp = Date.now();
         logger.info(
-          `Loaded ${courses.length} courses and ${objectives.length} objectives`,
+          `Loaded ${courses.length} courses, ${objectives.length} objectives, and ${clientMappings.length} client mappings`,
         );
       } else if (type === "standards") {
         const result = await fetchFromAPI("/capte_standards_v2");
@@ -1431,6 +1440,7 @@
 <KeyAlertsPanel
   courses={courses}
   standards={standards}
+  {clientMappings}
   isOpen={showKeyAlerts}
   onClose={() => showKeyAlerts = false}
   position="popup"

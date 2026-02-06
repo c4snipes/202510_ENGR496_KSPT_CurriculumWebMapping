@@ -22,6 +22,13 @@ export interface Course {
 	Objectives: CourseObjective[];
 }
 
+export interface ClientMapping {
+	id: string;
+	CourseID?: string;
+	CourseName?: string;
+	Objectives: CourseObjective[];
+}
+
 export interface AuditLogEntry {
 	id: string;
 	timestamp: string;

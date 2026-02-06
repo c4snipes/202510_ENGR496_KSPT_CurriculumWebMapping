@@ -3,12 +3,21 @@ rules_version = '2';
 /**
  * Firestore Security Rules for KSPT Authentication System
  *
- * Role-based access control (RBAC) with three roles:
+ * Role-based access control (RBAC) with two roles:
  * - admin: Full CRUD access to all collections
  * - viewer: Read-only access
  *
  * Custom claims are stored in Firebase Auth tokens and accessed via:
  * request.auth.token.role
+ *
+ * IMPORTANT: Collection names must match those used in functions/index.js:
+ * - Courses_Objectives (courses + objectives combined)
+ * - Capte_Standards (CAPTE accreditation standards)
+ * - Client_Mappings (course-to-standard mappings)
+ * - AI_Mappings (AI-generated mappings)
+ * - Finalized_Mappings (human-finalized mappings)
+ * - audit_log (audit trail)
+ * - users (user profiles)
  */
 
 service cloud.firestore {
@@ -18,31 +27,18 @@ service cloud.firestore {
     // HELPER FUNCTIONS
     // ========================================================================
 
-    /**
-     * Check if user is authenticated
-     */
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    /**
-     * Get user's role from custom claims
-     * Defaults to 'viewer' if no role is set
-     */
     function getUserRole() {
       return request.auth.token.role != null ? request.auth.token.role : 'viewer';
     }
 
-    /**
-     * Check if user is an admin
-     */
     function isAdmin() {
       return isAuthenticated() && getUserRole() == 'admin';
     }
 
-    /**
-     * Check if user can read (all authenticated users)
-     */
     function canRead() {
       return isAuthenticated();
     }
@@ -52,11 +48,12 @@ service cloud.firestore {
     // ========================================================================
 
     /**
-     * Courses Collection
+     * Courses & Objectives Collection (combined)
+     * Backend uses: collection("Courses_Objectives")
      * - Read: All authenticated users
      * - Create/Update/Delete: Admins only
      */
-    match /courses/{courseId} {
+    match /Courses_Objectives/{docId} {
       allow read: if canRead();
       allow create: if isAdmin();
       allow update: if isAdmin();
@@ -64,29 +61,52 @@ service cloud.firestore {
     }
 
     /**
-     * Objectives Collection
+     * CAPTE Standards Collection
+     * Backend uses: collection("Capte_Standards")
      * - Read: All authenticated users
-     * - Create/Update/Delete: Admins only
+     * - Write: Admins only
      */
-    match /objectives/{objectiveId} {
-      allow read: if canRead();
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    /**
-     * CAPTE Standards Collection (v2)
-     * - Read: All authenticated users
-     * - Write: Admins only (standards should rarely change)
-     */
-    match /capte_standards_v2/{standardId} {
+    match /Capte_Standards/{standardId} {
       allow read: if canRead();
       allow write: if isAdmin();
     }
 
     /**
+     * Client Mappings Collection
+     * Backend uses: collection("Client_Mappings")
+     * - Read: All authenticated users
+     * - Write: Admins only
+     */
+    match /Client_Mappings/{mappingId} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+
+    /**
+     * AI Mappings Collection
+     * Backend uses: collection("AI_Mappings")
+     * - Read: All authenticated users
+     * - Write: Server-side only (Cloud Functions via runAiMapping)
+     */
+    match /AI_Mappings/{mappingId} {
+      allow read: if canRead();
+      allow write: if false;  // Only Cloud Functions can write
+    }
+
+    /**
+     * Finalized Mappings Collection
+     * Backend uses: collection("Finalized_Mappings")
+     * - Read: All authenticated users
+     * - Write: Server-side only (write-protected)
+     */
+    match /Finalized_Mappings/{mappingId} {
+      allow read: if canRead();
+      allow write: if false;  // Only Cloud Functions can write
+    }
+
+    /**
      * Audit Log Collection
+     * Backend uses: collection("audit_log")
      * - Read: Admins only (contains sensitive change history)
      * - Write: Server-side only (Cloud Functions)
      */
@@ -96,52 +116,21 @@ service cloud.firestore {
     }
 
     /**
-     * Accreditation Settings Collection
-     * - Read: All authenticated users
-     * - Write: Admins only
-     */
-    match /accreditation_settings/{settingsId} {
-      allow read: if canRead();
-      allow write: if isAdmin();
-    }
-
-    /**
-     * Course-Objective Mappings Collection
-     * - Read: All authenticated users
-     * - Write: Admins only
-     */
-    match /course_objectives/{mappingId} {
-      allow read: if canRead();
-      allow write: if isAdmin();
-    }
-
-    /**
-     * User Profile Collection (Optional - for future use)
+     * User Profile Collection
+     * Backend uses: collection("users")
      * - Read own profile: All authenticated users
-     * - Write own profile: Owner only
      * - Read any profile: Admins only
+     * - Write own profile: Owner only
      */
     match /users/{userId} {
       allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
       allow write: if isAuthenticated() && request.auth.uid == userId;
     }
 
-    /**
-     * Rate Limits Collection
-     * - Read/Write: Server-side only (Cloud Functions for distributed rate limiting)
-     * - No client access needed
-     */
-    match /rate_limits/{limitId} {
-      allow read, write: if false;  // Only Cloud Functions can access
-    }
-
     // ========================================================================
     // DEFAULT DENY
     // ========================================================================
 
-    /**
-     * Deny all other access by default
-     */
     match /{document=**} {
       allow read, write: if false;
     }

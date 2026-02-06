@@ -20,45 +20,15 @@
 -->
 <script lang="ts">
 	import './admin.css';
-	import { fetchFromAPI } from '$lib/api';
+	import { fetchFromAPI, API_BASE } from '$lib/api';
+	import { authStore } from '$lib/stores/auth';
 	import KeyAlertsPanel from './KeyAlertsPanel.svelte';
-
-
-	// --- Types ---
-	interface Course {
-		id: string;
-		CourseID?: string;
-		CourseName?: string;
-		Timeline?: string;
-		Objectives?: Array<{
-			Description?: string;
-			BloomsLevel?: string[];
-			CAPTEStandards?: string[];
-		}>;
-		importedAt?: string;
-	}
-
-	interface Standard {
-		id: string;
-		objective_code?: string;
-		objective_text?: string;
-		year?: string;
-	}
-
-	interface ClientMapping {
-		id: string;
-		CourseID?: string;
-		CourseName?: string;
-		Objectives?: Array<{
-			Description?: string;
-			BloomsLevel?: string[];
-			CAPTEStandards?: string[];
-		}>;
-	}
+	import { untrack } from 'svelte';
+	import type { CAPTEStandard, Course, ClientMapping } from '$lib/types';
 
 	// --- State ---
 	let courses = $state<Course[]>([]);
-	let standards = $state<Standard[]>([]);
+	let standards = $state<CAPTEStandard[]>([]);
 	let clientMappings = $state<ClientMapping[]>([]);
 	let loading = $state(true);
 	let error = $state('');
@@ -66,6 +36,14 @@
 	let expandedId = $state<string | null>(null);
 	let searchQuery = $state('');
 	let showKeyAlerts = $state(false);
+
+	// --- Editor State ---
+	let editingCourseId = $state<string | null>(null);
+	let editStandards = $state<Set<string>>(new Set());
+	let editSearchQuery = $state('');
+	let saving = $state(false);
+	let saveError = $state('');
+	let saveSuccess = $state('');
 
 
 	// --- Derived ---
@@ -129,7 +107,7 @@
 
 	// Group standards by prefix (7A, 7B, 7C, 7D)
 	let standardsByGroup = $derived.by(() => {
-		const groups = new Map<string, Standard[]>();
+		const groups = new Map<string, CAPTEStandard[]>();
 		const filtered = standards.filter((s) => {
 			const code = (s.id ?? s.objective_code ?? '').toUpperCase();
 			if (!code.startsWith('7')) return false;
@@ -162,6 +140,173 @@
 		});
 	});
 
+	// --- Editor Derived ---
+	let filteredEditStandards = $derived.by(() => {
+		const series7 = standards.filter((s) => {
+			const code = (s.id ?? s.objective_code ?? '').toUpperCase();
+			return code.startsWith('7');
+		});
+		if (!editSearchQuery) return series7;
+		const q = editSearchQuery.toLowerCase();
+		return series7.filter((s) => {
+			const code = (s.id ?? s.objective_code ?? '').toLowerCase();
+			const text = (s.objective_text ?? '').toLowerCase();
+			return code.includes(q) || text.includes(q);
+		});
+	});
+
+	let editStandardsByGroup = $derived.by(() => {
+		const groups = new Map<string, CAPTEStandard[]>();
+		for (const s of filteredEditStandards) {
+			const code = (s.id ?? s.objective_code ?? '').toUpperCase();
+			const match = code.match(/^(7[A-D])/);
+			const group = match ? match[1] : '7-Other';
+			if (!groups.has(group)) groups.set(group, []);
+			groups.get(group)!.push(s);
+		}
+		return groups;
+	});
+
+	// --- Editor Actions ---
+
+	function startEditing(courseCode: string) {
+		editingCourseId = courseCode;
+		editSearchQuery = '';
+		saveError = '';
+		saveSuccess = '';
+		// Load current standards into editable set
+		const currentStds = courseToStandards.get(courseCode) ?? new Set();
+		editStandards = new Set(currentStds);
+	}
+
+	function cancelEditing() {
+		editingCourseId = null;
+		editStandards = new Set();
+		editSearchQuery = '';
+		saveError = '';
+	}
+
+	function toggleEditStandard(stdCode: string) {
+		const next = new Set(editStandards);
+		if (next.has(stdCode)) {
+			next.delete(stdCode);
+		} else {
+			next.add(stdCode);
+		}
+		editStandards = next;
+	}
+
+	async function saveMapping() {
+		if (!editingCourseId) return;
+
+		const token = $authStore.token;
+		if (!token) {
+			saveError = 'Not authenticated. Please sign in again.';
+			return;
+		}
+
+		saving = true;
+		saveError = '';
+		saveSuccess = '';
+
+		try {
+			// Group selected standards by CAPTE section (7A, 7B, 7C, 7D)
+			// so each objective contains related standards rather than one per standard
+			const grouped = new Map<string, string[]>();
+			for (const stdCode of Array.from(editStandards).sort()) {
+				const match = stdCode.toUpperCase().match(/^(7[A-D])/);
+				const section = match ? match[1] : '7-Other';
+				if (!grouped.has(section)) grouped.set(section, []);
+				grouped.get(section)!.push(stdCode);
+			}
+			const objectives = Array.from(grouped.entries())
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([section, codes]) => ({
+					Description: `Section ${section} Standards`,
+					CAPTEStandards: codes
+				}));
+
+			// Find existing client mapping for this course
+			const existing = clientMappings.find(
+				(cm) => (cm.CourseID ?? cm.id) === editingCourseId
+			);
+
+			const course = courses.find(
+				(c) => (c.CourseID ?? c.id) === editingCourseId
+			);
+
+			if (existing) {
+				// UPDATE existing mapping
+				await fetch(`${API_BASE}/client_mappings/${existing.id}`, {
+					method: 'PUT',
+					headers: {
+						'Content-Type': 'application/json',
+						Authorization: `Bearer ${token}`
+					},
+					body: JSON.stringify({ Objectives: objectives })
+				}).then((r) => {
+					if (!r.ok) throw new Error(`HTTP ${r.status}`);
+					return r.json();
+				});
+			} else {
+				// CREATE new mapping
+				await fetch(`${API_BASE}/client_mappings`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						Authorization: `Bearer ${token}`
+					},
+					body: JSON.stringify({
+						CourseID: editingCourseId,
+						CourseName: course?.CourseName ?? null,
+						Objectives: objectives
+					})
+				}).then((r) => {
+					if (!r.ok) throw new Error(`HTTP ${r.status}`);
+					return r.json();
+				});
+			}
+
+			saveSuccess = 'Mapping saved successfully!';
+			setTimeout(() => { saveSuccess = ''; }, 3000);
+
+			// Reload data to reflect changes
+			await loadData();
+			editingCourseId = null;
+			editStandards = new Set();
+		} catch (e: unknown) {
+			saveError = e instanceof Error ? e.message : 'Failed to save mapping';
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function deleteMapping(courseCode: string) {
+		const token = $authStore.token;
+		if (!token) return;
+
+		const existing = clientMappings.find(
+			(cm) => (cm.CourseID ?? cm.id) === courseCode
+		);
+		if (!existing) return;
+
+		if (!confirm(`Remove all standard mappings for ${courseCode}?`)) return;
+
+		saving = true;
+		try {
+			const resp = await fetch(`${API_BASE}/client_mappings/${existing.id}`, {
+				method: 'DELETE',
+				headers: { Authorization: `Bearer ${token}` }
+			});
+			if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+			await loadData();
+		} catch (e: unknown) {
+			saveError = e instanceof Error ? e.message : 'Failed to delete';
+		} finally {
+			saving = false;
+		}
+	}
+
 	// --- Actions ---
 
 	async function loadData() {
@@ -169,30 +314,35 @@
 		error = '';
 		try {
 			const [coursesData, standardsData, mappingsData] = await Promise.all([
-				fetchFromAPI<any[]>('/courses'),
-				fetchFromAPI<Standard[]>('/capte_standards_v2'),
-				fetchFromAPI<any[]>('/client_mappings')
+				fetchFromAPI<Record<string, unknown>[]>('/courses'),
+				fetchFromAPI<CAPTEStandard[]>('/capte_standards_v2'),
+				fetchFromAPI<Record<string, unknown>[]>('/client_mappings')
 			]);
-			courses = Array.isArray(coursesData) ? coursesData.map((c: any) => ({
-				...c,
-				code: c.CourseID ?? c.code,
-				name: c.CourseName ?? c.name
+			courses = Array.isArray(coursesData) ? coursesData.map((c) => ({
+				id: String(c.id ?? ''),
+				CourseID: String(c.CourseID ?? c.code ?? c.course_code ?? ''),
+				CourseName: String(c.CourseName ?? c.name ?? c.course_name ?? ''),
+				Timeline: String(c.Timeline ?? c.semester ?? ''),
+				year: Number(c.year ?? 0),
+				Objectives: Array.isArray(c.Objectives) ? c.Objectives
+					: (c.Objectives ? Object.values(c.Objectives as object) : (c.objectives as Course['Objectives'] ?? []))
 			})) : [];
 			standards = Array.isArray(standardsData) ? standardsData : [];
-			clientMappings = Array.isArray(mappingsData) ? mappingsData.map((cm: any) => ({
-				...cm,
-				Objectives: cm.Objectives
-					? (Array.isArray(cm.Objectives) ? cm.Objectives : Object.values(cm.Objectives))
-					: []
+			clientMappings = Array.isArray(mappingsData) ? mappingsData.map((cm) => ({
+				id: String(cm.id ?? ''),
+				CourseID: cm.CourseID != null ? String(cm.CourseID) : undefined,
+				CourseName: cm.CourseName != null ? String(cm.CourseName) : undefined,
+				Objectives: Array.isArray(cm.Objectives) ? cm.Objectives
+					: (cm.Objectives ? Object.values(cm.Objectives as object) : [])
 			})) : [];
-		} catch (e: any) {
-			error = e?.message ?? 'Failed to load mapping data';
+		} catch (e: unknown) {
+			error = e instanceof Error ? e.message : 'Failed to load mapping data';
 		} finally {
 			loading = false;
 		}
 	}
 
-	function toggleExpand(id: string) {
+	function toggleMappingRow(id: string) {
 		expandedId = expandedId === id ? null : id;
 	}
 
@@ -217,9 +367,9 @@
 		return c ? (c.CourseName ?? code) : code;
 	}
 
-	// Load on mount
+	// Load on mount (untrack prevents re-triggering if loadData reads reactive state)
 	$effect(() => {
-		loadData();
+		void untrack(() => loadData());
 	});
 </script>
 
@@ -249,6 +399,10 @@
 			</button>
 		</div>
 	</div>
+
+	{#if saveSuccess}
+		<div class="success-message">{saveSuccess}</div>
+	{/if}
 
 	{#if loading}
 		<div class="loading">
@@ -337,7 +491,7 @@
 							<tr
 								class="mapping-row"
 								class:expanded={isExpanded}
-								onclick={() => toggleExpand(code)}
+								onclick={() => toggleMappingRow(code)}
 							>
 								<td class="code-cell">{code}</td>
 								<td>{course.CourseName ?? '—'}</td>
@@ -362,20 +516,88 @@
 								<tr class="changes-row">
 									<td colspan="5">
 										<div class="expanded-content">
-											{#if count === 0}
-												<p class="empty-note">No CAPTE standards mapped to this course.</p>
-											{:else}
-												<div class="std-chips">
-													{#each Array.from(stdSet).sort() as stdCode}
-														{@const desc = getStandardDescription(stdCode)}
-														<div class="std-chip">
-															<span class="std-chip-code">{stdCode}</span>
-															{#if desc}
-																<span class="std-chip-desc">{desc.length > 120 ? desc.slice(0, 120) + '...' : desc}</span>
-															{/if}
-														</div>
-													{/each}
+											{#if editingCourseId === code}
+												<!-- Mapping Editor -->
+												<div class="editor-section">
+													<div class="editor-header">
+														<h4>Edit Standards for {code}</h4>
+														<span class="edit-count">{editStandards.size} selected</span>
+													</div>
+
+													{#if saveError}
+														<div class="alert-error">{saveError}</div>
+													{/if}
+
+													<input
+														type="text"
+														class="search-input editor-search"
+														placeholder="Filter standards..."
+														bind:value={editSearchQuery}
+														onclick={(e) => e.stopPropagation()}
+													/>
+
+													<div class="editor-groups">
+														{#each Array.from(editStandardsByGroup.entries()).sort(([a], [b]) => a.localeCompare(b)) as [group, groupStds]}
+															<div class="editor-group">
+																<span class="editor-group-label">{group}</span>
+																<div class="editor-chips">
+																	{#each groupStds as std}
+																		{@const stdCode = std.id ?? std.objective_code ?? ''}
+																		{@const selected = editStandards.has(stdCode)}
+																		<button
+																			type="button"
+																			class="editor-chip"
+																			class:selected
+																			onclick={(e) => { e.stopPropagation(); toggleEditStandard(stdCode); }}
+																			title={std.objective_text ?? ''}
+																		>
+																			{stdCode}
+																		</button>
+																	{/each}
+																</div>
+															</div>
+														{/each}
+													</div>
+
+													<div class="editor-actions">
+														<button class="btn btn-primary btn-sm" onclick={(e) => { e.stopPropagation(); saveMapping(); }} disabled={saving}>
+															{saving ? 'Saving...' : 'Save Mapping'}
+														</button>
+														<button class="btn btn-secondary btn-sm" onclick={(e) => { e.stopPropagation(); cancelEditing(); }} disabled={saving}>
+															Cancel
+														</button>
+													</div>
 												</div>
+											{:else}
+												<!-- Read-only view with edit button -->
+												{#if count === 0}
+													<p class="empty-note">No CAPTE standards mapped to this course.</p>
+												{:else}
+													<div class="std-chips">
+														{#each Array.from(stdSet).sort() as stdCode}
+															{@const desc = getStandardDescription(stdCode)}
+															<div class="std-chip">
+																<span class="std-chip-code">{stdCode}</span>
+																{#if desc}
+																	<span class="std-chip-desc">{desc.length > 120 ? desc.slice(0, 120) + '...' : desc}</span>
+																{/if}
+															</div>
+														{/each}
+													</div>
+												{/if}
+
+												{#if $authStore.role === 'admin'}
+													<div class="expanded-actions">
+														<button class="btn btn-primary btn-sm" onclick={(e) => { e.stopPropagation(); startEditing(code); }}>
+															Edit Mappings
+														</button>
+														{#if count > 0}
+															<button class="btn btn-danger btn-sm" onclick={(e) => { e.stopPropagation(); deleteMapping(code); }} disabled={saving}>
+																Remove All
+															</button>
+														{/if}
+													</div>
+												{/if}
 											{/if}
 										</div>
 									</td>
@@ -409,11 +631,11 @@
 									{@const code = std.id ?? std.objective_code ?? ''}
 									{@const linkedCourses = standardToCourses.get(code) ?? new Set()}
 									{@const isExpanded = expandedId === code}
-									{@const text = std.objective_text ?? std.description ?? std.text ?? ''}
+									{@const text = std.objective_text ?? std.description ?? ''}
 									<tr
 										class="mapping-row"
 										class:expanded={isExpanded}
-										onclick={() => toggleExpand(code)}
+										onclick={() => toggleMappingRow(code)}
 									>
 										<td class="code-cell">{code}</td>
 										<td class="description-cell">
@@ -642,6 +864,116 @@
 		border-bottom: 2px solid var(--admin-primary);
 	}
 
+	/* Editor Section */
+	.editor-section {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.editor-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.editor-header h4 {
+		margin: 0;
+		font-size: var(--admin-font-base);
+		font-weight: 600;
+		color: var(--admin-gray-900);
+	}
+
+	.edit-count {
+		font-size: var(--admin-font-sm);
+		color: var(--admin-primary);
+		font-weight: 600;
+		background: var(--admin-primary-bg);
+		padding: 0.2rem 0.6rem;
+		border-radius: var(--admin-radius-full);
+	}
+
+	.editor-search {
+		max-width: 300px;
+	}
+
+	.editor-groups {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		max-height: 320px;
+		overflow-y: auto;
+		padding-right: 0.25rem;
+	}
+
+	.editor-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+
+	.editor-group-label {
+		font-size: var(--admin-font-sm);
+		font-weight: 700;
+		color: var(--admin-gray-700);
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+	}
+
+	.editor-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+
+	.editor-chip {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.3rem 0.6rem;
+		border: 1px solid var(--admin-gray-300);
+		border-radius: var(--admin-radius-full);
+		font-size: var(--admin-font-sm);
+		font-family: monospace;
+		font-weight: 500;
+		color: var(--admin-gray-600);
+		background: var(--admin-white);
+		cursor: pointer;
+		transition: all 0.15s ease;
+	}
+
+	.editor-chip:hover {
+		border-color: var(--admin-primary);
+		color: var(--admin-primary);
+		background: var(--admin-primary-bg-soft);
+	}
+
+	.editor-chip.selected {
+		background: var(--admin-primary);
+		color: var(--admin-white);
+		border-color: var(--admin-primary);
+	}
+
+	.editor-chip.selected:hover {
+		background: var(--admin-primary-dark);
+		border-color: var(--admin-primary-dark);
+		color: var(--admin-white);
+	}
+
+	.editor-actions {
+		display: flex;
+		gap: 0.5rem;
+		padding-top: 0.5rem;
+		border-top: 1px solid var(--admin-gray-200);
+	}
+
+	.expanded-actions {
+		display: flex;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--admin-gray-200);
+	}
+
 	/* Responsive */
 	@media (max-width: 768px) {
 		.summary-bar {
@@ -656,6 +988,14 @@
 			flex-direction: column;
 			gap: 0.25rem;
 		}
+
+		.editor-groups {
+			max-height: 240px;
+		}
+
+		.editor-search {
+			max-width: 100%;
+		}
 	}
 </style>
 
@@ -663,6 +1003,7 @@
 <KeyAlertsPanel
 	courses={courses}
 	standards={standards}
+	clientMappings={clientMappings}
 	isOpen={showKeyAlerts}
 	onClose={() => showKeyAlerts = false}
 	position="popup"

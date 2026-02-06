@@ -103,7 +103,7 @@ async function getObjectivesBulkCached(objIds) {
   return byId;
 }
 
-app.get("/courses", async (req, res) => {
+app.get("/courses", verifyToken, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -113,7 +113,7 @@ app.get("/courses", async (req, res) => {
   }
 });
 
-app.get("/objectives", async (req, res) => {
+app.get("/objectives", verifyToken, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -123,7 +123,7 @@ app.get("/objectives", async (req, res) => {
   }
 });
 
-app.get("/capte_standards_v2", async (req, res) => {
+app.get("/capte_standards_v2", verifyToken, async (req, res) => {
   try {
     // Check cache first
     const cachedAll = standardCache.get("__all__");
@@ -143,7 +143,7 @@ app.get("/capte_standards_v2", async (req, res) => {
   }
 });
 
-app.get("/client_mappings", async (req, res) => {
+app.get("/client_mappings", verifyToken, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Client_Mappings").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -152,6 +152,153 @@ app.get("/client_mappings", async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// =====================================================
+// CLIENT MAPPING CRUD OPERATIONS
+// =====================================================
+
+/**
+ * Create a client mapping
+ * @route POST /client_mappings
+ * @access Private - requires admin role
+ */
+app.post(
+  "/client_mappings",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Client_Mappings"),
+  async (req, res) => {
+    try {
+      const { CourseID, CourseName, Objectives = [] } = req.body;
+
+      if (!CourseID) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "CourseID is required",
+        });
+      }
+
+      const mappingData = {
+        CourseID,
+        CourseName: CourseName || null,
+        Objectives: Array.isArray(Objectives) ? Objectives : [],
+        created_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        created_by: req.user.email,
+      };
+
+      const docRef = await getDb()
+        .collection("Client_Mappings")
+        .add(mappingData);
+
+      console.log(
+        `✅ Client mapping created by ${req.user.email}: ${CourseID}`,
+      );
+
+      res.status(201).json({
+        success: true,
+        message: "Client mapping created successfully",
+        mapping: { id: docRef.id, ...mappingData },
+      });
+    } catch (err) {
+      console.error("Error creating client mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Update a client mapping
+ * @route PUT /client_mappings/:id
+ * @access Private - requires admin role
+ */
+app.put(
+  "/client_mappings/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("update", "Client_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { CourseID, CourseName, Objectives } = req.body;
+
+      const docRef = getDb().collection("Client_Mappings").doc(id);
+      const doc = await docRef.get();
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Client mapping not found",
+        });
+      }
+
+      const updateData = {
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      };
+
+      if (CourseID !== undefined) updateData.CourseID = CourseID;
+      if (CourseName !== undefined) updateData.CourseName = CourseName;
+      if (Objectives !== undefined)
+        updateData.Objectives = Array.isArray(Objectives) ? Objectives : [];
+
+      await docRef.update(updateData);
+
+      console.log(`✅ Client mapping updated by ${req.user.email}: ${id}`);
+
+      res.json({
+        success: true,
+        message: "Client mapping updated successfully",
+        mapping: { id, ...doc.data(), ...updateData },
+      });
+    } catch (err) {
+      console.error("Error updating client mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Delete a client mapping
+ * @route DELETE /client_mappings/:id
+ * @access Private - requires admin role
+ */
+app.delete(
+  "/client_mappings/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("delete", "Client_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const docRef = getDb().collection("Client_Mappings").doc(id);
+      const doc = await docRef.get();
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Client mapping not found",
+        });
+      }
+
+      await docRef.delete();
+
+      console.log(`✅ Client mapping deleted by ${req.user.email}: ${id}`);
+
+      res.json({
+        success: true,
+        message: "Client mapping deleted successfully",
+      });
+    } catch (err) {
+      console.error("Error deleting client mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
 
 // =====================================================
 // COURSE CRUD OPERATIONS
@@ -190,7 +337,9 @@ app.post(
         created_by: req.user.email,
       };
 
-      const docRef = await getDb().collection("Courses_Objectives").add(courseData);
+      const docRef = await getDb()
+        .collection("Courses_Objectives")
+        .add(courseData);
 
       console.log(`✅ Course created by ${req.user.email}: ${code} - ${name}`);
 
@@ -335,20 +484,22 @@ app.post(
         created_by: req.user.email,
       };
 
-      const docRef = await getDb().collection("Courses_Objectives").add(objectiveData);
+      const docRef = await getDb()
+        .collection("Courses_Objectives")
+        .add(objectiveData);
       // Fetches courses + standards from API, normalizes Objectives arrays
       // (handles both array and object shapes from Firestore), and timestamps the load
       // If course_id is provided, add this objective to the course's objectives array
       if (course_id) {
-        const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
+        const courseRef = getDb()
+          .collection("Courses_Objectives")
+          .doc(course_id);
         await courseRef.update({
           objectives: admin.firestore.FieldValue.arrayUnion(docRef.id),
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
           updated_by: req.user.email,
         });
-        console.log(
-          `✅ Added objective ${docRef.id} to course ${course_id}`,
-        );
+        console.log(`✅ Added objective ${docRef.id} to course ${course_id}`);
       }
 
       // Clear cache
@@ -453,15 +604,15 @@ app.delete(
 
       // If this objective was linked to a course, remove it from the course's objectives array
       if (course_id) {
-        const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
+        const courseRef = getDb()
+          .collection("Courses_Objectives")
+          .doc(course_id);
         await courseRef.update({
           objectives: admin.firestore.FieldValue.arrayRemove(id),
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
           updated_by: req.user.email,
         });
-        console.log(
-          `✅ Removed objective ${id} from course ${course_id}`,
-        );
+        console.log(`✅ Removed objective ${id} from course ${course_id}`);
       }
 
       // Clear cache
@@ -570,7 +721,8 @@ app.put(
 
       if (objective_code !== undefined)
         updateData.objective_code = objective_code;
-      if (objective_text !== undefined) updateData.objective_text = objective_text;
+      if (objective_text !== undefined)
+        updateData.objective_text = objective_text;
       if (year !== undefined) updateData.year = year;
 
       await docRef.update(updateData);
@@ -638,7 +790,7 @@ app.delete(
   },
 );
 
-app.get("/course_objectives", async (req, res) => {
+app.get("/course_objectives", verifyToken, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -654,7 +806,7 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
-      "Authentication required"
+      "Authentication required",
     );
   }
 
@@ -662,19 +814,25 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
   if (!objectiveId) {
     throw new functions.https.HttpsError(
       "invalid-argument",
-      "objectiveId is required"
+      "objectiveId is required",
     );
   }
 
   // Fetch the objective
-  const objSnap = await getDb().collection("Courses_Objectives").doc(objectiveId).get();
+  const objSnap = await getDb()
+    .collection("Courses_Objectives")
+    .doc(objectiveId)
+    .get();
   if (!objSnap.exists) {
     throw new functions.https.HttpsError("not-found", "Objective not found");
   }
   const objective = objSnap.data();
 
   // Guard: do not overwrite human-finalized mappings
-  const finalSnap = await getDb().collection("Finalized_Mappings").doc(objectiveId).get();
+  const finalSnap = await getDb()
+    .collection("Finalized_Mappings")
+    .doc(objectiveId)
+    .get();
   if (finalSnap.exists && finalSnap.data().source === "human") {
     return { skipped: true };
   }
@@ -683,10 +841,13 @@ export const runAiMapping = functions.https.onCall(async (data, context) => {
   const aiResult = await runGeminiMapping(objective.text);
 
   // Save AI output to Firestore
-  await getDb().collection("AI_Mappings").doc(objectiveId).set({
-    ...aiResult,
-    generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-  });
+  await getDb()
+    .collection("AI_Mappings")
+    .doc(objectiveId)
+    .set({
+      ...aiResult,
+      generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
 
   return { success: true };
 });

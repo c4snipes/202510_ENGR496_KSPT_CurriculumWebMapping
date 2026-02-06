@@ -25,10 +25,22 @@
 
 	let courses: Course[] = [];
 	let standards: CAPTEStandard[] = [];
+	let clientMappings: any[] = [];
 	let metrics: MetricResult[] = [];
+
+	// Build Client_Mappings lookup for authoritative mapping data
+	let clientMappingByCourse: Map<string, any> = new Map();
 
 	function getCourseLabel(c: Course) {
 		return c.CourseID ?? '—';
+	}
+
+	// Get objectives for a course, preferring Client_Mappings data
+	function getMappedObjectives(course: Course): any[] {
+		const code = course.CourseID;
+		const cm = clientMappingByCourse.get(code);
+		if (cm?.Objectives?.length) return cm.Objectives;
+		return course.Objectives ?? [];
 	}
 
 	function buildRows(m: MetricResult, courses: Course[], standards: CAPTEStandard[]) {
@@ -86,8 +98,9 @@
 	function buildUsageMap(courses: Course[]) {
 		const map = new Map<string, number>();
 		for (const c of courses) {
+			const objs = getMappedObjectives(c);
 			const linked = new Set(
-				(c.Objectives ?? []).flatMap((o) => o.CAPTEStandards ?? [])
+				objs.flatMap((o: any) => o.CAPTEStandards ?? [])
 			);
 			for (const sid of linked) {
 				map.set(String(sid), (map.get(String(sid)) ?? 0) + 1);
@@ -137,6 +150,19 @@
 	onMount(() => {
 		courses = readCacheData<Course[]>('courses') ?? [];
 		standards = readCacheData<CAPTEStandard[]>('standards') ?? [];
+		const rawMappings = readCacheData<any[]>('client_mappings') ?? [];
+		clientMappings = rawMappings.map((cm: any) => ({
+			...cm,
+			Objectives: cm.Objectives
+				? (Array.isArray(cm.Objectives) ? cm.Objectives : Object.values(cm.Objectives))
+				: []
+		}));
+		// Build the lookup map
+		clientMappingByCourse = new Map();
+		for (const cm of clientMappings) {
+			const code = cm.CourseID ?? cm.id;
+			clientMappingByCourse.set(code, cm);
+		}
 		const result = computeMetrics(courses, standards, loadCustomThresholds());
 		metrics = result.metrics;
 	});

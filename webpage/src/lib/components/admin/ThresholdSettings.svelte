@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import {
     DEFAULT_THRESHOLDS,
     loadCustomThresholds,
@@ -13,15 +14,17 @@
   let standardLow = $state(DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT);
   let saved = $state(false);
 
-  // Load saved thresholds on mount
+  // Load saved thresholds on mount (untrack prevents re-triggering from $state writes)
   $effect(() => {
-    const custom = loadCustomThresholds();
-    if (custom) {
-      courseHigh = custom.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT;
-      courseLow = custom.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT;
-      standardHigh = custom.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT;
-      standardLow = custom.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT;
-    }
+    void untrack(() => {
+      const custom = loadCustomThresholds();
+      if (custom) {
+        courseHigh = custom.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT;
+        courseLow = custom.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT;
+        standardHigh = custom.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT;
+        standardLow = custom.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT;
+      }
+    });
   });
 
   function handleSave() {

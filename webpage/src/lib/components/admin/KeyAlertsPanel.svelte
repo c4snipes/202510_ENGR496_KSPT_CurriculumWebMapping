@@ -5,10 +5,10 @@
  -->
 <script lang="ts">
 	import './admin.css';
+	import { untrack } from 'svelte';
 	import MiniChart from '$lib/components/MiniChart.svelte';
 	import {
 		computeMetrics,
-		courseLinkedCount,
 		loadCustomThresholds,
 		saveCustomThresholds,
 		resetCustomThresholds,
@@ -21,6 +21,7 @@
 	interface Props {
 		courses?: any[];
 		standards?: any[];
+		clientMappings?: any[];
 		isOpen?: boolean;
 		onClose?: () => void;
 		position?: 'sidebar' | 'popup';
@@ -30,11 +31,40 @@
 	let {
 		courses = [],
 		standards = [],
+		clientMappings = [],
 		isOpen = false,
 		onClose = () => {},
 		position = 'sidebar',
 		customThresholds = null
 	}: Props = $props();
+
+	// Build lookup from Client_Mappings for richer mapping data
+	let clientMappingByCourse = $derived.by(() => {
+		const map = new Map<string, any>();
+		for (const cm of clientMappings) {
+			const code = cm.CourseID ?? cm.id;
+			map.set(code, cm);
+		}
+		return map;
+	});
+
+	// Get linked standard count using Client_Mappings when available
+	function getMappedLinkedCount(course: any): number {
+		const code = course.CourseID ?? course.id;
+		const cm = clientMappingByCourse.get(code);
+		const objs = cm?.Objectives?.length ? cm.Objectives : (course.Objectives ?? []);
+		const linkedStandards = new Set<string>();
+		if (Array.isArray(objs)) {
+			for (const obj of objs) {
+				if (Array.isArray(obj.CAPTEStandards)) {
+					for (const std of obj.CAPTEStandards) {
+						if (std) linkedStandards.add(String(std));
+					}
+				}
+			}
+		}
+		return linkedStandards.size;
+	}
 
 	// Use metricsEngine for consistent computation
 	let metricsOutput = $derived.by(() => {
@@ -51,10 +81,12 @@
 		const courseLowCount = Math.ceil((t.courseLowPercent / 100) * totalStandards);
 		const standardHighCount = Math.ceil((t.standardHighPercent / 100) * totalCourses);
 
-		// Build usage map for standards
+		// Build usage map for standards using Client_Mappings when available
 		const usageMap = new Map<string, number>();
 		for (const c of courses) {
-			const objs = Array.isArray(c?.Objectives) ? c.Objectives : [];
+			const code = c.CourseID ?? c.id;
+			const cm = clientMappingByCourse.get(code);
+			const objs = cm?.Objectives?.length ? cm.Objectives : (Array.isArray(c?.Objectives) ? c.Objectives : []);
 			const stdSet = new Set(objs.flatMap((o: any) => o.CAPTEStandards || []));
 			for (const sid of stdSet) {
 				usageMap.set(String(sid), (usageMap.get(String(sid)) ?? 0) + 1);
@@ -66,7 +98,7 @@
 
 			switch (metric.key) {
 				case 'm1': { // Unlinked courses
-					const items = courses.filter(c => courseLinkedCount(c) === 0);
+					const items = courses.filter(c => getMappedLinkedCount(c) === 0);
 					details = items.slice(0, 5).map(c =>
 						`${c.CourseID ?? c.id}: ${c.CourseName ?? 'Unnamed'}`
 					);
@@ -74,20 +106,20 @@
 					break;
 				}
 				case 'm2': { // Over-linked courses
-					const items = courses.filter(c => courseLinkedCount(c) > courseHighCount);
+					const items = courses.filter(c => getMappedLinkedCount(c) > courseHighCount);
 					details = items.slice(0, 5).map(c =>
-						`${c.CourseID ?? c.id}: ${courseLinkedCount(c)} standards`
+						`${c.CourseID ?? c.id}: ${getMappedLinkedCount(c)} standards`
 					);
 					if (items.length > 5) details.push(`...and ${items.length - 5} more`);
 					break;
 				}
 				case 'm3': { // Under-linked courses
 					const items = courses.filter(c => {
-						const count = courseLinkedCount(c);
+						const count = getMappedLinkedCount(c);
 						return count > 0 && count < courseLowCount;
 					});
 					details = items.slice(0, 5).map(c =>
-						`${c.CourseID ?? c.id}: ${courseLinkedCount(c)} standards`
+						`${c.CourseID ?? c.id}: ${getMappedLinkedCount(c)} standards`
 					);
 					if (items.length > 5) details.push(`...and ${items.length - 5} more`);
 					break;
@@ -130,15 +162,17 @@
 	let standardHigh = $state(DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT);
 	let standardLow = $state(DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT);
 
-	// Load saved thresholds on mount
+	// Load saved thresholds on mount (untrack prevents re-triggering from $state writes)
 	$effect(() => {
-		const custom = loadCustomThresholds();
-		if (custom) {
-			courseHigh = custom.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT;
-			courseLow = custom.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT;
-			standardHigh = custom.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT;
-			standardLow = custom.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT;
-		}
+		void untrack(() => {
+			const custom = loadCustomThresholds();
+			if (custom) {
+				courseHigh = custom.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT;
+				courseLow = custom.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT;
+				standardHigh = custom.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT;
+				standardLow = custom.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT;
+			}
+		});
 	});
 
 	function handleSaveThresholds() {

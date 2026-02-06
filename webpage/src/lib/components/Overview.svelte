@@ -16,16 +16,20 @@
 	import type { AlertTone } from '$lib/utils/metricsEngine';
 	import Palette from '@lucide/svelte/icons/palette';
 	import StandardCell from '$lib/components/StandardCell.svelte';
+	import type { CAPTEStandard, Course, CourseObjective, ClientMapping } from '$lib/types';
 
-	let activeTab: 'accreditation' | 'course' = 'accreditation';
+	let activeTab: 'accreditation' | 'course' = $state('accreditation');
 
-	let standards: any[] = [];
-	let courses: any[] = [];
-	let objectives: any[] = [];
+	let standards: CAPTEStandard[] = $state([]);
+	let courses: Course[] = $state([]);
+	let objectives: (CourseObjective & { courseId: string })[] = $state([]);
+	let clientMappings: ClientMapping[] = $state([]);
 
-	let standardsStatus: any = null;
-	let coursesStatus: any = null;
-	let objectivesStatus: any = null;
+	type FetchStatus = { stale?: boolean; error?: string } | null;
+	let standardsStatus: FetchStatus = $state(null);
+	let coursesStatus: FetchStatus = $state(null);
+	let objectivesStatus: FetchStatus = $state(null);
+	let clientMappingsStatus: FetchStatus = $state(null);
 
 	let showRowColoring = $state(false);
 	let resolvedThresholds = $derived(
@@ -40,19 +44,49 @@
 		return '';
 	}
 
+	// Build course→standards mapping from Client_Mappings for richer mapping data
+	let clientMappingByCourse = $derived.by(() => {
+		const map = new Map<string, ClientMapping>();
+		for (const cm of clientMappings) {
+			const code = cm.CourseID ?? cm.id;
+			map.set(code, cm);
+		}
+		return map;
+	});
+
+	// Get CAPTE standards for a course, preferring Client_Mappings data over embedded Objectives
+	function getMappedStandards(course: Course): string[] {
+		const code = course.CourseID ?? course.id;
+		const cm = code ? clientMappingByCourse.get(code) : undefined;
+		if (cm?.Objectives?.length) {
+			return cm.Objectives.flatMap((o) => o.CAPTEStandards || []);
+		}
+		return (course.Objectives ?? []).flatMap((o) => o.CAPTEStandards || []);
+	}
+
+	// Get objectives for a course, preferring Client_Mappings data
+	function getMappedObjectives(course: Course): CourseObjective[] {
+		const code = course.CourseID ?? course.id;
+		const cm = code ? clientMappingByCourse.get(code) : undefined;
+		if (cm?.Objectives?.length) {
+			return cm.Objectives;
+		}
+		return course.Objectives ?? [];
+	}
+
 	const TTL_MS = 10 * 60 * 1000;
 
-	let loading = false;
-	let refreshing = false;
-	let error = '';
-	let openIndex: number | null = null;
-	let searchQuery = '';
-	let selectedSemester: string | null = null;
-	let selectedYear: number | null = null;
+	let loading = $state(false);
+	let refreshing = $state(false);
+	let error = $state('');
+	let openIndex: number | null = $state(null);
+	let searchQuery = $state('');
+	let selectedSemester: string | null = $state(null);
+	let selectedYear: number | null = $state(null);
 
 	// Debounce helper
 	let searchDebounceTimer: ReturnType<typeof setTimeout>;
-	let debouncedSearchQuery = searchQuery;
+	let debouncedSearchQuery = $state(searchQuery);
 
 	function debounceSearch(value: string, delay = 250) {
 		clearTimeout(searchDebounceTimer);
@@ -64,18 +98,18 @@
 	onDestroy(() => clearTimeout(searchDebounceTimer));
 
 	// Expansion state
-	let expandedRows = new Set<number>();
-	let expandedObjectives = new Set<number>();
-	let mobileDisplayMode: 'compact' | 'details' = 'compact';
-	let expandedDetailRows = new Set<number>();
+	let expandedRows = $state(new Set<number>());
+	let expandedObjectives = $state(new Set<number>());
+	let mobileDisplayMode: 'compact' | 'details' = $state<'compact' | 'details'>('compact');
+	let expandedDetailRows = $state(new Set<number>());
 
 	function toggleMobileDisplayMode() {
 		mobileDisplayMode = mobileDisplayMode === 'compact' ? 'details' : 'compact';
 	}
 
 
-	let currentPage = 1;
-	let itemsPerPage = 25;
+	let currentPage = $state(1);
+	let itemsPerPage = $state(25);
 
 	// --- CSV helpers ---
 	function escapeCsvCell(value: string): string {
@@ -108,11 +142,9 @@
 	function downloadCoursesCsv() {
 		const headers = ['Course Code', 'Course Name', 'Semester', 'Year', 'CAPTE Standards', 'Objectives'];
 		const rows = filteredCourses.map((c) => {
-			const capteStandards = (c.Objectives ?? [])
-				.flatMap((o: any) => o.CAPTEStandards || [])
-				.join('; ');
-			const objectiveDescs = (c.Objectives ?? [])
-				.map((o: any) => o.Description ?? '')
+			const capteStandards = getMappedStandards(c).join('; ');
+			const objectiveDescs = getMappedObjectives(c)
+				.map((o) => o.Description ?? '')
 				.filter(Boolean)
 				.join('; ');
 			return [
@@ -128,10 +160,10 @@
 		downloadCsv('course_mappings.csv', csv);
 	}
 
-	const text = (v: any, fallback = '—') =>
+	const text = (v: string | number | null | undefined, fallback = '—') =>
 		v === null || v === undefined || v === '' ? fallback : v;
 
-	const arrList = (a: any, fallback = '—') =>
+	const arrList = (a: string[] | undefined | null, fallback = '—') =>
 		Array.isArray(a) && a.length ? a.join(', ') : fallback;
 
 	function preview(s: string, limit = 220) {
@@ -187,62 +219,81 @@
 	}
 
 	async function refreshAll(forceRefresh = false) {
-		error = '';
-		openIndex = null;
-		searchQuery = '';
-		currentPage = 1;
+			error = '';
+			openIndex = null;
+			searchQuery = '';
+			currentPage = 1;
 
-		refreshing = forceRefresh;
-		loading = !(standards.length || courses.length || objectives.length);
+			refreshing = forceRefresh;
+			loading = !(standards.length || courses.length || objectives.length);
 
-		try {
-			await Promise.all([
-				swrFetch<any[]>({
-					key: 'standards',
-					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/capte_standards_v2'),
-					setData: (v: any) => (standards = Array.isArray(v) ? v : []),
-					setStatus: (v: any) =>
-						(standardsStatus = typeof v === 'function' ? v(standardsStatus) : v),
-					forceRefresh
-				}),
-				swrFetch<any[]>({
-					key: 'courses',
-					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/courses'),
-					setData: (v: any) => {
-						const arr = Array.isArray(v) ? v : [];
-						courses = arr.map((c: any) => ({
-							...c,
-							code: c.CourseID ?? c.code ?? c.course_code,
-							name: c.CourseName ?? c.name ?? c.course_name,
-							semester: c.Timeline ?? c.semester,
-							objectives: c.Objectives
-								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
-								: (c.objectives ?? []),
-							objectives_expanded: c.Objectives
-								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
-								: (c.objectives_expanded ?? [])
-						}));
-						// Derive objectives from courses data (avoids duplicate /courses fetch)
-						objectives = arr.flatMap((c: any) => {
-							const objs = c.Objectives
-								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
-								: [];
-							return objs.map((o: any) => ({ ...o, courseId: c.CourseID ?? c.id }));
-						});
-					},
-					setStatus: (v: any) => (coursesStatus = typeof v === 'function' ? v(coursesStatus) : v),
-					forceRefresh
-				})
-			]);
-		} catch (e: any) {
-			error = e?.message ?? 'Failed to fetch';
-		} finally {
-			loading = false;
-			refreshing = false;
+			try {
+				await Promise.all([
+					swrFetch<CAPTEStandard[]>({
+						key: 'standards',
+						ttlMs: TTL_MS,
+						fetcher: () => fetchFromAPI<CAPTEStandard[]>('/capte_standards_v2'),
+						setData: (v) => {
+							// coerce unknown incoming data safely to our expected shape
+							standards = Array.isArray(v) ? (v as CAPTEStandard[]) : [];
+						},
+						setStatus: (v) =>
+							// swrFetch may pass a Status or a function updater; coerce to any to satisfy types
+							(standardsStatus = typeof v === 'function' ? (v(standardsStatus as any) as FetchStatus) : (v as FetchStatus)),
+						forceRefresh
+					}),
+					swrFetch<Course[]>({
+						key: 'courses',
+						ttlMs: TTL_MS,
+						fetcher: () => fetchFromAPI<Course[]>('/courses'),
+						setData: (v) => {
+							// Treat incoming v as unknown first to avoid incorrect direct casting
+							const arr = Array.isArray(v) ? (v as unknown as Record<string, unknown>[]) : [];
+							courses = arr.map((c) => ({
+								...(c as any),
+								CourseID: ((c as any).CourseID ?? (c as any).code ?? (c as any).course_code) as string,
+								CourseName: ((c as any).CourseName ?? (c as any).name ?? (c as any).course_name) as string,
+								Timeline: ((c as any).Timeline ?? (c as any).semester) as string,
+								year: ((c as any).year ?? 0) as number,
+								Objectives: (c as any).Objectives
+									? (Array.isArray((c as any).Objectives) ? (c as any).Objectives : Object.values((c as any).Objectives as object))
+									: ((c as any).objectives as CourseObjective[] ?? [])
+							})) as Course[];
+							objectives = arr.flatMap((c) => {
+								const objs = (c as any).Objectives
+									? (Array.isArray((c as any).Objectives) ? (c as any).Objectives : Object.values((c as any).Objectives as object))
+									: [];
+								return (objs as CourseObjective[]).map((o) => ({ ...o, courseId: ((c as any).CourseID ?? (c as any).id) as string }));
+							});
+						},
+						setStatus: (v) => (coursesStatus = typeof v === 'function' ? (v(coursesStatus as any) as FetchStatus) : (v as FetchStatus)),
+						forceRefresh
+					}),
+					swrFetch<ClientMapping[]>({
+						key: 'client_mappings',
+						ttlMs: TTL_MS,
+						fetcher: () => fetchFromAPI<ClientMapping[]>('/client_mappings'),
+						setData: (v) => {
+							const arr = Array.isArray(v) ? (v as unknown as Record<string, unknown>[]) : [];
+							clientMappings = arr.map((cm) => ({
+								...(cm as any),
+								id: (cm as any).id as string,
+								Objectives: (cm as any).Objectives
+									? (Array.isArray((cm as any).Objectives) ? (cm as any).Objectives : Object.values((cm as any).Objectives as object))
+									: []
+							})) as ClientMapping[];
+						},
+						setStatus: (v) => (clientMappingsStatus = typeof v === 'function' ? (v(clientMappingsStatus as any) as FetchStatus) : (v as FetchStatus)),
+						forceRefresh
+					})
+				]);
+			} catch (e: unknown) {
+				error = e instanceof Error ? e.message : 'Failed to fetch';
+			} finally {
+				loading = false;
+				refreshing = false;
+			}
 		}
-	}
 
 	async function load() {
 		await refreshAll();
@@ -423,8 +474,8 @@
 			/>
 		{/if}
 	{:else}
-		<div class="overflow-hidden rounded-lg bg-white shadow">
-			<table class="w-full table-fixed border-collapse">
+		<div class="overflow-x-auto rounded-lg bg-white shadow">
+			<table class="w-full table-auto border-collapse">
 				<thead class="bg-[#a51d36] text-white">
 					<tr>
 						{#if $isMobile && mobileDisplayMode === 'details'}
@@ -432,14 +483,12 @@
 							<th class="p-2 text-left text-xs">Name</th>
 							<th class="w-24 p-2 text-left text-xs">Objectives</th>
 						{:else}
-							<th class="w-14 p-1.5 text-left text-[10px] md:w-28 md:p-3 md:text-sm">Code</th>
+							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Code</th>
 							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Course Name</th>
-							<th class="w-12 p-1.5 text-left text-[10px] md:w-28 md:p-3 md:text-sm">Semester</th>
-							<th class="w-12 p-1.5 text-left text-[10px] md:w-28 md:p-3 md:text-sm">Year</th>
-							<th class="w-16 p-1.5 text-left text-[10px] md:w-40 md:p-3 md:text-sm"
-								>Mapped CAPTE Standards</th
-							>
-							<th class="w-24 p-1.5 text-left text-[10px] md:w-48 md:p-3 md:text-sm">Objectives</th>
+							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Semester</th>
+							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Year</th>
+							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Mapped CAPTE Standards</th>
+							<th class="min-w-[200px] p-1.5 text-left text-[10px] md:p-3 md:text-sm">Objectives</th>
 						{/if}
 					</tr>
 				</thead>
@@ -463,8 +512,8 @@
 								</td>
 								<td class="p-2 text-xs">{text(c.CourseName)}</td>
 								<td class="p-2 text-xs text-gray-600">
-									{#if Array.isArray(c.Objectives) && c.Objectives.length}
-										{c.Objectives.length} obj
+									{#if getMappedObjectives(c).length}
+										{getMappedObjectives(c).length} obj
 									{:else}
 										—
 									{/if}
@@ -484,13 +533,13 @@
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Standards:</span>
-												<span class="ml-1">{arrList(c.Objectives?.flatMap(obj => obj.CAPTEStandards || []) ?? [])}</span>
+												<span class="ml-1">{arrList(getMappedStandards(c))}</span>
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Objectives:</span>
-												{#if Array.isArray(c.Objectives) && c.Objectives.length}
+												{#if getMappedObjectives(c).length}
 													<ul class="mt-1 list-disc space-y-1 pl-4">
-														{#each c.Objectives as obj}
+														{#each getMappedObjectives(c) as obj}
 															<li class="text-gray-700">
 																{typeof obj === 'string'
 																	? obj
@@ -508,20 +557,20 @@
 							{/if}
 						{:else}
 							<tr class="border-b align-top hover:bg-gray-50 {rowClass(courseTone)}">
-								<td class="p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
+								<td class="whitespace-nowrap p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
 									{text(c.CourseID)}
 								</td>
 								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.CourseName)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.Timeline)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.year)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{arrList(c.Objectives?.flatMap(obj => obj.CAPTEStandards || []) ?? [])}</td>
+								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.Timeline)}</td>
+								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.year)}</td>
+								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{arrList(getMappedStandards(c))}</td>
 								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm">
-									{#if Array.isArray(c.Objectives) && c.Objectives.length}
+									{#if getMappedObjectives(c).length}
 										{preview(
-											c.Objectives[0]?.Description ?? ''
+											getMappedObjectives(c)[0]?.Description ?? ''
 										)}
-										{#if c.Objectives.length > 1}
-											<span class="text-gray-500">(+{c.Objectives.length - 1} more)</span>
+										{#if getMappedObjectives(c).length > 1}
+											<span class="text-gray-500">(+{getMappedObjectives(c).length - 1} more)</span>
 										{/if}
 									{:else}
 										—
