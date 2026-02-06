@@ -1,14 +1,28 @@
 <!--
- * StandardsMapping.svelte
- *
- * Visualizes bidirectional mapping between courses and CAPTE standards.
- * Two views: "By Course" shows each course's linked standards,
- * "By Standard" shows each standard's linked courses.
- * Data sourced from /courses, /capte_standards_v2, and /client_mappings.
- -->
+  StandardsMapping.svelte — Bidirectional Course↔Standard Mapping Visualizer
+
+  Shows the relationship between courses and CAPTE accreditation standards
+  from two perspectives:
+  - "By Course" tab: each course row expands to show linked standard chips
+  - "By Standard" tab: standards grouped by section (7A-7D), each expanding
+    to show which courses reference it
+
+  Data sources: /courses, /capte_standards_v2, /client_mappings (three parallel fetches)
+
+  Key derived state:
+  - standardToCourses: inverted index Map<standardCode, Set<courseCode>>
+  - courseToStandards: forward index Map<courseCode, Set<standardCode>>
+  - summary: aggregate counts (total, mapped, unmapped for both sides)
+  - standardsByGroup: standards bucketed by CAPTE section prefix (7A, 7B, 7C, 7D)
+
+  Coverage visualization uses color-coded badges and progress bars.
+  Integrates KeyAlertsPanel as a toggleable popup overlay.
+-->
 <script lang="ts">
 	import './admin.css';
 	import { fetchFromAPI } from '$lib/api';
+	import KeyAlertsPanel from './KeyAlertsPanel.svelte';
+
 
 	// --- Types ---
 	interface Course {
@@ -51,10 +65,13 @@
 	let viewMode = $state<'course' | 'standard'>('course');
 	let expandedId = $state<string | null>(null);
 	let searchQuery = $state('');
+	let showKeyAlerts = $state(false);
+
 
 	// --- Derived ---
 
-	// Build inverted index: standard code -> set of course codes
+	// Inverted index: for each standard code, tracks which courses reference it.
+	// Built by scanning all client_mappings → Objectives → CAPTEStandards arrays.
 	let standardToCourses = $derived.by(() => {
 		const map = new Map<string, Set<string>>();
 		for (const cm of clientMappings) {
@@ -152,9 +169,9 @@
 		error = '';
 		try {
 			const [coursesData, standardsData, mappingsData] = await Promise.all([
-				fetchFromAPI<any[]>('/Courses_Objectives'),
-				fetchFromAPI<Standard[]>('/Capte_Standards'),
-				fetchFromAPI<any[]>('/Client_Mappings')
+				fetchFromAPI<any[]>('/courses'),
+				fetchFromAPI<Standard[]>('/capte_standards_v2'),
+				fetchFromAPI<any[]>('/client_mappings')
 			]);
 			courses = Array.isArray(coursesData) ? coursesData.map((c: any) => ({
 				...c,
@@ -219,6 +236,16 @@
 					<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
 				</svg>
 				Refresh
+			</button>
+			<button
+				class="refresh-btn"
+				onclick={() => showKeyAlerts = !showKeyAlerts}
+				class:active={showKeyAlerts}
+			>
+				<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+					<path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+				</svg>
+				{showKeyAlerts ? "Hide" : "Show"} Alerts
 			</button>
 		</div>
 	</div>
@@ -631,3 +658,12 @@
 		}
 	}
 </style>
+
+<!-- KeyAlerts Panel -->
+<KeyAlertsPanel
+	courses={courses}
+	standards={standards}
+	isOpen={showKeyAlerts}
+	onClose={() => showKeyAlerts = false}
+	position="popup"
+/>

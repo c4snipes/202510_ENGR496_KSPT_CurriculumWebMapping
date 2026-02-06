@@ -336,7 +336,8 @@ app.post(
       };
 
       const docRef = await getDb().collection("Courses_Objectives").add(objectiveData);
-
+      // Fetches courses + standards from API, normalizes Objectives arrays
+      // (handles both array and object shapes from Firestore), and timestamps the load
       // If course_id is provided, add this objective to the course's objectives array
       if (course_id) {
         const courseRef = getDb().collection("Courses_Objectives").doc(course_id);

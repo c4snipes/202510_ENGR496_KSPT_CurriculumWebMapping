@@ -1,17 +1,32 @@
 <!--
-	* Data Editor Component
-	*
-	* Admin tool for managing application data (courses, objectives, standards).
-	* Provides CRUD operations with proper error handling and caching.
-	* Courses display with expandable objectives underneath each course.
-	-->
+  DataEditor.svelte — Admin CRUD Interface for Curriculum & Standards Data
+
+  Provides a tabbed interface for managing two data collections:
+  - Curriculum: courses with nested objectives (CAPTE standard links)
+  - Standards: CAPTE accreditation standards (7A–7D series)
+
+  Key features:
+  - Inline editing with save/cancel per course or standard
+  - Expandable course rows showing nested objectives
+  - Row color-coding via metricsEngine thresholds (good/warn/bad)
+  - Search filtering across both tabs
+  - Paginated display with configurable page size
+  - Stale data detection (warns after 5 min since last fetch)
+  - KeyAlertsPanel integration for coverage metrics sidebar
+
+  Data flow: fetchFromAPI → local $state arrays → filtered/paginated $derived → table rows
+  Auth: Reads $authStore for user context (future: gated write operations)
+  Cache: Manual fetch with timestamp tracking (no SWR — admin needs fresh data)
+-->
 
 <script lang="ts">
   import "./admin.css";
   import { authStore } from "$lib/stores/auth";
-  import { fetchFromAPI } from "$lib/api";
+  import { API_BASE, fetchFromAPI } from "$lib/api";
   import { logger } from "$lib/utils/logger";
   import Pagination from "$lib/components/ui/Pagination.svelte";
+  import KeyAlertsPanel from "./KeyAlertsPanel.svelte";
+
   import {
     classifyCourse,
     classifyStandard,
@@ -20,8 +35,6 @@
     type Thresholds,
     type AlertTone,
   } from "$lib/utils/metricsEngine";
-
-  const API_BASE = "https://us-central1-engr49x-kspt.cloudfunctions.net/api";
 
   type DataType = "curriculum" | "standards";
 
@@ -101,6 +114,8 @@
   let modalType: "course" | "objective" | "standard" = $state("course");
   let editingItem: any = $state(null);
   let saving = $state(false);
+  let showKeyAlerts = $state(false);
+
 
   // Form fields
   let formData = $state<Record<string, any>>({});
@@ -176,6 +191,8 @@
     loadData(activeDataType);
   });
 
+  // Fetches courses + standards from API, normalizes Objectives arrays
+  // (handles both array and object shapes from Firestore), and timestamps the load
   async function loadData(type: DataType, retryCount = 0) {
     loading = true;
     error = null;
@@ -197,8 +214,8 @@
     try {
       if (type === "curriculum") {
         const [coursesResult, objectivesResult] = await Promise.all([
-          fetchFromAPI("/Courses_Objectives"),
-          fetchFromAPI("/Courses_Objectives"),
+          fetchFromAPI("/courses"),
+          fetchFromAPI("/objectives"),
         ]);
         const rawCourses = Array.isArray(coursesResult) ? coursesResult : [];
         courses = rawCourses.map((c: any) => ({
@@ -222,7 +239,7 @@
           `Loaded ${courses.length} courses and ${objectives.length} objectives`,
         );
       } else if (type === "standards") {
-        const result = await fetchFromAPI("/Capte_Standards");
+        const result = await fetchFromAPI("/capte_standards_v2");
         standards = Array.isArray(result) ? result : [];
         lastLoadTimestamp = Date.now();
         logger.info(`Loaded ${standards.length} standards`);
@@ -406,7 +423,7 @@
       error = err.message;
       logger.error(`Error ${modalMode}ing ${modalType}:`, err);
       // Show error in modal instead of closing
-      alert(`Error: ${err.message}`);
+      // error is already set above - modal will display it inline
     } finally {
       saving = false;
     }
@@ -542,6 +559,16 @@
           : "Show alert row colors"}
       >
         {showRowColoring ? "Hide Colors" : "Show Colors"}
+      </button>
+      <button
+        class="refresh-btn"
+        onclick={() => showKeyAlerts = !showKeyAlerts}
+        class:active={showKeyAlerts}
+      >
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        {showKeyAlerts ? "Hide" : "Show"} Alerts
       </button>
     </div>
     <div class="right-actions">
@@ -943,6 +970,9 @@
           <!-- linked_courses form section removed; mapping lives in Client_Mappings -->
         {/if}
       </div>
+      {#if error}
+        <div class="error-message" style="padding: 0.5rem 1.5rem; margin-bottom: 0;" role="alert">{error}</div>
+      {/if}
       <div class="modal-footer">
         <button class="btn-cancel" onclick={closeModal} disabled={saving}
           >Cancel</button
@@ -1078,10 +1108,6 @@
     width: 40px;
   }
 
-  .expand-cell {
-    text-align: center;
-  }
-
   .expand-icon {
     display: inline-block;
     font-size: 0.75rem;
@@ -1210,33 +1236,7 @@
     margin: 0;
   }
 
-  /* Alert Row Coloring (DataEditor-specific color states) */
-  .row-bad {
-    background: #fef2f2 !important;
-    border-left: 3px solid #ef4444;
-  }
-
-  .row-bad:hover {
-    background: #fee2e2 !important;
-  }
-
-  .row-warn {
-    background: #fffbeb !important;
-    border-left: 3px solid #f59e0b;
-  }
-
-  .row-warn:hover {
-    background: #fef3c7 !important;
-  }
-
-  .row-good {
-    background: #f0fdf4 !important;
-    border-left: 3px solid #22c55e;
-  }
-
-  .row-good:hover {
-    background: #dcfce7 !important;
-  }
+  /* Row coloring classes (.row-bad/.row-warn/.row-good) are in app.css */
 
   /* Toggle Colors Button */
   .toggle-colors-btn {
@@ -1312,6 +1312,27 @@
     border-bottom: 1px solid #e5e7eb;
   }
 
+  .search-input {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    color: #374151;
+    background: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .search-input::placeholder {
+    color: #9ca3af;
+  }
+
   .search-clear {
     padding: 0.5rem 0.75rem;
     background: white;
@@ -1373,4 +1394,45 @@
     font-size: 0.8125rem;
     font-style: italic;
   }
+
+  /* Text wrapping fixes */
+  .description-cell {
+    max-width: 350px;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+  }
+
+  .obj-text {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+  }
+
+  .code-cell {
+    white-space: nowrap;
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+  }
+
+  .expand-cell {
+    width: 2rem;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .actions-cell {
+    white-space: nowrap;
+    text-align: right;
+  }
 </style>
+
+<!-- KeyAlerts Panel -->
+<KeyAlertsPanel
+  courses={courses}
+  standards={standards}
+  isOpen={showKeyAlerts}
+  onClose={() => showKeyAlerts = false}
+  position="popup"
+  customThresholds={customThresholds}
+/>

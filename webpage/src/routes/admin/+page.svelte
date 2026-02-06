@@ -1,282 +1,101 @@
-<!--
- * Admin Page
- *
- * Admin-only page for managing application data.
- * Requires authentication and admin role.
- -->
-
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { authStore } from '$lib/stores/auth';
-	import { goto } from '$app/navigation';
-	import DataEditor from '$lib/components/admin/DataEditor.svelte';
-	import UserManagement from '$lib/components/admin/UserManagement.svelte';
-	import AuditLog from '$lib/components/admin/AuditLog.svelte';
-	import StandardsMapping from '$lib/components/admin/StandardsMapping.svelte';
+  import Tabs from '$lib/components/Tabs.svelte';
+  import DataEditor from '$lib/components/admin/DataEditor.svelte';
+  import StandardsMapping from '$lib/components/admin/StandardsMapping.svelte';
+  import KeyAlertsPanel from '$lib/components/admin/KeyAlertsPanel.svelte';
+  import AuditLog from '$lib/components/admin/AuditLog.svelte';
+  import '$lib/components/admin/admin.css';
 
-	let activeTab: 'data' | 'users' | 'audit' | 'mapping' = $state('data');
+  let activeTab = $state('data');
+  const adminTabs = [
+    { id: 'data', label: 'Data Editor' },
+    { id: 'standards', label: 'Standards Mapping' },
+    { id: 'alerts', label: 'Key Alerts' },
+    { id: 'audit', label: 'Audit Log' }
+  ];
 
-	// Reactive auth check - only runs in browser, waits for loading to complete
-	$effect(() => {
-		if (browser && !$authStore.loading) {
-			if (!$authStore.user) {
-				goto('/');
-			} else if ($authStore.role !== 'admin') {
-				alert('Access denied. Admin role required.');
-				goto('/');
-			}
-		}
-	});
+  let tabLabels = $derived(adminTabs.map(t => t.label));
+  let selectedTabLabel = $derived(adminTabs.find(t => t.id === activeTab)?.label ?? 'Data Editor');
+
+  function handleTabChange(label: string) {
+    const tab = adminTabs.find(t => t.label === label);
+    if (tab) activeTab = tab.id;
+  }
 </script>
 
-<svelte:head>
-	<title>Admin - KSPT</title>
-</svelte:head>
+<div class="admin-layout">
+  <header class="admin-header">
+    <h1>Admin Dashboard</h1>
+    <a href="/" class="back-btn">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Back to Standards
+    </a>
+  </header>
 
-{#if $authStore.loading}
-	<div class="admin-page">
-		<div class="container">
-			<p class="loading-text">Loading...</p>
-		</div>
-	</div>
-{:else if $authStore.role === 'admin'}
-	<div class="admin-page">
-		<div class="container">
-			<header class="page-header">
-				<div class="header-content">
-					<img src="/uindy-logo.png" alt="UIndy Logo" class="header-logo" />
-					<div>
-						<h1>KSPT Admin</h1>
-						<p class="subtitle">Manage CAPTE accreditation data and user permissions</p>
-					</div>
-				</div>
-			</header>
+  <div class="admin-tabs">
+    <Tabs tabs={tabLabels} selectedTab={selectedTabLabel} onTabChange={handleTabChange} />
+  </div>
 
-			<!-- Tab Navigation -->
-			<div class="tabs">
-				<button
-					class="tab"
-					class:active={activeTab === 'data'}
-					onclick={() => (activeTab = 'data')}
-				>
-					<svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"
-						/>
-					</svg>
-					Data Editor
-				</button>
-				<button
-					class="tab"
-					class:active={activeTab === 'users'}
-					onclick={() => (activeTab = 'users')}
-				>
-					<svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-						/>
-					</svg>
-					User Management
-				</button>
-				<button
-					class="tab"
-					class:active={activeTab === 'audit'}
-					onclick={() => (activeTab = 'audit')}
-				>
-					<svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
-						/>
-					</svg>
-					Audit Log
-				</button>
-				<button
-					class="tab"
-					class:active={activeTab === 'mapping'}
-					onclick={() => (activeTab = 'mapping')}
-				>
-					<svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
-						/>
-					</svg>
-					Mapping
-				</button>
-			</div>
-
-			<!-- Tab Content -->
-			<div class="tab-content">
-				{#if activeTab === 'data'}
-					<DataEditor />
-				{:else if activeTab === 'users'}
-					<UserManagement />
-				{:else if activeTab === 'audit'}
-					<AuditLog />
-				{:else if activeTab === 'mapping'}
-					<StandardsMapping />
-				{/if}
-			</div>
-		</div>
-	</div>
-{/if}
+  <main class="admin-content">
+    {#if activeTab === 'data'}
+      <DataEditor />
+    {:else if activeTab === 'standards'}
+      <StandardsMapping />
+    {:else if activeTab === 'alerts'}
+      <KeyAlertsPanel />
+    {:else if activeTab === 'audit'}
+      <AuditLog />
+    {/if}
+  </main>
+</div>
 
 <style>
-	.loading-text {
-		text-align: center;
-		color: #6b7280;
-		font-size: 1rem;
-		padding: 4rem 0;
-	}
+  .admin-layout {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem 2rem;
+  }
 
-	.admin-page {
-		min-height: 100vh;
-		padding: 2rem 1rem;
-		position: relative;
-		background: #f8f9fa;
-	}
+  .admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
 
-	.admin-page::before {
-		content: '';
-		position: fixed;
-		top: 0;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		background:
-			linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(248, 249, 250, 0.9) 100%),
-			url('/uindy-building-bg.jpg');
-		background-size: cover;
-		background-position: center top;
-		background-attachment: fixed;
-		z-index: -1;
-		pointer-events: none;
-	}
+  .admin-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1e293b;
+  }
 
-	.container {
-		max-width: 1400px;
-		margin: 0 auto;
-	}
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    background: #f1f5f9;
+    color: #3b82f6;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+  }
 
-	.page-header {
-		margin-bottom: 2rem;
-		background: linear-gradient(135deg, #9e1b32 0%, #6b1220 100%);
-		padding: 2rem;
-		border-radius: 1rem;
-		color: white;
-		box-shadow: 0 10px 40px rgba(158, 27, 50, 0.3);
-	}
+  .back-btn:hover {
+    background: #e2e8f0;
+    color: #2563eb;
+  }
 
-	.header-content {
-		display: flex;
-		align-items: center;
-		gap: 1.5rem;
-	}
+  .admin-tabs {
+    margin-bottom: 1rem;
+  }
 
-	.header-logo {
-		width: 80px;
-		height: auto;
-		background: white;
-		padding: 0.5rem;
-		border-radius: 0.5rem;
-	}
-
-	.page-header h1 {
-		font-size: 2rem;
-		font-weight: 700;
-		color: white;
-		margin-bottom: 0.5rem;
-	}
-
-	.subtitle {
-		color: rgba(255, 255, 255, 0.85);
-		font-size: 1rem;
-	}
-
-	.tabs {
-		display: flex;
-		gap: 0.5rem;
-		background: white;
-		padding: 0.5rem;
-		border-radius: 0.75rem;
-		margin-bottom: 2rem;
-		box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-		flex-wrap: wrap;
-	}
-
-	.tab {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.75rem 1.25rem;
-		background: transparent;
-		border: none;
-		border-radius: 0.5rem;
-		cursor: pointer;
-		font-weight: 600;
-		color: #6b7280;
-		transition: all 0.2s;
-		font-size: 0.9375rem;
-	}
-
-	.tab:hover {
-		background: #f3f4f6;
-		color: #374151;
-	}
-
-	.tab.active {
-		background: linear-gradient(135deg, #9e1b32 0%, #c41e3a 100%);
-		color: white;
-		box-shadow: 0 4px 12px rgba(158, 27, 50, 0.4);
-	}
-
-	.tab-icon {
-		width: 1.25rem;
-		height: 1.25rem;
-		flex-shrink: 0;
-	}
-
-	.tab-content {
-		animation: fadeIn 0.3s ease-in;
-	}
-
-	@keyframes fadeIn {
-		from {
-			opacity: 0;
-			transform: translateY(10px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	@media (max-width: 640px) {
-		.page-header {
-			padding: 1.5rem;
-		}
-
-		.page-header h1 {
-			font-size: 1.5rem;
-		}
-
-		.tabs {
-			flex-direction: column;
-		}
-
-		.tab {
-			justify-content: center;
-		}
-	}
+  .admin-content {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    padding: 1.5rem;
+  }
 </style>

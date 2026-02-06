@@ -1,16 +1,18 @@
 <script lang="ts">
-	import { createEventDispatcher } from 'svelte';
 	import { isMobile } from '$lib/stores/viewport';
 
-	export let objectives: any[] = [];
-	export let courseIndex: number;
-	export let isExpanded: boolean = false;
+	let {
+		objectives = [] as any[],
+		courseIndex = 0,
+		isExpanded = false,
+		onToggleExpand
+	}: {
+		objectives?: any[];
+		courseIndex?: number;
+		isExpanded?: boolean;
+		onToggleExpand?: (courseIndex: number) => void;
+	} = $props();
 
-	const dispatch = createEventDispatcher<{
-		toggleExpand: { courseIndex: number };
-	}>();
-
-	// Helpers - shorter preview on mobile
 	function preview(s: string) {
 		const limit = $isMobile ? 80 : 220;
 		if (!s) return '—';
@@ -21,19 +23,13 @@
 		if (typeof obj === 'string') return obj;
 		return obj?.objective_text ?? obj?.text ?? '—';
 	}
-
-	function handleToggleExpand() {
-		dispatch('toggleExpand', { courseIndex });
-	}
 </script>
 
 <td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm">
 	{#if Array.isArray(objectives) && objectives.length}
 		{#if objectives.length === 1}
-			<!-- Single objective: just show it -->
 			{preview(getObjectiveText(objectives[0]))}
 		{:else if isExpanded}
-			<!-- Expanded: show all objectives -->
 			<ul class="expanded-list">
 				{#each objectives as obj, i}
 					<li>
@@ -45,19 +41,18 @@
 			<button
 				type="button"
 				class="expand-toggle"
-				onclick={handleToggleExpand}
+				onclick={() => onToggleExpand?.(courseIndex)}
 				aria-expanded={true}
 				aria-label="Collapse objectives list"
 			>
 				<span aria-hidden="true">▲</span> Show less
 			</button>
 		{:else}
-			<!-- Collapsed: show preview + expand button -->
 			<span class="objective-text">{preview(getObjectiveText(objectives[0]))}</span>
 			<button
 				type="button"
 				class="expand-toggle inline"
-				onclick={handleToggleExpand}
+				onclick={() => onToggleExpand?.(courseIndex)}
 				aria-expanded={false}
 				aria-label="Expand to show all {objectives.length} objectives"
 			>
@@ -80,7 +75,6 @@
 		margin-right: 0.25rem;
 	}
 
-	/* Expand/collapse styles */
 	.expanded-list {
 		list-style: none;
 		padding: 0;

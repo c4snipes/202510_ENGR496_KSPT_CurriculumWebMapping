@@ -2,10 +2,20 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { swrFetch } from '$lib/Cache';
 	import { fetchFromAPI } from '$lib/api';
-	import Pagination from './Pagination.svelte';
-	import StandardRow from './StandardRow.svelte';
+	import Pagination from './ui/Pagination.svelte';
 	import { isMobile } from '$lib/stores/viewport';
-	import Alerts from './Alerts.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import * as Table from '$lib/components/ui/table';
+	import EmptyState from '$lib/components/ui/EmptyState.svelte';
+	import {
+		classifyCourse,
+		classifyStandard,
+		resolveThresholds,
+		loadCustomThresholds
+	} from '$lib/utils/metricsEngine';
+	import type { AlertTone } from '$lib/utils/metricsEngine';
+	import Palette from '@lucide/svelte/icons/palette';
+	import StandardCell from '$lib/components/StandardCell.svelte';
 
 	let activeTab: 'accreditation' | 'course' = 'accreditation';
 
@@ -16,6 +26,19 @@
 	let standardsStatus: any = null;
 	let coursesStatus: any = null;
 	let objectivesStatus: any = null;
+
+	let showRowColoring = $state(false);
+	let resolvedThresholds = $derived(
+		resolveThresholds(courses, standards, loadCustomThresholds())
+	);
+
+	function rowClass(tone: AlertTone): string {
+		if (!showRowColoring) return '';
+		if (tone === 'bad') return 'row-bad';
+		if (tone === 'warn') return 'row-warn';
+		if (tone === 'good') return 'row-good';
+		return '';
+	}
 
 	const TTL_MS = 10 * 60 * 1000;
 
@@ -49,10 +72,61 @@
 	function toggleMobileDisplayMode() {
 		mobileDisplayMode = mobileDisplayMode === 'compact' ? 'details' : 'compact';
 	}
-	let textHeights = new Map<number, boolean>();
+
 
 	let currentPage = 1;
 	let itemsPerPage = 25;
+
+	// --- CSV helpers ---
+	function escapeCsvCell(value: string): string {
+		if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+			return `"${value.replace(/"/g, '""')}"`;
+		}
+		return value;
+	}
+
+	function downloadCsv(filename: string, csvContent: string) {
+		const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = filename;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function downloadStandardsCsv() {
+		const headers = ['Code', 'Description'];
+		const rows = filteredStandards.map((s) => [
+			escapeCsvCell(s.objective_code ?? ''),
+			escapeCsvCell((s.objective_text ?? '').replace(/\n/g, ' '))
+		]);
+		const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+		downloadCsv('capte_standards.csv', csv);
+	}
+
+	function downloadCoursesCsv() {
+		const headers = ['Course Code', 'Course Name', 'Semester', 'Year', 'CAPTE Standards', 'Objectives'];
+		const rows = filteredCourses.map((c) => {
+			const capteStandards = (c.Objectives ?? [])
+				.flatMap((o: any) => o.CAPTEStandards || [])
+				.join('; ');
+			const objectiveDescs = (c.Objectives ?? [])
+				.map((o: any) => o.Description ?? '')
+				.filter(Boolean)
+				.join('; ');
+			return [
+				escapeCsvCell(c.CourseID ?? ''),
+				escapeCsvCell(c.CourseName ?? ''),
+				escapeCsvCell(c.Timeline ?? ''),
+				escapeCsvCell(String(c.year ?? '')),
+				escapeCsvCell(capteStandards),
+				escapeCsvCell(objectiveDescs)
+			];
+		});
+		const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+		downloadCsv('course_mappings.csv', csv);
+	}
 
 	const text = (v: any, fallback = '—') =>
 		v === null || v === undefined || v === '' ? fallback : v;
@@ -63,11 +137,6 @@
 	function preview(s: string, limit = 220) {
 		if (!s) return '—';
 		return s.length > limit ? s.slice(0, limit) + '...' : s;
-	}
-
-	function formatDescription(t: string): string {
-		if (!t) return '—';
-		return t.replace(/([^\n])([•●])/g, '$1\n    $2');
 	}
 
 	function toggleExpand(globalIndex: number) {
@@ -97,11 +166,7 @@
 		expandedDetailRows = expandedDetailRows;
 	}
 
-	function checkHeight(node: HTMLElement, globalIndex: number) {
-		const needsExpansion = node.scrollHeight > 96;
-		textHeights.set(globalIndex, needsExpansion);
-		textHeights = textHeights;
-	}
+
 
 	function setActiveTab(tab: 'accreditation' | 'course') {
 		activeTab = tab;
@@ -112,7 +177,6 @@
 	}
 
 	export function setFilters(filters: { semester?: string | null; year?: number | null }) {
-		console.log('🔄 setFilters called:', filters);
 		if (filters.semester !== undefined) {
 			selectedSemester = filters.semester;
 		}
@@ -128,6 +192,7 @@
 		searchQuery = '';
 		currentPage = 1;
 
+		refreshing = forceRefresh;
 		loading = !(standards.length || courses.length || objectives.length);
 
 		try {
@@ -135,7 +200,7 @@
 				swrFetch<any[]>({
 					key: 'standards',
 					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/Capte_Standards'),
+					fetcher: () => fetchFromAPI('/capte_standards_v2'),
 					setData: (v: any) => (standards = Array.isArray(v) ? v : []),
 					setStatus: (v: any) =>
 						(standardsStatus = typeof v === 'function' ? v(standardsStatus) : v),
@@ -144,7 +209,7 @@
 				swrFetch<any[]>({
 					key: 'courses',
 					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/Courses_Objectives'),
+					fetcher: () => fetchFromAPI('/courses'),
 					setData: (v: any) => {
 						const arr = Array.isArray(v) ? v : [];
 						courses = arr.map((c: any) => ({
@@ -159,16 +224,7 @@
 								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
 								: (c.objectives_expanded ?? [])
 						}));
-					},
-					setStatus: (v: any) => (coursesStatus = typeof v === 'function' ? v(coursesStatus) : v),
-					forceRefresh
-				}),
-				swrFetch<any[]>({
-					key: 'objectives',
-					ttlMs: TTL_MS,
-					fetcher: () => fetchFromAPI('/Courses_Objectives'),
-					setData: (v: any) => {
-						const arr = Array.isArray(v) ? v : [];
+						// Derive objectives from courses data (avoids duplicate /courses fetch)
 						objectives = arr.flatMap((c: any) => {
 							const objs = c.Objectives
 								? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
@@ -176,8 +232,7 @@
 							return objs.map((o: any) => ({ ...o, courseId: c.CourseID ?? c.id }));
 						});
 					},
-					setStatus: (v: any) =>
-						(objectivesStatus = typeof v === 'function' ? v(objectivesStatus) : v),
+					setStatus: (v: any) => (coursesStatus = typeof v === 'function' ? v(coursesStatus) : v),
 					forceRefresh
 				})
 			]);
@@ -185,6 +240,7 @@
 			error = e?.message ?? 'Failed to fetch';
 		} finally {
 			loading = false;
+			refreshing = false;
 		}
 	}
 
@@ -196,18 +252,17 @@
 		load();
 	});
 
-	$: filteredStandards = standards.filter((s) => {
+	let filteredStandards = $derived(standards.filter((s) => {
 		const code = (s.objective_code ?? '').toLowerCase();
-		// Only show "7" standards (relevant to physical therapy curriculum)
 		if (!code.startsWith('7')) return false;
 
 		const q = debouncedSearchQuery.toLowerCase();
 		if (!q) return true;
 		const desc = (s.objective_text ?? '').toLowerCase();
 		return code.includes(q) || desc.includes(q);
-	});
+	}));
 
-	$: filteredCourses = courses.filter((c) => {
+	let filteredCourses = $derived(courses.filter((c) => {
 		const q = debouncedSearchQuery.toLowerCase();
 		let match = true;
 		if (q) {
@@ -218,37 +273,40 @@
 		if (selectedSemester && c.Timeline !== selectedSemester) match = false;
 		if (selectedYear !== null && c.year !== selectedYear) match = false;
 		return match;
+	}));
+
+	let paginatedStandards = $derived(filteredStandards.slice(
+		(currentPage - 1) * itemsPerPage,
+		currentPage * itemsPerPage
+	));
+
+	let paginatedCourses = $derived(filteredCourses.slice(
+		(currentPage - 1) * itemsPerPage,
+		currentPage * itemsPerPage
+	));
+
+	$effect(() => {
+		activeTab;
+		currentPage = 1;
 	});
 
-	$: paginatedStandards = filteredStandards.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	);
-
-	$: paginatedCourses = filteredCourses.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	);
-
-	$: {
-		if (activeTab) currentPage = 1;
-	}
-
-	$: {
-		if (debouncedSearchQuery !== undefined) currentPage = 1;
-	}
+	$effect(() => {
+		debouncedSearchQuery;
+		currentPage = 1;
+	});
 </script>
 
 <section class="mx-auto max-w-7xl space-y-6 px-4 py-8">
 	<div class="flex items-center justify-between">
 		<h1 class="text-3xl font-bold text-gray-800">Overview</h1>
-		<button
-			type="button"
-			class="rounded bg-[#a51d36] px-4 py-2 text-white transition hover:bg-[#8a1829]"
-			on:click={() => refreshAll(true)}
-		>
-			Refresh All
-		</button>
+		<Button class="bg-[#a51d36] hover:bg-[#8a1829]" onclick={() => refreshAll(true)} disabled={refreshing}>
+			{#if refreshing}
+				<svg class="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+				Refreshing...
+			{:else}
+				Refresh All
+			{/if}
+		</Button>
 	</div>
 
 	{#if error}
@@ -265,7 +323,7 @@
 			class:border-b-2={activeTab === 'accreditation'}
 			class:border-[#a51d36]={activeTab === 'accreditation'}
 			class:text-gray-600={activeTab !== 'accreditation'}
-			on:click={() => setActiveTab('accreditation')}
+			onclick={() => setActiveTab('accreditation')}
 		>
 			Accreditation Standards
 		</button>
@@ -276,29 +334,42 @@
 			class:border-b-2={activeTab === 'course'}
 			class:border-[#a51d36]={activeTab === 'course'}
 			class:text-gray-600={activeTab !== 'course'}
-			on:click={() => setActiveTab('course')}
+			onclick={() => setActiveTab('course')}
 		>
 			Course Mappings
 		</button>
 	</div>
 
-	<div class="flex items-center gap-4">
+	<div class="flex items-center gap-3 flex-wrap">
 		<input
 			type="text"
 			placeholder="Search..."
 			bind:value={searchQuery}
-			on:input={(e) => debounceSearch(e.currentTarget.value)}
-			class="flex-1 rounded border border-gray-300 px-4 py-2 focus:ring-2 focus:ring-[#a51d36] focus:outline-none"
+			oninput={(e) => debounceSearch(e.currentTarget.value)}
+			class="min-w-0 flex-1 rounded border border-gray-300 px-4 py-2 focus:ring-2 focus:ring-[#a51d36] focus:outline-none"
 		/>
-		{#if $isMobile && activeTab === 'course'}
-			<button
-				type="button"
-				class="rounded bg-[#a51d36] px-3 py-2 text-xs text-white transition hover:bg-[#8a1829]"
-				on:click={toggleMobileDisplayMode}
-			>
-				{mobileDisplayMode === 'compact' ? 'Details' : 'Compact'}
-			</button>
+		{#if searchQuery}
+			<Button variant="outline" size="sm" onclick={() => { searchQuery = ''; debouncedSearchQuery = ''; }}>
+				Clear
+			</Button>
 		{/if}
+		{#if $isMobile && activeTab === 'course'}
+			<Button size="sm" class="bg-[#a51d36] hover:bg-[#8a1829] text-xs" onclick={toggleMobileDisplayMode}>
+				{mobileDisplayMode === 'compact' ? 'Details' : 'Compact'}
+			</Button>
+		{/if}
+		<Button variant="outline" onclick={() => activeTab === 'accreditation' ? downloadStandardsCsv() : downloadCoursesCsv()} title={activeTab === 'accreditation' ? 'Download CAPTE standards as CSV' : 'Download course mappings as CSV'}>
+			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+			Download CSV
+		</Button>
+		<Button
+			variant={showRowColoring ? 'default' : 'outline'}
+			size="sm"
+			onclick={() => (showRowColoring = !showRowColoring)}
+		>
+			<Palette class="h-4 w-4" />
+			{showRowColoring ? 'Hide Colors' : 'Show Colors'}
+		</Button>
 	</div>
 
 	{#if loading}
@@ -306,66 +377,50 @@
 			<p class="text-gray-500">Loading...</p>
 		</div>
 	{:else if activeTab === 'accreditation'}
-		<div class="overflow-hidden rounded-lg bg-white shadow">
-			<table class="w-full border-collapse">
-				<thead class="bg-[#a51d36] text-white">
-					<tr>
-						<th class="w-32 p-3 text-left">Code</th>
-						<th class="p-3 text-left">Description</th>
-					</tr>
-				</thead>
-				<tbody>
+		<div class="rounded-lg bg-white shadow">
+			<Table.Root class="w-full">
+				<Table.Header class="bg-[#a51d36] text-white [&_th]:text-white">
+					<Table.Row class="hover:bg-[#a51d36]/90 border-none">
+						<Table.Head class="w-32 p-3">Code</Table.Head>
+						<Table.Head class="p-3">Description</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each paginatedStandards as s, i}
 						{@const globalIndex = (currentPage - 1) * itemsPerPage + i}
 						{@const isExpanded = expandedRows.has(globalIndex)}
-						{@const needsButton = textHeights.get(globalIndex) ?? false}
 						{@const fullText = s.objective_text ?? ''}
-						<tr class="border-b align-top hover:bg-gray-50">
-							<td class="p-3 font-semibold text-[#a51d36]">
+						{@const stdTone = classifyStandard(s, courses, resolvedThresholds)}
+						<Table.Row class="align-top {rowClass(stdTone)}">
+							<Table.Cell class="p-3 font-semibold text-[#a51d36]">
 								{text(s.objective_code)}
-							</td>
+							</Table.Cell>
 
-							<td class="p-3 text-base leading-relaxed text-gray-900">
-								<div
-									class="overflow-hidden break-words whitespace-pre-wrap transition-all duration-300"
-									class:max-h-24={!isExpanded}
-									class:line-clamp-none={isExpanded}
-									style={!isExpanded
-										? 'display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;'
-										: ''}
-									use:checkHeight={globalIndex}
-								>
-									{@html formatDescription(fullText)
-										.replace(/\n/g, '<br>')
-										.replace(/    /g, '&nbsp;&nbsp;&nbsp;&nbsp;')}
-								</div>
-
-								{#if needsButton}
-									<button
-										type="button"
-										class="mt-3 inline-flex items-center gap-1 text-xs text-[#a51d36] hover:underline"
-										on:click={() => toggleExpand(globalIndex)}
-									>
-										{#if isExpanded}
-											<span>▲</span> Show less
-										{:else}
-											<span>▼</span> Show more
-										{/if}
-									</button>
-								{/if}
-							</td>
-						</tr>
+							<Table.Cell class="p-3 text-base leading-relaxed text-gray-900 whitespace-normal">
+								<StandardCell
+									text={fullText}
+									{isExpanded}
+									onToggle={() => toggleExpand(globalIndex)}
+								/>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 
 			{#if filteredStandards.length === 0}
-				<p class="py-4 text-center text-gray-500">No matching standards.</p>
+				<EmptyState icon="alert" title="No matching standards" subtitle="Try adjusting your search or filters" />
 			{/if}
 		</div>
 
 		{#if filteredStandards.length > 0}
-			<Pagination totalItems={filteredStandards.length} bind:currentPage bind:itemsPerPage />
+			<Pagination
+				totalItems={filteredStandards.length}
+				currentPage={currentPage}
+				itemsPerPage={itemsPerPage}
+				onPageChange={(page) => currentPage = page}
+				onItemsPerPageChange={(size) => { itemsPerPage = size; currentPage = 1; }}
+			/>
 		{/if}
 	{:else}
 		<div class="overflow-hidden rounded-lg bg-white shadow">
@@ -391,10 +446,11 @@
 				<tbody>
 					{#each paginatedCourses as c, i}
 						{@const courseIndex = (currentPage - 1) * itemsPerPage + i}
+						{@const courseTone = classifyCourse(c, resolvedThresholds, standards.length)}
 						{#if $isMobile && mobileDisplayMode === 'details'}
 							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50"
-								on:click={(e) => {
+								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(courseTone)}"
+								onclick={(e) => {
 									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
 									toggleDetailRow(courseIndex);
 								}}
@@ -451,7 +507,7 @@
 								</tr>
 							{/if}
 						{:else}
-							<tr class="border-b align-top hover:bg-gray-50">
+							<tr class="border-b align-top hover:bg-gray-50 {rowClass(courseTone)}">
 								<td class="p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
 									{text(c.CourseID)}
 								</td>
@@ -478,12 +534,18 @@
 			</table>
 
 			{#if filteredCourses.length === 0}
-				<p class="py-4 text-center text-gray-500">No courses found.</p>
+				<EmptyState icon="table" title="No courses found" subtitle="Try adjusting your search or filters" />
 			{/if}
 		</div>
 
 		{#if filteredCourses.length > 0}
-			<Pagination totalItems={filteredCourses.length} bind:currentPage bind:itemsPerPage />
+			<Pagination
+				totalItems={filteredCourses.length}
+				currentPage={currentPage}
+				itemsPerPage={itemsPerPage}
+				onPageChange={(page) => currentPage = page}
+				onItemsPerPageChange={(size) => { itemsPerPage = size; currentPage = 1; }}
+			/>
 		{/if}
 	{/if}
 </section>
@@ -495,4 +557,5 @@
 	button {
 		transition: color 0.2s ease;
 	}
+
 </style>

@@ -1,40 +1,67 @@
 <script lang="ts">
 	import { authStore, signInWithGoogle, logout } from '$lib/stores/auth';
 	import { goto } from '$app/navigation';
+	import { navigating } from '$app/stores';
 	import { onMount } from 'svelte';
+	import type { Snippet } from 'svelte';
+	import { toast } from '$lib/stores/toast.svelte';
+	import { ToastContainer } from '$lib/components/ui/toast';
 
+	let { children }: { children: Snippet } = $props();
+
+	// ── Navigation loader ──────────────────────────────────
+	let navVisible = $derived(!!$navigating);
+	let progress = $state(0);
+	let navInterval: ReturnType<typeof setInterval> | null = null;
+
+	$effect(() => {
+		if ($navigating) {
+			progress = 15;
+			navInterval = setInterval(() => {
+				progress = Math.min(progress + Math.random() * 10, 90);
+			}, 200);
+		} else {
+			if (navInterval) {
+				clearInterval(navInterval);
+				navInterval = null;
+			}
+			if (progress > 0) {
+				progress = 100;
+				setTimeout(() => { progress = 0; }, 300);
+			}
+		}
+
+		return () => {
+			if (navInterval) clearInterval(navInterval);
+		};
+	});
+
+	// ── Auth / session ─────────────────────────────────────
 	let isSigningIn = $state(false);
 	let sessionTimeRemaining = $state<string>('');
 
-	// Auto sign-out after 24 hours
-	const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+	const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 
 	onMount(() => {
-		// Check session age and set up auto sign-out
 		const checkSessionInterval = setInterval(() => {
 			if (!$authStore.user) return;
 
-			// Get user's auth time from Firebase
 			const authTime = $authStore.user.metadata.lastSignInTime;
 			if (!authTime) return;
 
 			const signInTimestamp = new Date(authTime).getTime();
-			const currentTime = Date.now();
-			const sessionAge = currentTime - signInTimestamp;
-			const timeRemaining = SESSION_DURATION_MS - sessionAge;
+			const timeRemaining = SESSION_DURATION_MS - (Date.now() - signInTimestamp);
 
 			if (timeRemaining <= 0) {
-				// Session expired - auto sign out
-				alert('Your session has expired (24 hours). Please sign in again.');
+				toast.warning('Your session has expired (24 hours). Please sign in again.');
 				logout();
 			} else if (timeRemaining < 60 * 60 * 1000) {
-				// Less than 1 hour remaining - show warning
 				const minutesRemaining = Math.floor(timeRemaining / 60000);
 				sessionTimeRemaining = `Session expires in ${minutesRemaining} min`;
 			} else {
 				sessionTimeRemaining = '';
 			}
-		}, 60000); // Check every minute
+		}, 60000);
 
 		return () => clearInterval(checkSessionInterval);
 	});
@@ -67,28 +94,30 @@
 		if (role === 'viewer') return 'Viewer';
 		return 'User';
 	}
+
+	const currentYear = new Date().getFullYear();
 </script>
 
-<header class="flex items-center justify-between gap-4 bg-neutral-900 border-b-2 border-black p-4">
-	<img src="/PrimaryLogoUIndy_Stacked_Red.png" alt="UIndy Logo" class="h-12" />
+<!-- Navigation progress bar -->
+{#if navVisible || progress > 0}
+	<div
+		class="fixed top-0 left-0 h-[3px] bg-[#a51d36] z-50 transition-all duration-200 ease-out"
+		style="width: {progress}%; opacity: {progress >= 100 ? 0 : 1}"
+	></div>
+{/if}
+
+<!-- Header -->
+<header class="flex items-center justify-between gap-6 bg-neutral-900 border-b-2 border-black px-6 py-3">
+	<a href="/">
+		<img src="/PrimaryLogoUIndy_Stacked_Red.png" alt="UIndy Logo" class="h-12" />
+	</a>
 
 	<div class="auth-section">
 		{#if $authStore.loading}
 			<div class="loading-text">
 				<svg class="spinner-icon" viewBox="0 0 24 24" fill="none">
-					<circle
-						class="opacity-25"
-						cx="12"
-						cy="12"
-						r="10"
-						stroke="currentColor"
-						stroke-width="4"
-					></circle>
-					<path
-						class="opacity-75"
-						fill="currentColor"
-						d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-					></path>
+					<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+					<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
 				</svg>
 				Loading...
 			</div>
@@ -106,30 +135,15 @@
 				{#if $authStore.role === 'admin'}
 					<button class="admin-btn" onclick={navigateToAdmin}>
 						<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-							/>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-							/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
 						</svg>
 						Admin
 					</button>
 				{/if}
 				<button class="sign-out-btn" onclick={handleSignOut}>
 					<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-						/>
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
 					</svg>
 					Sign Out
 				</button>
@@ -137,9 +151,7 @@
 		{:else}
 			<button class="sign-in-btn" onclick={handleSignIn} disabled={isSigningIn}>
 				<svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-					<path
-						d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z"
-					/>
+					<path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z" />
 				</svg>
 				{isSigningIn ? 'Signing in...' : 'Sign in with Google'}
 			</button>
@@ -151,7 +163,32 @@
 	</div>
 </header>
 
+<!-- Page content -->
+{@render children?.()}
+<ToastContainer />
+
+<!-- Footer -->
+<footer class="bg-gray-100 border-t border-gray-300 mt-12 py-8">
+	<div class="w-11/12 mx-auto text-center">
+		<div class="text-gray-700">
+			<p class="font-semibold text-base mb-2">
+				University of Indianapolis | Physical Therapy Program
+			</p>
+			<p class="text-sm text-gray-600 mb-2">
+				CAPTE Accreditation Standards
+			</p>
+			<p class="text-sm text-gray-500">
+				&copy; {currentYear} University of Indianapolis
+			</p>
+		</div>
+	</div>
+</footer>
+
 <style>
+	header {
+		position: relative;
+	}
+
 	.auth-section {
 		display: flex;
 		align-items: center;
@@ -173,18 +210,16 @@
 	}
 
 	@keyframes spin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(360deg);
-		}
+		from { transform: rotate(0deg); }
+		to { transform: rotate(360deg); }
 	}
 
 	.user-info {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.625rem;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 	}
 
 	.user-details {
@@ -230,13 +265,8 @@
 	}
 
 	@keyframes pulse {
-		0%,
-		100% {
-			opacity: 1;
-		}
-		50% {
-			opacity: 0.7;
-		}
+		0%, 100% { opacity: 1; }
+		50% { opacity: 0.7; }
 	}
 
 	.icon {
@@ -311,9 +341,5 @@
 		font-size: 0.875rem;
 		border-radius: 0.375rem;
 		box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-	}
-
-	header {
-		position: relative;
 	}
 </style>

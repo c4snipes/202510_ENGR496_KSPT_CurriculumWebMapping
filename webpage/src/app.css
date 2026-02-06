@@ -1,2 +1,27 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
+
+/* Row coloring for compliance status (shared by Overview + DataEditor) */
+@layer components {
+	.row-bad {
+		background: #fef2f2 !important;
+		border-left: 3px solid #ef4444;
+	}
+	.row-bad:hover {
+		background: #fee2e2 !important;
+	}
+	.row-warn {
+		background: #fffbeb !important;
+		border-left: 3px solid #f59e0b;
+	}
+	.row-warn:hover {
+		background: #fef3c7 !important;
+	}
+	.row-good {
+		background: #f0fdf4 !important;
+		border-left: 3px solid #22c55e;
+	}
+	.row-good:hover {
+		background: #dcfce7 !important;
+	}
+}

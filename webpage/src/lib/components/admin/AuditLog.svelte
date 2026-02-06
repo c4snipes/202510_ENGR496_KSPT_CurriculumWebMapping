@@ -9,8 +9,10 @@
   import { onMount } from "svelte";
   import { authStore } from "$lib/stores/auth";
   import { logger } from "$lib/utils/logger";
+  import { API_BASE } from "$lib/api";
   import Pagination from "$lib/components/ui/Pagination.svelte";
   import "./admin.css";
+  import { toast } from '$lib/stores/toast.svelte';
 
   interface AuditEntry {
     id: string;
@@ -85,7 +87,7 @@
       if (endDate) params.set("endDate", endDate);
 
       const response = await fetch(
-        `https://us-central1-engr49x-kspt.cloudfunctions.net/api/admin/audit-logs?${params}`,
+        `${API_BASE}/admin/audit-logs?${params}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -94,12 +96,16 @@
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to load audit logs");
+        let errorMsg = `HTTP ${response.status}`;
+        try {
+          const errorData = await response.json();
+          errorMsg = errorData.message || errorMsg;
+        } catch { /* response wasn't JSON */ }
+        throw new Error(errorMsg);
       }
 
       const data = await response.json();
-      logs = data.logs || [];
+      logs = Array.isArray(data.logs) ? data.logs : Array.isArray(data) ? data : [];
       hasMore = data.hasMore || false;
       logger.info(`Loaded ${logs.length} audit log entries`);
     } catch (err) {
@@ -126,6 +132,38 @@
     expandedId = expandedId === id ? null : id;
   }
 
+  const collectionLabels: Record<string, string> = {
+    courses: "Courses",
+    objectives: "Objectives",
+    capte_standards_v2: "CAPTE Standards",
+    course_objectives: "Course Mappings",
+    users: "Users",
+    accreditation_settings: "Settings",
+  };
+
+  function friendlyCollection(collection: string): string {
+    return collectionLabels[collection] || collection;
+  }
+
+  function summarizeChange(log: AuditEntry): string {
+    const target = friendlyCollection(log.collection);
+    const name = extractName(log);
+    switch (log.action) {
+      case "create": return `Added ${name ? `"${name}" to` : "a new entry in"} ${target}`;
+      case "update": return `Updated ${name ? `"${name}" in` : "an entry in"} ${target}`;
+      case "delete": return `Removed ${name ? `"${name}" from` : "an entry from"} ${target}`;
+      case "role_change": return `Changed role for ${name || "a user"}`;
+      default: return `Modified ${target}`;
+    }
+  }
+
+  function extractName(log: AuditEntry): string {
+    const data = log.changes?.after || log.changes?.before;
+    if (!data) return "";
+    return data.CourseName || data.CourseID || data.name || data.email ||
+           data.objective_code || data.displayName || "";
+  }
+
   function formatChanges(changes: any): string {
     if (!changes) return "No changes recorded";
     try {
@@ -150,7 +188,7 @@
 
   function downloadAuditLog() {
     if (logs.length === 0) {
-      alert("No logs to download");
+      toast.warning("No logs to download");
       return;
     }
 
@@ -160,8 +198,8 @@
         "Timestamp",
         "User",
         "Action",
+        "Summary",
         "Collection",
-        "Document ID",
         "Changes",
       ];
       const csvRows = [headers.join(",")];
@@ -171,8 +209,8 @@
           `"${formatTimestamp(log.timestamp)}"`,
           `"${log.userEmail}"`,
           `"${actionLabels[log.action] || log.action}"`,
-          `"${log.collection}"`,
-          `"${log.documentId || ""}"`,
+          `"${summarizeChange(log).replace(/"/g, '""')}"`,
+          `"${friendlyCollection(log.collection)}"`,
           `"${log.changes ? JSON.stringify(log.changes).replace(/"/g, '""') : ""}"`,
         ];
         csvRows.push(row.join(","));
@@ -199,7 +237,7 @@
       logger.info("Audit log downloaded successfully");
     } catch (err) {
       logger.error("Error downloading audit log:", err);
-      alert("Failed to download audit log");
+      toast.error("Failed to download audit log");
     }
   }
 </script>
@@ -257,8 +295,10 @@
         <option value="all">All Collections</option>
         <option value="courses">Courses</option>
         <option value="objectives">Objectives</option>
-        <option value="capte_standards_v2">Standards</option>
+        <option value="capte_standards_v2">CAPTE Standards</option>
+        <option value="course_objectives">Course Mappings</option>
         <option value="users">Users</option>
+        <option value="accreditation_settings">Settings</option>
       </select>
 
       <input
@@ -320,12 +360,11 @@
         <table class="logs-table">
           <thead>
             <tr>
-              <th>Timestamp</th>
-              <th>User</th>
+              <th>When</th>
+              <th>Who</th>
               <th>Action</th>
-              <th>Collection</th>
-              <th>Document ID</th>
-              <th>Details</th>
+              <th>What Changed</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -345,8 +384,7 @@
                     {actionLabels[log.action] || log.action}
                   </span>
                 </td>
-                <td class="collection">{log.collection}</td>
-                <td class="doc-id">{log.documentId || "—"}</td>
+                <td class="summary">{summarizeChange(log)}</td>
                 <td>
                   <button
                     class="details-btn"
@@ -358,7 +396,7 @@
               </tr>
               {#if expandedId === log.id}
                 <tr class="changes-row">
-                  <td colspan="6">
+                  <td colspan="5">
                     <div class="changes-container">
                       <div class="changes-section">
                         <h4>Before</h4>
@@ -478,18 +516,10 @@
     text-transform: capitalize;
   }
 
-  .collection {
-    font-family: monospace;
+  .summary {
     font-size: 0.8125rem;
-  }
-
-  .doc-id {
-    font-family: monospace;
-    font-size: 0.75rem;
-    color: #6b7280;
-    max-width: 150px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: #374151;
+    max-width: 300px;
   }
 
   /* .details-btn styles provided by admin.css */

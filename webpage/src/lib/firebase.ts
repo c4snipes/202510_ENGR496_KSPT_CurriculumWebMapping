@@ -22,7 +22,7 @@ if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.proj
 if (import.meta.env.DEV) {
 	console.log('[Firebase] Project ID:', firebaseConfig.projectId);
 }
-
+//
 // Initialize Firebase
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 export const auth: Auth = getAuth(app);

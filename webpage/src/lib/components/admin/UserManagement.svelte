@@ -18,6 +18,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Table from '$lib/components/ui/table';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
+	import { toast } from '$lib/stores/toast.svelte';
 
 	interface User {
 		uid: string;
@@ -158,10 +159,10 @@
 			editingUserId = null;
 			logger.info(`Updated role for ${user.email} to ${selectedRole}`);
 
-			alert(`Successfully updated role for ${user.email} to ${selectedRole}`);
+			toast.success(`Successfully updated role for ${user.email} to ${selectedRole}`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to update role';
-			alert(`Error: ${message}`);
+			toast.error(message);
 			logger.error('Error updating role:', err);
 		} finally {
 			actionInProgress = false;
@@ -171,7 +172,7 @@
 	async function deleteUser(user: User) {
 		// Prevent self-deletion
 		if (user.uid === $authStore.user?.uid) {
-			alert('You cannot delete your own account');
+			toast.warning('You cannot delete your own account');
 			return;
 		}
 
@@ -209,10 +210,10 @@
 			users = users.filter((u) => u.uid !== user.uid);
 			logger.info(`Deleted user ${user.email}`);
 
-			alert(`Successfully deleted user ${user.email}`);
+			toast.success(`Successfully deleted user ${user.email}`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to delete user';
-			alert(`Error: ${message}`);
+			toast.error(message);
 			logger.error('Error deleting user:', err);
 		} finally {
 			actionInProgress = false;

@@ -1,3 +1,5 @@
+import type { Course, CAPTEStandard } from '$lib/types';
+
 // ── Constants ──────────────────────────────────────────────
 
 /**
@@ -25,7 +27,7 @@ export const DEFAULT_CAPTE_YEAR = '2024';
 export const STORAGE_KEY = 'kspt_alert_thresholds';
 
 // ── Types ──────────────────────────────────────────────────
-
+//Alert Tone is used to indicate the severity of a metric
 export type AlertTone = 'good' | 'warn' | 'bad' | 'neutral';
 
 export interface Thresholds {
@@ -50,7 +52,7 @@ export interface MetricsOutput {
 
 // ── Helpers ────────────────────────────────────────────────
 
-function courseLinkedCount(course: any): number {
+export function courseLinkedCount(course: Course): number {
 	// Extract CAPTE standards from course.Objectives[].CAPTEStandards, flatten and dedupe
 	const linkedStandards = new Set<string>();
 	if (Array.isArray(course.Objectives)) {
@@ -67,7 +69,7 @@ function courseLinkedCount(course: any): number {
 
 // ── Thresholds ─────────────────────────────────────────────
 
-export function getDefaultThresholds(courses: any[], standards: any[]): Thresholds {
+export function getDefaultThresholds(): Thresholds {
 	return {
 		courseHighPercent: DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
 		courseLowPercent: DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
@@ -77,11 +79,11 @@ export function getDefaultThresholds(courses: any[], standards: any[]): Threshol
 }
 
 export function resolveThresholds(
-	courses: any[],
-	standards: any[],
+	courses: Course[],
+	standards: CAPTEStandard[],
 	custom?: Partial<Thresholds> | null
 ): Thresholds {
-	const defaults = getDefaultThresholds(courses, standards);
+	const defaults = getDefaultThresholds();
 	if (!custom) return defaults;
 	return {
 		courseHighPercent: custom.courseHighPercent ?? defaults.courseHighPercent,
@@ -94,8 +96,8 @@ export function resolveThresholds(
 // ── Core computation ───────────────────────────────────────
 
 export function computeMetrics(
-	courses: any[],
-	standards: any[],
+	courses: Course[],
+	standards: CAPTEStandard[],
 	customThresholds?: Partial<Thresholds> | null
 ): MetricsOutput {
 	const t = resolveThresholds(courses, standards, customThresholds);
@@ -140,7 +142,8 @@ export function computeMetrics(
 
 	const tone = (val: number, warnAt: number): AlertTone =>
 		val === 0 ? 'good' : val >= warnAt ? 'bad' : 'warn';
-
+	//Metrics from localStorage: Derived from Alerts.svelte
+	//const customThresholds = loadCustomThresholds();
 	const metrics: MetricResult[] = [
 		{
 			key: 'm1',
@@ -185,7 +188,7 @@ export function computeMetrics(
 // ── Classification (for row coloring) ─────────────────────
 
 export function classifyCourse(
-	course: any,
+	course: Course,
 	thresholds: Thresholds,
 	totalStandards: number
 ): AlertTone {
@@ -204,7 +207,12 @@ export function classifyCourse(
 	return 'good';
 }
 
-export function classifyStandard(standard: any, courses: any[], thresholds: Thresholds): AlertTone {
+// classifyStandard is a function that classifies a standard based on its usage and thresholds. Helper function
+export function classifyStandard(
+	standard: CAPTEStandard,
+	courses: Course[],
+	thresholds: Thresholds
+): AlertTone {
 	const sid = standard.objective_code ?? '';
 
 	// Scan courses to count how many link to this standard
@@ -259,6 +267,7 @@ export function loadCustomThresholds(): Partial<Thresholds> | null {
 	}
 }
 
+// saveCustomThresholds is a function that saves custom thresholds to localStorage. Helper function
 export function saveCustomThresholds(thresholds: Partial<Thresholds>): void {
 	if (typeof window === 'undefined') return;
 	localStorage.setItem(
@@ -267,6 +276,7 @@ export function saveCustomThresholds(thresholds: Partial<Thresholds>): void {
 	);
 }
 
+// resetCustomThresholds is a function that resets custom thresholds to default values. Helper function
 export function resetCustomThresholds(): void {
 	if (typeof window === 'undefined') return;
 	localStorage.removeItem(STORAGE_KEY);

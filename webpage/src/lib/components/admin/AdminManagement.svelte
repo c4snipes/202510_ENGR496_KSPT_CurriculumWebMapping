@@ -19,6 +19,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Table from '$lib/components/ui/table';
+	import { toast } from '$lib/stores/toast.svelte';
 
 	// State using Svelte 5 runes
 	let admins = $state<AdminUser[]>([]);
@@ -90,10 +91,10 @@
 			closePromoteDialog();
 
 			// Show success message
-			alert(`Successfully promoted ${selectedUserToPromote.email} to admin`);
+			toast.success(`Successfully promoted ${selectedUserToPromote.email} to admin`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to promote user';
-			alert(`Error: ${message}`);
+			toast.error(message);
 			logger.error('Error promoting user:', err);
 		} finally {
 			actionInProgress = false;
@@ -103,13 +104,13 @@
 	async function handleDemote(user: AdminUser) {
 		// Prevent demoting yourself
 		if (user.uid === $authStore.user?.uid) {
-			alert('You cannot demote yourself');
+			toast.warning('You cannot demote yourself');
 			return;
 		}
 
 		// Check if user is allowlisted
 		if (isAllowlistedAdmin(user.email)) {
-			alert(`${user.email} is a permanent admin and cannot be demoted`);
+			toast.warning(`${user.email} is a permanent admin and cannot be demoted`);
 			return;
 		}
 
@@ -125,10 +126,10 @@
 			// Reload data to refresh the list
 			await loadData();
 
-			alert(`Successfully demoted ${user.email} to viewer`);
+			toast.success(`Successfully demoted ${user.email} to viewer`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to demote user';
-			alert(`Error: ${message}`);
+			toast.error(message);
 			logger.error('Error demoting user:', err);
 		} finally {
 			actionInProgress = false;

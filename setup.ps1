@@ -76,11 +76,11 @@ Write-Header "KSPT Development Environment Setup"
 Write-Header "Checking Node.js Installation"
 if (Test-CommandExists node) {
     $nodeVersion = (node -v).TrimStart('v')
-    if (Test-VersionGE $nodeVersion "22.0.0") {
+    if (Test-VersionGE $nodeVersion "20.0.0") {
         Write-Success "Node.js v$nodeVersion installed"
     } else {
-        Write-Error-Custom "Node.js v$nodeVersion is too old (requires v22+)"
-        Write-Host "Please upgrade Node.js to v22 or higher"
+        Write-Error-Custom "Node.js v$nodeVersion is too old (requires v20+)"
+        Write-Host "Please upgrade Node.js to v20 or higher"
         exit 1
     }
 } else {

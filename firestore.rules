@@ -41,30 +41,10 @@ service cloud.firestore {
     }
 
     /**
-     * Check if user is an editor or admin
-     */
-    function canEdit() {
-      return isAuthenticated() && getUserRole() in ['admin', 'editor'];
-    }
-
-    /**
      * Check if user can read (all authenticated users)
      */
     function canRead() {
       return isAuthenticated();
-    }
-
-    /**
-     * Check role hierarchy
-     * admin > editor > viewer
-     */
-    function hasMinRole(minRole) {
-      let userRole = getUserRole();
-      return (
-        (minRole == 'viewer' && userRole in ['viewer', 'editor', 'admin']) ||
-        (minRole == 'editor' && userRole in ['editor', 'admin']) ||
-        (minRole == 'admin' && userRole == 'admin')
-      );
     }
 
     // ========================================================================
@@ -74,26 +54,24 @@ service cloud.firestore {
     /**
      * Courses Collection
      * - Read: All authenticated users
-     * - Create/Update: Editors and Admins
-     * - Delete: Admins only
+     * - Create/Update/Delete: Admins only
      */
     match /courses/{courseId} {
       allow read: if canRead();
-      allow create: if canEdit();
-      allow update: if canEdit();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
     /**
      * Objectives Collection
      * - Read: All authenticated users
-     * - Create/Update: Editors and Admins
-     * - Delete: Admins only
+     * - Create/Update/Delete: Admins only
      */
     match /objectives/{objectiveId} {
       allow read: if canRead();
-      allow create: if canEdit();
-      allow update: if canEdit();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
@@ -130,11 +108,11 @@ service cloud.firestore {
     /**
      * Course-Objective Mappings Collection
      * - Read: All authenticated users
-     * - Create/Update/Delete: Editors and Admins
+     * - Write: Admins only
      */
     match /course_objectives/{mappingId} {
       allow read: if canRead();
-      allow write: if canEdit();
+      allow write: if isAdmin();
     }
 
     /**

@@ -22,7 +22,12 @@ export interface AuthState {
 }
 
 // Admin allowlist - permanent admins who cannot be demoted
-export const ADMIN_ALLOWLIST = ['portert@uindy.edu', 'snipesc@uindy.edu', 'lkim@uindy.edu', 'daltonam@uindy.edu'];
+export const ADMIN_ALLOWLIST = [
+	'portert@uindy.edu',
+	'snipesc@uindy.edu',
+	'lkim@uindy.edu',
+	'daltonam@uindy.edu'
+];
 
 /**
  * Check if a user is an allowlisted admin
@@ -115,11 +120,12 @@ export async function signInWithGoogle(): Promise<void> {
 	try {
 		await signInWithPopup(auth, googleProvider);
 		// onAuthStateChanged listener will update the store
-	} catch (error: any) {
+	} catch (error: unknown) {
 		let errorMessage = 'Sign in failed';
+		const code = error instanceof Error && 'code' in error ? (error as { code: string }).code : '';
 
 		// Handle specific Firebase error codes
-		switch (error.code) {
+		switch (code) {
 			case 'auth/popup-closed-by-user':
 				// User intentionally cancelled, don't show error
 				authStore.update((state) => ({ ...state, loading: false }));
@@ -138,7 +144,7 @@ export async function signInWithGoogle(): Promise<void> {
 				authStore.update((state) => ({ ...state, loading: false }));
 				return;
 			default:
-				errorMessage = error.message || 'Sign in failed';
+				errorMessage = error instanceof Error ? error.message : 'Sign in failed';
 		}
 
 		authStore.update((state) => ({

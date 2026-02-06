@@ -634,38 +634,91 @@
 }
 
 /* Small Action Buttons */
+/* Enhanced Action Buttons - Better spacing and animations */
 .action-btn {
-	padding: var(--admin-space-1) var(--admin-space-2);
+	padding: 0.5rem 1rem;
 	border-radius: var(--admin-radius-sm);
 	font-size: var(--admin-font-sm);
 	font-weight: 500;
 	cursor: pointer;
 	border: none;
-	margin-left: var(--admin-space-1);
-	transition: all var(--admin-transition-fast);
+	margin-left: 0.5rem;
+	transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+	position: relative;
+	overflow: hidden;
+}
+
+.action-btn::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.3);
+	transform: translate(-50%, -50%);
+	transition: width 0.3s, height 0.3s;
+}
+
+.action-btn:hover::before {
+	width: 300px;
+	height: 300px;
 }
 
 .action-btn.small {
-	padding: 0.2rem 0.4rem;
+	padding: 0.35rem 0.75rem;
 	font-size: var(--admin-font-xs);
+	margin-left: 0.35rem;
 }
 
 .action-btn.edit {
-	background: var(--admin-primary-bg);
-	color: var(--admin-primary-darker);
+	background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+	color: white;
+	box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
 }
 
 .action-btn.edit:hover {
-	background: var(--admin-primary-lighter);
+	background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+	box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+	transform: translateY(-1px);
+}
+
+.action-btn.edit:active {
+	transform: translateY(0);
+	box-shadow: 0 1px 2px rgba(59, 130, 246, 0.2);
 }
 
 .action-btn.delete {
-	background: var(--admin-danger-bg);
-	color: var(--admin-danger-dark);
+	background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+	color: white;
+	box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
 }
 
 .action-btn.delete:hover {
-	background: var(--admin-danger-bg-soft);
+	background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+	box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
+	transform: translateY(-1px);
+}
+
+.action-btn.delete:active {
+	transform: translateY(0);
+	box-shadow: 0 1px 2px rgba(239, 68, 68, 0.2);
+}
+
+/* Action cell spacing */
+.actions-cell {
+	text-align: right;
+	white-space: nowrap;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	padding-right: 1rem;
+}
+
+.actions-cell .action-btn {
+	margin-left: 0;
 }
 
 /* ============================================================================

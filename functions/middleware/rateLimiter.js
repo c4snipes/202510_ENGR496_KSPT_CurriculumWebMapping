@@ -10,6 +10,7 @@
  */
 
 import { RateLimiterMemory } from "rate-limiter-flexible";
+import admin from "firebase-admin";
 
 /**
  * Create an in-memory rate limiter
@@ -52,7 +53,7 @@ export const strictRateLimiter = createRateLimiter({
 /**
  * Express middleware factory for rate limiting
  *
- * @param {RateLimiterFirestore} rateLimiter - Rate limiter instance
+ * @param {RateLimiterMemory} rateLimiter - Rate limiter instance
  * @param {Object} options - Middleware options
  * @param {string} options.message - Error message for rate limit exceeded
  * @returns {Function} Express middleware function
@@ -74,7 +75,7 @@ export function createRateLimitMiddleware(
     } catch (rejRes) {
       // Rate limit exceeded
       if (rejRes instanceof Error) {
-        // Firestore error occurred
+        // Unexpected error occurred
         console.error("❌ Rate limiter error:", rejRes);
 
         // Fail open: allow request but log error

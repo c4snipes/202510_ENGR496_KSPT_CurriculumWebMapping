@@ -1,31 +1,31 @@
 <script lang="ts">
-  import { createEventDispatcher } from "svelte";
+  interface Props {
+    onSemesterChange?: (detail: { semester: string | null }) => void;
+    onYearChange?: (detail: { year: number | null }) => void;
+  }
 
-  const dispatch = createEventDispatcher();
+  let { onSemesterChange, onYearChange }: Props = $props();
 
-  let selectedCapteYear: string | null = null;
-  let selectedSemester: string = "";
-  let selectedCourseYear: string = "";
+  let selectedCapteYear: string | null = $state(null);
+  let selectedSemester: string = $state("");
+  let selectedCourseYear: string = $state("");
 
   function handleCapteYearChange(event: Event) {
     const value = (event.target as HTMLSelectElement).value;
     selectedCapteYear = value === "Select Year" ? null : value;
-    console.log("🔄 CAPTE Year changed:", value);
   }
 
   function handleSemesterChange(event: Event) {
     const value = (event.target as HTMLSelectElement).value;
     selectedSemester = value;
-    console.log("📤 Dispatching semesterChange:", { semester: value === "" ? null : value });
-    dispatch("semesterChange", { semester: value === "" ? null : value });
+    onSemesterChange?.({ semester: value === "" ? null : value });
   }
 
   function handleCourseYearChange(event: Event) {
     const value = (event.target as HTMLSelectElement).value;
     selectedCourseYear = value;
     const yearNum = value === "" ? null : parseInt(value);
-    console.log("📤 Dispatching yearChange:", { year: yearNum });
-    dispatch("yearChange", { year: yearNum });
+    onYearChange?.({ year: yearNum });
   }
 
   export function resetFilters() {
@@ -34,18 +34,17 @@
   }
 </script>
 
-<section class="flex justify-between items-center px-8 py-3 bg-gray-100 border-y-2 border-[#a51d36] text-sm font-roboto flex-wrap">
+<section class="flex justify-between items-center px-6 py-3 bg-gray-100 border-y-2 border-[#a51d36] text-sm font-roboto flex-wrap gap-y-2">
   <div class="flex items-center space-x-3">
     <label for="capte-year">CAPTE Accreditation Standards Year:</label>
     <select
       id="capte-year"
       class="rounded border border-gray-300 px-2 py-1"
       bind:value={selectedCapteYear}
-      on:change={handleCapteYearChange}
+      onchange={handleCapteYearChange}
     >
       <option value={null}>Select Year</option>
       <option value="2024">2024</option>
-      <option value="2016">2016</option>
     </select>
   </div>
 
@@ -55,7 +54,7 @@
       id="semester"
       class="rounded border border-gray-300 px-2 py-1"
       bind:value={selectedSemester}
-      on:change={handleSemesterChange}
+      onchange={handleSemesterChange}
     >
       <option value="">Select Semester</option>
       <option value="Semester I">Semester I</option>
@@ -68,12 +67,13 @@
       id="course-year"
       class="rounded border border-gray-300 px-2 py-1"
       bind:value={selectedCourseYear}
-      on:change={handleCourseYearChange}
+      onchange={handleCourseYearChange}
     >
       <option value="">Select Year</option>
       <option value="1">1</option>
       <option value="2">2</option>
       <option value="3">3</option>
+      <option value="4">4</option>
     </select>
   </div>
 </section>

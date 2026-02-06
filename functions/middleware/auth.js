@@ -113,7 +113,7 @@ export async function verifyToken(req, res, next) {
  *   app.delete("/courses/:id", verifyToken, requireRole('admin'), (req, res) => { ... });
  *
  *   // Multiple roles (any of them)
- *   app.post("/courses", verifyToken, requireRole('admin', 'editor'), (req, res) => { ... });
+ *   app.post("/courses", verifyToken, requireRole('admin'), (req, res) => { ... });
  *
  * @param {...string} allowedRoles - One or more roles that are allowed
  */
@@ -200,12 +200,11 @@ export async function optionalAuth(req, res, next) {
  * Role hierarchy helper
  * Checks if a user's role meets or exceeds a required permission level
  *
- * Hierarchy: admin > editor > viewer
+ * Hierarchy: admin > viewer
  */
 export function hasRoleLevel(userRole, requiredRole) {
   const hierarchy = {
-    admin: 3,
-    editor: 2,
+    admin: 2,
     viewer: 1,
   };
 
@@ -220,8 +219,8 @@ export function hasRoleLevel(userRole, requiredRole) {
  * Allows roles at or above the specified level
  *
  * Usage:
- *   app.put("/courses/:id", verifyToken, requireMinRole('editor'), (req, res) => {
- *     // Both 'editor' and 'admin' can access
+ *   app.put("/courses/:id", verifyToken, requireMinRole('viewer'), (req, res) => {
+ *     // Both 'viewer' and 'admin' can access
  *   });
  */
 export function requireMinRole(minRole) {

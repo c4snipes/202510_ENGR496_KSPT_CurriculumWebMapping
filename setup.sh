@@ -97,13 +97,13 @@ log_header "Checking Node.js Installation"
 if ! command_exists node; then
     log_error "Node.js is not installed"
     echo ""
-    echo "Please install Node.js v18 or higher:"
+    echo "Please install Node.js v20 or higher:"
     if [[ "$OSTYPE" == "darwin"* ]]; then
         echo "  Using Homebrew: brew install node"
         echo "  Or download from: https://nodejs.org/"
     else
         echo "  Using package manager:"
-        echo "    Ubuntu/Debian: curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash - && sudo apt-get install -y nodejs"
+        echo "    Ubuntu/Debian: curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt-get install -y nodejs"
         echo "    Fedora: sudo dnf install nodejs"
         echo "  Or download from: https://nodejs.org/"
     fi
@@ -111,11 +111,11 @@ if ! command_exists node; then
 fi
 
 NODE_VERSION=$(get_node_version)
-if version_ge "$NODE_VERSION" "22.0.0"; then
+if version_ge "$NODE_VERSION" "20.0.0"; then
     log_success "Node.js v$NODE_VERSION installed"
 else
-    log_error "Node.js v$NODE_VERSION is too old (requires v22+)"
-    echo "Please upgrade Node.js to v22 or higher"
+    log_error "Node.js v$NODE_VERSION is not supported (requires v20 or higher)"
+    echo "Please upgrade Node.js to v18 or v20"
     exit 1
 fi
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '$lib/assets/favicon.svg';
-	import Footer from '$lib/components/Footer.svelte';
+	import Shell from '$lib/components/Shell.svelte';
 
 	let { children } = $props();
 </script>
@@ -10,6 +10,6 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-{@render children?.()}
-
-<Footer />
+<Shell>
+	{@render children?.()}
+</Shell>
