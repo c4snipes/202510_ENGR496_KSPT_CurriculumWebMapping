@@ -308,7 +308,8 @@
 	});
 
 	let filteredStandards = $derived(standards.filter((s) => {
-		const code = (s.objective_code ?? '').toLowerCase();
+		if (!s.objective_code) return false;
+		const code = s.objective_code.toLowerCase();
 		const q = debouncedSearchQuery.toLowerCase();
 		if (!q) return true;
 		const desc = (s.objective_text ?? '').toLowerCase();

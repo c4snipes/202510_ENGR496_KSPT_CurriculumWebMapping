@@ -90,7 +90,7 @@
 	// Summary stats
 	let summary = $derived.by(() => {
 		const totalCourses = courses.length;
-		const totalStandards = standards.length;
+		const totalStandards = standards.filter((s) => !!s.objective_code).length;
 		const mappedCourses = Array.from(courseToStandards.entries()).filter(([, stds]) => stds.size > 0).length;
 		const mappedStandards = standardToCourses.size;
 		const totalMappings = Array.from(courseToStandards.values()).reduce((sum, s) => sum + s.size, 0);
@@ -110,7 +110,7 @@
 		const groups = new Map<string, CAPTEStandard[]>();
 		const filtered = standards.filter((s) => {
 			const code = (s.objective_code ?? s.id ?? '').toUpperCase();
-			if (!code) return false;
+			if (!s.objective_code) return false;
 			if (!searchQuery) return true;
 			const q = searchQuery.toLowerCase();
 			return (
@@ -144,7 +144,7 @@
 	let filteredEditStandards = $derived.by(() => {
 		const series7 = standards.filter((s) => {
 			const code = (s.objective_code ?? s.id ?? '').toUpperCase();
-			return !!code;
+			return !!s.objective_code;
 		});
 		if (!editSearchQuery) return series7;
 		const q = editSearchQuery.toLowerCase();
