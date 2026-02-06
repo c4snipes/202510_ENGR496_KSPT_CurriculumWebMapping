@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { authStore, signInWithGoogle } from '$lib/stores/auth';
+  import { authStore } from '$lib/stores/auth';
   import { goto } from '$app/navigation';
   import Tabs from '$lib/components/Tabs.svelte';
   import DataEditor from '$lib/components/admin/DataEditor.svelte';
@@ -19,20 +19,10 @@
   let tabLabels = $derived(adminTabs.map(t => t.label));
   let selectedTabLabel = $derived(adminTabs.find(t => t.id === activeTab)?.label ?? 'Data Editor');
 
-  let signInAttempted = $state(false);
-
   function handleTabChange(label: string) {
     const tab = adminTabs.find(t => t.label === label);
     if (tab) activeTab = tab.id;
   }
-
-  // Auto-trigger sign-in when auth finishes loading and no user is found
-  $effect(() => {
-    if (!$authStore.loading && !$authStore.user && !signInAttempted) {
-      signInAttempted = true;
-      signInWithGoogle().catch(() => {});
-    }
-  });
 
   // Redirect non-admin users back to home
   $effect(() => {
@@ -42,21 +32,15 @@
   });
 </script>
 
-{#if $authStore.loading || (!$authStore.user && !signInAttempted)}
+{#if $authStore.loading}
   <div class="flex items-center justify-center py-20">
-    <p class="text-gray-500">Signing in...</p>
+    <p class="text-gray-500">Loading...</p>
   </div>
 {:else if !$authStore.user}
   <div class="flex items-center justify-center py-20">
     <div class="text-center space-y-4">
       <h2 class="text-2xl font-bold text-gray-800">Admin Sign In Required</h2>
-      <p class="text-gray-500">Please sign in with your admin account.</p>
-      <button
-        class="inline-flex items-center gap-2 rounded-md bg-[#a51d36] px-6 py-3 text-white font-medium hover:bg-[#8a1829] transition-colors"
-        onclick={() => { signInAttempted = false; }}
-      >
-        Retry Sign In
-      </button>
+      <p class="text-gray-500">Please sign in with your admin account using the button above.</p>
     </div>
   </div>
 {:else if $authStore.role !== 'admin'}
