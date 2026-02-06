@@ -6,6 +6,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 import {
   verifyToken,
+  optionalAuth,
   requireRole,
   auditLog,
   isAllowlistedAdmin,
@@ -103,7 +104,7 @@ async function getObjectivesBulkCached(objIds) {
   return byId;
 }
 
-app.get("/courses", verifyToken, async (req, res) => {
+app.get("/courses", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -113,7 +114,7 @@ app.get("/courses", verifyToken, async (req, res) => {
   }
 });
 
-app.get("/objectives", verifyToken, async (req, res) => {
+app.get("/objectives", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -123,7 +124,7 @@ app.get("/objectives", verifyToken, async (req, res) => {
   }
 });
 
-app.get("/capte_standards_v2", verifyToken, async (req, res) => {
+app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
   try {
     // Check cache first
     const cachedAll = standardCache.get("__all__");
@@ -143,7 +144,7 @@ app.get("/capte_standards_v2", verifyToken, async (req, res) => {
   }
 });
 
-app.get("/client_mappings", verifyToken, async (req, res) => {
+app.get("/client_mappings", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Client_Mappings").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -790,7 +791,7 @@ app.delete(
   },
 );
 
-app.get("/course_objectives", verifyToken, async (req, res) => {
+app.get("/course_objectives", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));

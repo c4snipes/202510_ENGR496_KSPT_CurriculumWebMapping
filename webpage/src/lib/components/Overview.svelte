@@ -309,8 +309,6 @@
 
 	let filteredStandards = $derived(standards.filter((s) => {
 		const code = (s.objective_code ?? '').toLowerCase();
-		if (!code.startsWith('7')) return false;
-
 		const q = debouncedSearchQuery.toLowerCase();
 		if (!q) return true;
 		const desc = (s.objective_text ?? '').toLowerCase();

@@ -90,7 +90,7 @@
 	// Summary stats
 	let summary = $derived.by(() => {
 		const totalCourses = courses.length;
-		const totalStandards = standards.filter((s) => (s.id ?? s.objective_code ?? '').startsWith('7')).length;
+		const totalStandards = standards.length;
 		const mappedCourses = Array.from(courseToStandards.entries()).filter(([, stds]) => stds.size > 0).length;
 		const mappedStandards = standardToCourses.size;
 		const totalMappings = Array.from(courseToStandards.values()).reduce((sum, s) => sum + s.size, 0);
@@ -109,8 +109,8 @@
 	let standardsByGroup = $derived.by(() => {
 		const groups = new Map<string, CAPTEStandard[]>();
 		const filtered = standards.filter((s) => {
-			const code = (s.id ?? s.objective_code ?? '').toUpperCase();
-			if (!code.startsWith('7')) return false;
+			const code = (s.objective_code ?? s.id ?? '').toUpperCase();
+			if (!code) return false;
 			if (!searchQuery) return true;
 			const q = searchQuery.toLowerCase();
 			return (
@@ -119,10 +119,10 @@
 			);
 		});
 		for (const s of filtered) {
-			const code = (s.id ?? s.objective_code ?? '').toUpperCase();
+			const code = (s.objective_code ?? s.id ?? '').toUpperCase();
 			// Extract group: "7A", "7B", "7C", "7D" from codes like "7A.01", "7B1", "7D1C4"
 			const match = code.match(/^(7[A-D])/);
-			const group = match ? match[1] : '7-Other';
+			const group = match ? match[1] : 'Other';
 			if (!groups.has(group)) groups.set(group, []);
 			groups.get(group)!.push(s);
 		}
@@ -143,13 +143,13 @@
 	// --- Editor Derived ---
 	let filteredEditStandards = $derived.by(() => {
 		const series7 = standards.filter((s) => {
-			const code = (s.id ?? s.objective_code ?? '').toUpperCase();
-			return code.startsWith('7');
+			const code = (s.objective_code ?? s.id ?? '').toUpperCase();
+			return !!code;
 		});
 		if (!editSearchQuery) return series7;
 		const q = editSearchQuery.toLowerCase();
 		return series7.filter((s) => {
-			const code = (s.id ?? s.objective_code ?? '').toLowerCase();
+			const code = (s.objective_code ?? s.id ?? '').toLowerCase();
 			const text = (s.objective_text ?? '').toLowerCase();
 			return code.includes(q) || text.includes(q);
 		});
@@ -158,9 +158,9 @@
 	let editStandardsByGroup = $derived.by(() => {
 		const groups = new Map<string, CAPTEStandard[]>();
 		for (const s of filteredEditStandards) {
-			const code = (s.id ?? s.objective_code ?? '').toUpperCase();
+			const code = (s.objective_code ?? s.id ?? '').toUpperCase();
 			const match = code.match(/^(7[A-D])/);
-			const group = match ? match[1] : '7-Other';
+			const group = match ? match[1] : 'Other';
 			if (!groups.has(group)) groups.set(group, []);
 			groups.get(group)!.push(s);
 		}
@@ -215,7 +215,7 @@
 			const grouped = new Map<string, string[]>();
 			for (const stdCode of Array.from(editStandards).sort()) {
 				const match = stdCode.toUpperCase().match(/^(7[A-D])/);
-				const section = match ? match[1] : '7-Other';
+				const section = match ? match[1] : 'Other';
 				if (!grouped.has(section)) grouped.set(section, []);
 				grouped.get(section)!.push(stdCode);
 			}
@@ -542,7 +542,7 @@
 																<span class="editor-group-label">{group}</span>
 																<div class="editor-chips">
 																	{#each groupStds as std}
-																		{@const stdCode = std.id ?? std.objective_code ?? ''}
+																		{@const stdCode = std.objective_code ?? std.id ?? ''}
 																		{@const selected = editStandards.has(stdCode)}
 																		<button
 																			type="button"
@@ -628,7 +628,7 @@
 							</thead>
 							<tbody>
 								{#each groupStandards as std}
-									{@const code = std.id ?? std.objective_code ?? ''}
+									{@const code = std.objective_code ?? std.id ?? ''}
 									{@const linkedCourses = standardToCourses.get(code) ?? new Set()}
 									{@const isExpanded = expandedId === code}
 									{@const text = std.objective_text ?? std.description ?? ''}
