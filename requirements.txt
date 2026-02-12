@@ -31,3 +31,4 @@ flask
 firebase-admin
 firebase-tools
 firebase
+firebase-tools
