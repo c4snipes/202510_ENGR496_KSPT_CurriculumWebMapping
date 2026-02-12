@@ -3,6 +3,8 @@ import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { defineSecret } from "firebase-functions/params";
+
 
 import {
   verifyToken,
@@ -800,16 +802,20 @@ app.get("/course_objectives", optionalAuth, async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
-const genAI = new GoogleGenerativeAI(functions.config().gemini.key);
+const GEMINI = defineSecret("GEMINI");
+
 
 // Callable Cloud Function
-export const runAiMapping = functions.https.onCall(async (data, context) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError(
-      "unauthenticated",
-      "Authentication required",
-    );
-  }
+export const runAiMapping = functions.runWith({ secrets: ["GEMINI"] }).https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        "unauthenticated",
+        "Authentication required"
+      );
+    }
+
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI);
+
 
   const { objectiveId } = data;
   if (!objectiveId) {
@@ -1275,4 +1281,5 @@ app.get(
   },
 );
 
-export const api = functions.https.onRequest(app);
+export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);
+
