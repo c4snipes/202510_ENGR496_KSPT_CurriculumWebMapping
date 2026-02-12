@@ -806,7 +806,7 @@ const GEMINI = defineSecret("GEMINI");
 
 
 // Callable Cloud Function
-export const runAiMapping = functions.runWith({ secrets: ["GEMINI"] }).https.onCall(async (data, context) => {
+export const runAiMapping = functions.runWith({ secrets: [GEMINI] }).https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(
         "unauthenticated",
