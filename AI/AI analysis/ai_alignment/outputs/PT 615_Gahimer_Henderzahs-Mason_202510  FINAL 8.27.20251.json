@@ -1,0 +1,71 @@
+```json
+{
+  "course": "PT 615 Health Promotion I",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Conduct a health and wellness appraisal of a member of a community and consider possible topics for health promotion based on the evaluation"
+        },
+        {
+          "chunk_id": "c012",
+          "quote": "This assignment will help you understand the perspective of the health, wellness, and resources of community members..."
+        }
+      ],
+      "rationale": "The course requires students to conduct a health and wellness appraisal and a community needs assessment, which involves gathering and evaluating data to inform recommendations."
+    },
+    {
+      "code": "7D13",
+      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Create and deliver educationally-based presentations and posters using culturally appropriate teaching methods that are commensurate with the needs of the learner."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Understand concepts of teaching and learning theories used by physical therapists in designing, implementing, and evaluating learning experiences used in the education of patients..."
+        }
+      ],
+      "rationale": "The course explicitly requires students to create and deliver educational presentations using culturally appropriate methods tailored to the learner and to understand teaching theories for patient education."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "The role of physical therapists in health promotion and wellness, disease prevention, reduction of health disparities, and quality of life improvement will be explored."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "Describe the role of the physical therapist and other stakeholders in the promotion of health and wellness, and in disease prevention."
+        }
+      ],
+      "rationale": "The course is entirely focused on the physical therapist's role in health promotion, wellness, and disease prevention, which is the core of this standard."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Explain the factors that contribute to health disparities and discuss the potential role of physical therapists in reducing these disparities"
+        },
+        {
+          "chunk_id": "c013",
+          "quote": "What social determinants affect the individuals' health and wellness?"
+        }
+      ],
+      "rationale": "The syllabus includes multiple objectives and assignments that directly require students to analyze, discuss, and address health disparities and social determinants of health."
+    }
+  ]
+}
+```

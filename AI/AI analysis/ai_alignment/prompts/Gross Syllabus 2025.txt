@@ -1,0 +1,708 @@
+You are an accreditation analyst. Use ONLY the provided syllabus text chunks. Do not infer beyond the text.
+
+Task: Map CAPTE Standard 7 codes to this course syllabus.
+
+Rules:
+- Use ONLY the provided chunks as evidence.
+- If the syllabus mentions a standard or objective by code (e.g., "7D2"), ignore the code itself and map based on the surrounding text meaning.
+- For each matched standard, provide at least one evidence quote (<=25 words) and the chunk_id.
+- Chunk headers include page numbers; use chunk_id as the evidence locator.
+- If no evidence exists, omit the standard.
+- Output JSON ONLY using the schema below.
+
+Schema:
+{
+  "course": "<course name>",
+  "matched_standards": [
+    {
+      "code": "7D#",
+      "description": "<standard description>",
+      "confidence": "low|medium|high",
+      "evidence": [
+        {"chunk_id": "<id>", "quote": "<verbatim quote>"}
+      ],
+      "rationale": "<1-2 sentences>"
+    }
+  ]
+}
+
+CAPTE Standards (code -> description):
+{
+  "7D2": {
+    "Description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments."
+  },
+  "7D3": {
+    "Description": "Describe a patient\u2019s or client\u2019s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF)."
+  },
+  "7D4": {
+    "Description": "Determine a diagnosis that guides future patient and client management."
+  },
+  "7D5": {
+    "Description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes."
+  },
+  "7D6": {
+    "Description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals."
+  },
+  "7D7A": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on team-based care. "
+  },
+  "7D7B": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. "
+  },
+  "7D7C": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the education, training, and competence of the PTA. "
+  },
+  "7D7D": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. "
+  },
+  "7D7E": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on facility policies."
+  },
+  "7D8A": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client."
+  },
+  "7D8B": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the education, training, and competence of the unlicensed personnel. "
+  },
+  "7D8C": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. "
+  },
+  "7D8D": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on facility policies."
+  },
+  "7D9": {
+    "Description": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care."
+  },
+  "7D10A": {
+    "Description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10B": {
+    "Description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10C": {
+    "Description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10D": {
+    "Description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10E": {
+    "Description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10F": {
+    "Description": "Select and perform physical therapy interventions for metabolic conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10G": {
+    "Description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes."
+  },
+  "7D10H": {
+    "Description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes."
+  },
+  "7D11": {
+    "Description": "Monitor and adjust the plan of care to optimize patient or client health outcomes."
+  },
+  "7D12": {
+    "Description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions."
+  },
+  "7D13": {
+    "Description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education."
+  },
+  "7D14": {
+    "Description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*"
+  },
+  "7D15": {
+    "Description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction\u2019s practice act, the practice setting, and other regulatory agencies."
+  },
+  "7D16": {
+    "Description": "Participate in the case management process."
+  },
+  "7D17": {
+    "Description": "Participate in activities for ongoing assessment and improvement of quality services."
+  },
+  "7D18": {
+    "Description": "Participate in patient-centered interprofessional collaborative practice."
+  },
+  "7D19": {
+    "Description": "Use health informatics* in the health care environment."
+  },
+  "7D20": {
+    "Description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice."
+  },
+  "7D21": {
+    "Description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities."
+  },
+  "7D22": {
+    "Description": "Provide physical therapy services that address health care disparities* and social determinants of health."
+  },
+  "7D23A": {
+    "Description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team."
+  },
+  "7D23B": {
+    "Description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility."
+  },
+  "7D24": {
+    "Description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered."
+  },
+  "7D25": {
+    "Description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement."
+  }
+}
+
+Course: Gross Syllabus 2025.pdf
+
+Syllabus chunks:
+[c001 | page 1] Syllabus for Dr. Stephen P. Nawrocki, Course Director & OT Lab Coordinator Gross Anatomy Dr.
+Amandine Eriksen, Lecturer & PT Lab Coordinator BIOL 504 / PT 610 Department of Biology, University
+of Indianapolis Fall 2025 (1) ORGANIZATIONAL STUFF Lectures: Mon & Wed 8:00-9:50 am (HP 138) Labs:
+OT: Tue & Thu 10:00-11:50 pm (008 Lilly Hall) PT: Tue 1:00-2:50 pm and Fri 8:00-9:50 am (008 Lilly
+Hall) (Also plan to spend an extra 2+ hours per week in the lab outside of normal class time.)
+Contact Information (appointments are recommended even for drop-in / office hours): Dr. Nawrocki:
+snawrocki@uindy.edu Office 232B Lilly Hall; Office phone 317-788-3486; Cell 317-450-9063 (texts
+only) Drop-in / Office hours: M & W 10:00-10:30 (HP 138); M, T, W, & Th 1:00-1:50 (Lilly) Dr.
+Eriksen: eriksena@uindy.edu Office 232C Lilly Hall; Office phone 317-791-4421 Drop-in / Office
+hours: M 12:00-2:00, T 11:00-1:00 (Lilly) Note that we may be available for appointments at other
+times, including virtual appointments. In general, bring lecture-related questions to your Lecturer
+and lab-related questions to your Lab Coordinator, although we are both happy to address any
+anatomy-content question at any point in the course. General Course Policies: -- While every effort
+will be made to standardize the material for all students in the course, practical exams and
+performance expectations may differ slightly between the OT and PT lab sections due to differences
+in class size, numbers and conditions of available donors, weekly scheduling irregularities or
+weather-related closures, and professional relevance of the topics being covered. -- There will be
+times when it is not possible for you to maintain proper social distancing in this course. You
+should obtain, carry, and be prepared to use PPE as appropriate for your special health needs. Note
+that the use of disposable masks and gloves is required in the Gross Anatomy Laboratory. If you have
+a health-related concern, please discuss it with your Lab Coordinator. -- Federal financial aid
+guidelines require that we report excessive absences to the Registrar. -- Please mute your cell
+phone before entering the classroom. During exams, cell phones and smart watches cannot be accessed;
+don't even bring them out! -- This syllabus does not necessarily present all policies and guidelines
+relevant to the course and should therefore be treated only as a general outline. We reserve the
+right to make reasonable modifications to the course content contained herein at any point in the
+semester. Otherwise, we consider this document to be a contract between us should you decide to stay
+in the course. -- If you have a disability that may have an impact on your work in this class and
+for which you may require accommodations, please inform us immediately so that your learning needs
+may be met appropriately. Students with a disability must register with the Services for Students
+with Disabilities office (SSD) in Schwitzer Center 206 (317-788-6153; www.uindy.edu/ssd) for
+disability verification and for the determination of reasonable academic accommodations. You are
+responsible for initiating arrangements for accommodations for tests and other assignments in
+collaboration with SSD and ourselves. Gross Anatomy -- Page 1 of 17
+
+[c002 | page 2] Course Outline -- BIOL 504 / PT 610 (Fall 2025) Different colors in the table below indicate the 5
+units of the course; each color is associated with 1 written exam and 1 lab practical, except for
+the last unit, which only includes a written exam. All lectures with letters and all video lectures
+will have PPT slides available for them on Brightspace, usually posted before the first lecture of
+each unit. Study Guide Weekly / Daily Schedule Topic / Activity Exercises etc. Watch the “Empathy &
+Bias in Anatomy” p. 13 This week (on your own) Week 0 Video Lecture (PPT slides also available) of
+Syllabus of Aug. 18 Watch the “Preparing for Lab” Video Lecture pp. 14-17 This week (on your own)
+(PPT slides also available) of Syllabus Mon Lec A Introduction to the Course; The Skin Tues Lab 1
+Removal of Skin from the Trunk Week 1 Wed Lec B The Thorax 1-1 to 1-5 of Aug. 25 Th/Fr Lab 2
+Structure of the Body Wall Review the “Extra Info 1: The Thorax Bones & This week (on your own)
+Joint Structure” PPT slides Watch the “Cardiovascular System” Video This week (on your own) Lecture
+(Lec B2; PPT slides also available) Week 2 Mon NO CLASSES Labor Day 1-6 to 1-12 of Sept. 1 Tues Lab
+3 The Inguinal Region Wed Lec C The Abdomen Th/Fr Lab In-lab review session Mon Lec 1st WRITTEN EXAM
+(over Lecs. A thru C) 1-13 Week 3 Tues Lab 1st LAB PRACTICAL (over Labs 1 thru 3) of Sept. 8 Wed Lec
+D The Back 2-1 to 2-3 Th/Fr Lab 4 Removal of Skin from the Back Mon Lec E The Spine Week 4 Tues Lab
+5 Muscles of the Back and the Spinal Cord 2-4 to 2-11 of Sept. 15 Wed Lec F Muscles of the Shoulder
+Th/Fr Lab 6 The Posterior Shoulder Mon Lec G The Shoulder Joints Week 5 Tues Lab In-lab review
+session 2-12 to of Sept. 22 Wed Lec 2nd WRITTEN EXAM (over Lecs. D thru G) 2-15 Th/Fr Lab 2nd LAB
+PRACTICAL (over Labs 4 thru 6) (continued) Gross Anatomy -- Page 2 of 17
+
+[c003 | page 3] Mon Lec H The Brachium and Brachial Plexus Tues Lab 7 The Anterior Shoulder and Brachium Week 6 Wed
+Lec I The Forearm and Elbow 3-1 to 3-5 of Sept. 29 Th/Fr Lab 8 The Brachial Plexus and Limb
+Vasculature Review the “Extra Info 2: The Hand Bones” This week (on your own) PPT slides Mon Lec J
+The Wrist Week 7 Tues Lab 9 The Anterior Forearm and Palm 3-6 to 3-13 of Oct. 6 Wed Lec K The Hand 1
+Th/Fr Lab 10 The Posterior Forearm and Dorsal Hand Mon NO CLASSES Fall Break Week 8 Tues NO CLASSES
+Fall Break 3-14 to of Oct. 13 Wed Lec L The Hand 2 3-17 Th/Fr Lab 11 Structures of the Palm Mon Lec
+M Innervation of the Upper Extremity Week 9 Tues Lab In-lab review session 3-18 to of Oct. 20 Wed
+Lec 3rd WRITTEN EXAM (over Lecs. H thru M) 3-26 Th/Fr Lab 3rd LAB PRACTICAL (over Labs 7 thru 11)
+Mon Lec N The Hip Week 10 Tues Lab 12 The Gluteal Region 4-1 to 4-5 of Oct. 27 Wed Lec O The Thigh
+Th/Fr Lab 13 The Anterior Thigh Mon Lec P The Pelvic Floor, Posterior Thigh, and Knee Tues Lab 14
+The Knee and Posterior Thigh Week 11 Wed Lec Q The Leg 4-6 to 4-17 of Nov. 3 Th/Fr Lab 15 The Leg
+and Dorsal Foot Review the “Extra Info 3: The Foot Bones” This week (on your own) PPT slides Mon Lec
+R The Foot Week 12 Tues NO CLASSES Veterans Day 4-18 to of Nov. 10 Wed Lec S Gait and Innervation of
+the Lower Extremity 4-24 Th/Fr Lab 16 The Plantar Foot Mon Lec 4th WRITTEN EXAM (over Lecs. N thru
+S) 4-25 Week 13 Tues Lab 4th LAB PRACTICAL (over Labs 12 thru 16) of Nov. 17 Wed Lec T The Throat
+Th/Fr Lab 17 The Throat (continued) Gross Anatomy -- Page 3 of 17
+
+[c004 | page 4] Mon Lec U Chewing and the Face Week 14 Tues Lab 18 The Face and Muscles of Mastication 5-1 to 5-11
+of Nov. 24 Wed NO CLASSES Thanksgiving Vacation Th/Fr NO CLASSES Thanksgiving Vacation Mon Lec V The
+Brain and Its Support Structures Week 15 Tues Lab 19 Removal of the Brain 5-12 to of Dec. 1 Wed Lec
+W The Cranial Nerves 5-16 Th/Fr Lab 20 The Cranial Fossae and the Brain Week 16 Mon Lec 5th WRITTEN
+EXAM (over Lecs. T thru W) 5-17 of Dec. 8 Textbook Readings: We do not assign specific readings each
+week from your textbook (Drake et al.); it is your responsibility to go through the relevant
+chapters and pick out sections and figures that will help you to understand the material we cover in
+lecture and labs. You do NOT need to learn terms and concepts that appear in the text but which are
+not specifically discussed in your Lab Manual, Study Guide, or lecture. Textbooks (all are required
+unless noted otherwise): -- Drake et al. Gray's Anatomy for Students. Elsevier (we call this your
+“textbook”; any edition is fine!) -- Nawrocki et al. (2025). A Lab Manual for Human Gross Anatomy
+(free digital download) -- Nawrocki & Eriksen (2025). A Study Guide for Human Gross Anatomy (free
+digital download) Choose 1 of the following anatomical “atlases” (any edition is fine): -- Netter.
+Atlas of Human Anatomy. Novartis. -- Gilroy et al. Atlas of Anatomy. Thieme. Choose any of the
+following, if you wish (optional; any edition is fine): -- “Complete Anatomy” software. Elsevier
+(www.3d4medical.com/ ) -- Bowden & Bowden. An Illustrated Atlas of the Skeletal Muscles. Morton. --
+Stone & Stone. Atlas of the Skeletal Muscles. McGraw Hill. Access to Course Materials: The Lab
+Manual, Study Guide, PPT lectures, video lectures, and all supplemental study materials will be
+uploaded to Brightspace for free download. A Note on Anatomy Apps: The “Complete Anatomy” app by 3D4
+Medical (https://3d4medical.com) is an excellent resource for Gross Anatomy, available for use on
+both Apple and Windows platforms. The low- cost version, “Essential Anatomy”, is also quite good but
+only covers the skeletal system. Other apps exist that are similar to the ones by 3D4 Medical.
+Despite the hype, no app, program, or other digital interface (including an “Anatomage” table) can
+substitute for the quality and depth of a traditional printed atlas! Therefore, you should NOT
+bypass the purchasing of a hardcopy atlas in favor of an electronic program. However, a good anatomy
+app does have some unique advantages, including the ability to (1) rotate an image into alternative
+viewing positions not presented in your paper atlas, (2) immediately remove or add layers of tissues
+so that you can see relationships with other structures, and (3) simulate muscle actions at major
+joints. Gross Anatomy -- Page 4 of 17
+
+[c005 | page 5] Bring Each Day to Lectures: -- your PowerPoint lecture slides, so that you can follow along with the
+discussion & take notes; -- Netter's or Gilroy's Atlas, OR an electronic anatomy app, so that you
+can look up details as needed; -- questions you may have from current or previous material (write
+them down as you are studying!). Bring Each Day to Labs (REQUIRED!!): -- at least 1 printed hardcopy
+of the day's lab exercise per lab team; -- at least 1 printed Netter's or Gilroy's Atlas per lab
+team; -- both of these must be open and available at your table at all times, or your Lab
+Coordinator may dock your whole lab team some points as a penalty to your next lab practical exam!
+The Anatomy & Physiology Learning Center (Lilly 223): Lilly Hall has a dedicated Center for anatomy
+students that contains anatomy models, plastic skeletons, and other relevant study materials. A
+schedule for the semester will be posted on the door so that you know when it is open and when our
+highly-trained graduate Tutors will be available to answer your questions. In general, however, open
+hours are scheduled for weekday afternoons and early evenings Monday through Thursday (excepting
+school holidays). (2) COURSE GOALS & PHILOSOPHY It is impossible to learn all of human anatomy in
+detail in only one semester! Since many of you do not come from a pure science background, we have
+streamlined this course compared to what you would get in medical school and have focused instead on
+issues that are most relevant to Occupational and Physical Therapists. We will emphasize the gross
+anatomy of the neuromusculoskeletal systems, particularly the extremities. We will not cover the
+internal organs, developmental anatomy, histology, or physiology. General Course Objectives: Upon
+successful completion of this course, you will have learned: (1) the names of, locations, and
+spatial relationships between the major structures of the human body; (2) how to differentiate
+between muscles, tendons, ligaments, cartilage, bones, arteries, veins, and nerves during dissection
+and during palpation of the living body; (3) the terms used by anatomists to describe the various
+anatomical planes and directions; (4) the major surface features of your donor and your own body;
+(5) the basic structure of the cardiovascular system and the routes that blood takes to and from the
+soma; (6) the segmental innervation of the soma and the major plexi that control the limbs; (7) the
+names, positions, and articulations of all bones in the body as well as their specific features; (8)
+the detailed anatomy of the major joints and the structures that stabilize them; (9) the normal
+motions of the major joints; (10) the attachment points, functions, and innervations of the major
+muscles and muscle blocks; (11) the major features and structures of the brain, brainstem, spinal
+cord, and meninges; (12) the names and functions of the cranial nerves; (13) selected clinical
+implications of basic neuromusculoskeletal anatomy. Gross Anatomy -- Page 5 of 17
+
+[c006 | page 6] (3) WHAT WE EXPECT OF YOU General Course Requirements: Minimally, in order to pass this course, all
+students are expected to: (1) attend lectures and labs as scheduled; (2) prepare in advance of each
+lecture by reading the PowerPoint lecture slides and reviewing the atlas; (3) prepare in advance of
+each lab by reading the directions in the Lab Manual and reviewing the atlas; (4) after each lecture
+and lab, review the relevant materials for those topics in the textbook; (5) complete all homework
+exercises in the Study Guide in a timely fashion; (6) spend additional time in the lab to complete
+and review dissections; (7) attend scheduled in-class and evening review sessions prior to each
+exam, as provided; (8) take all exams as scheduled; (9) cooperate with classmates and assistants in
+all class-related activities (10) display professional and mature conduct at all times. Self-Study:
+You will be required to learn a significant amount of course material on your own -- we will not be
+covering everything in lecture, so you should follow your Lab Manual and Study Guide closely to
+determine what additional information you will be held responsible for. Recall that you receive
+twice as many credits for this course than you do for any of your other classes; therefore, we
+expect that you will be working twice as hard and spending twice as much time on the material!! In
+order to succeed in this class, it is essential that you find additional time in your weekly
+schedule to work in the laboratory. This extra time may include finishing dissections that your team
+could not complete in the formal allotted class time, examining other donors, reviewing models, or
+obtaining help from the GAs. Extra reviewing is especially critical in the week immediately
+preceding a scheduled exam. Attendance, Absenteeism, and Tardiness: We do not take regular
+attendance in lectures or labs. However, we will be watching and will note if you begin to miss time
+from class, or if you consistently arrive late or leave early. UIndy's Academic Catalog states that
+“Students are expected to attend classes regularly and to manage their schedules in order to meet
+the demands of their courses and other activities. In addition to jeopardizing course grades,
+failure to attend classes may adversely affect a student's financial aid, eligibility for athletic
+competition, or other cocurricular programs.” You cannot expect to pass this course unless you are
+vigilant about attending, because you will miss important guidelines, study hints, and real-world
+applications that help to place the details of anatomy in a relevant and meaningful context that
+cannot be drawn from the books alone. Academic Conduct: All students are expected to conduct their
+academic work with integrity; see the “Academic Misconduct” handout appended to this syllabus. (4)
+TESTING & GRADING Your final grade will be based on 9 exams, each of which will be weighted equally
+(i.e., each is worth ~11% of your grade). Units 1 through 4 each include two exams: (1) a written
+exam consisting of about 50 multiple choice questions, and (2) a lab practical exam where you will
+be asked to identify ~25 tagged structures on donors, bones, and models. Written exams will be held
+during a scheduled lecture period, while practical exams will be held during a scheduled lab period.
+Unit 5 normally carries only a written exam (no practical), although we reserve the right to add a
+practical if the class has not completed the Unit 5 Gross Anatomy -- Page 6 of 17
+
+[c007 | page 7] lab exercises thoroughly. Written exams will be administered using the ExamSoft platform, so you
+will need to download the Examplify software and bring your laptop or tablet with you on those days.
+If you miss an exam, we need to hear from you or an authorized representative before the end of that
+business day (at the latest) or else you may forfeit the right to take a make-up exam. We reserve
+the right to give you a modified make-up exam in a format that differs from the original. Note that
+make-up practicals will be ORAL exams because of the difficulty in constructing a typical practical.
+The rescheduled exam must be taken as soon as possible, preferably the following day; we may apply a
+penalty (10%, or 1 full letter grade) for each additional day that passes if we feel that it gives
+you an unfair advantage over those who took the exam as scheduled. We do not permit extra credit
+projects if you are not doing well in the class (these projects tend to distract you from the
+material you need to learn for the exams). We reserve the right to give unscheduled assignments or
+quizzes at any time in the semester. We may adjust your final grade to more accurately reflect our
+subjective perception of your performance and attitude in the course, taking into account your
+attendance, promptness, participation, preparation, quality of dissections, work ethic, cooperation
+with others, attendance at review sessions, etc. We employ the following standard final grading
+scale: A = 93 to 100% B- = 80 to 82% D+ = 67 to 69% A- = 90 to 92% C+ = 77 to 79% D = 63 to 66% B+ =
+87 to 89% C = 73 to 76% D- = 60 to 62% B = 83 to 86% C- = 70 to 72% F = <60% Testing Strategy: The
+written exams are designed to test your knowledge of (1) specific anatomical terminology and (2)
+broader anatomical concepts and principles. Concepts dealing with theory, functions, movement,
+clinical applications, and disease / injury are most likely to appear on the written exam (rather
+than the practical exam). In addition, we will ask you to visualize parts of the body and to answer
+questions of relationship or proximity (“What muscle lies directly below the pectoralis major?”).
+Much of the material in the written exam draws on information that can easily be put into “list”
+format (“Which of the following muscles does NOT attach to the humerus? ….”, or “Which of the
+following carpals lies in the proximal row?”). When constructing the written exam, we go through the
+Lab Manual, atlas, lecture slides, and Study Guide and ask “How can we put this information into the
+format of a multiple choice question?”. So as you are studying, put yourself in our shoes and ask
+“How would they word a multiple choice question on this topic?”. The lab practical exams are
+designed to test your instantaneous visual recognition and verbal recall of the anatomy in a
+particular region of the body. As a clinician, you will need to visualize immediately what lies
+below your client's skin, and the practicals are designed to train you to think and process
+anatomical information in this fashion. When constructing the practical exam, we tag your
+dissections, bones, and selected models -- things that you have already seen or should be familiar
+with if you completed your lab procedures as directed. Taking the Lab Practical Exams: Half of your
+class section will take the practical during the first hour of lab. The second half will take the
+practical during the second hour. No students are allowed to work in the lab on the day of the exam.
+At the appointed time, meet in the hallway and wait quietly until you are instructed to enter the
+lab. Bring a clipboard with you to write on (you may NOT use texts or lab manuals!). Practical forms
+with blank numbered spaces will be provided at the door. A number of stations will be Gross Anatomy
+-- Page 7 of 17
+
+[c008 | page 8] placed at intervals on the donors and tables around the room. One or two numbered structures or
+features will be indicated at each station, which you will identify. In some cases, questions or
+additional information will be written out on a card at the station, which you should read carefully
+before writing out your answer(s). In all cases, the numbers on the tags should correspond to the
+numbers on your answer sheet; if you start at number “7”, then write your first answer on line 7. It
+is a good idea to circle the question number where you start, to avoid confusion later. Do not touch
+any of the specimens or models during the exam!! The practical is timed. You will be given a fixed
+amount of time (~45 seconds) at each station and then you will be told to move on to the next
+station in the sequence. No more than one student is allowed at a station at one time. Obviously,
+there is to be no talking or other communication between students during the exam. When all
+individuals have rotated through all stations, the exam is over -- normally, back- tracking is not
+allowed. If you are part of the first exam group, you may be detained until the second is ready to
+begin. All answers should be concise and accurate, utilizing proper anatomical terminology. Make
+sure that you indicate whether an item is an artery, vein, nerve, or muscle. Minor spelling errors
+will be ignored, but if there is any doubt that you know what the structure is, or if your spelling
+confuses the item with another similar-sounding anatomical structure, the answer will be marked
+wrong. Yes, this all sounds like a pain: of course you would perform better if you were able to take
+your time and backtrack during the practical -- but that would not test your instantaneous
+recognition and recall. When you are in the clinic with a client, you will not have the luxury of
+saying “Wait a minute while I look up a picture of your elbow in my atlas ….” -- and besides, you'd
+look silly if you did. Bonus Points: We will award a bonus percentage point to your next exam if you
+are the first person to find a new error of fact or a typo in the Lab Manual, Study Guide, or PPT
+lecture slides, up to a maximum of 3% for any given exam. In order for you to receive the bonus
+credit, you must be the first person to email the correction to Dr. Nawrocki; make sure to indicate
+the page/slide number, the error, and your suggested correction. (5) THE DISSECTION LABS Supplies
+You Will Need to Bring to Each Lab: -- disposable face masks (please discard daily) -- dissecting
+gloves (disposable or re-usable) -- eye protection (prescription glasses, goggles, or facial shield)
+-- scrubs or a lab coat, & old close-toed shoes -- a plain clipboard is required for all practical
+exams -- we will provide all dissecting tools (scalpels, forceps, saws, etc.) Changing Clothes: You
+will tend to ruin any clothing that you wear into the lab, so plan accordingly. You may change in
+the changing room or in the restrooms (the women's changing room is at the north end of the lab, and
+both restrooms are across the hall; limited locker space is provided). As a courtesy to others, make
+sure to wash your dissecting clothes frequently! Your Lab Team: Five to seven students will be
+assigned to each donor, and these individuals will constitute a lab team for the entire semester.
+You should develop a system for allocating the different Gross Anatomy -- Page 8 of 17
+
+[c009 | page 9] dissection-related tasks on a rotating basis so that each person can take an active part in
+dissection. A code to the lab door will be made available to you to allow study and dissection
+outside of normal laboratory hours (but note that the building doors may be locked on weekends and
+holidays). Furthermore, a box of disarticulated plastic bones will be assigned to each lab team for
+outside study, which you may sign out in the OT or PT offices. (NOTE: we do NOT administer the bone
+boxes and do not control their distribution.) Teaching Assistants: Your graduate TAs (also called
+“GAs”) are 2nd- or 3rd-year OT, PT, and Biology students who have already taken the course and thus
+have substantial anatomical and dissecting experience. However, since they are still in training,
+from time to time they may get something wrong, just like your instructors do. It is important for
+you to understand that since you are responsible for your own learning, an error that you make on an
+exam that resulted from incorrect information received from a TA will NOT be waived. When in doubt,
+check the facts yourself. If after completing this class you are interested in being an anatomy TA
+for next year, please talk to your Lab Coordinator for more information. OT and PT have a formal
+application procedure in place. Working in the Lab: Policies and procedures for working in the Gross
+Anatomy Laboratory are provided in the various handouts appended to this syllabus; this information
+is fair game for exams! (6) HOW TO DO WELL IN THIS COURSE How to Study Anatomy: Anatomy is a very
+visually-oriented science. The more ways you are able to visualize a particular area or structure,
+the better you will be able to understand it. Pay special attention to diagrams and drawings, and
+refer to your anatomical atlas frequently. Many students find it helpful to draw schematic drawings
+from memory and then to label all relevant parts. In addition, try to summarize information in
+tables and charts whenever possible. Much of our subject matter (such as actions and attachments of
+muscles, cranial nerve functions, etc.) can be adapted to these formats quite easily. Ultimately,
+your goal should be to create a detailed internal 3-dimensional image of the human body in your
+mind. During tests, you draw on this internal image to answer questions about human anatomy; when
+you work with a client, you will use this internal image to ‘see' what lies below their skin and to
+diagnose what ails them. Labs are Important! Always treat the labs as your most crucial learning and
+studying times. There is no substitute for careful and accurate dissection or examination of models
+for producing an internal mental image. Follow the dissection instructions carefully and make sure
+you identify all structures listed. Do not dissect blindly -- you should know and learn every
+structure as you encounter it. Make sure to refer to your atlas frequently. When you have the
+chance, go around the room and look at other lab groups' dissections and make sure that you can
+identify all the structures they were able to locate. Different donors frequently vary in shape,
+size, color, and texture, making identification more challenging. Work Ahead!: It makes a world of
+difference in your learning when you have read over the assigned lab and lecture materials before
+you get to class, as you will invariably spend less time taking tedious, detailed notes and more
+time absorbing important concepts. Gross Anatomy -- Page 9 of 17
+
+[c010 | page 10] Steps for Success: We recommend that you follow a standard series of steps in each section of the
+course: (1) The evening before lecture, review the lecture slides so that you know what we will be
+covering. Identify the relevant pages of your atlas and mark them so that you can refer to them
+quickly during lecture. Any prep work you can do in advance to minimize the amount of tedious
+notetaking during class will help you to stay focused on the broad concepts and organizational
+principles that we present, rather than on vocabulary (much of which you can learn on your own). (2)
+The evening before lab, read through the lab directions so that you will know what you will have to
+do the following day. Pay particular attention to dissection procedures and to the diagrams. Refer
+to your atlas and find all of the listed structures. However, do not attempt to memorize every term
+yet. (3) After attending lecture and lab, go back and learn any specific details that you have not
+yet absorbed. At this point you should have a good idea of which items you understand well and which
+ones will require additional attention. You can use your textbook to fill in the gaps, obtaining
+more precise definitions of terms and finding structures that were not perfectly clear during
+dissection. (4) Complete the exercises provided in your Study Guide. These are designed to (a)
+reinforce your spatial knowledge (drawing & labeling exercises), (b) organize the many little
+details into a more coherent system in your mind (muscle and joint summary exercises), and (c) tie
+the information to your own body (surface anatomy & joint motion exercises). (5) Schedule extra time
+with your lab team each week to revisit your donor and to review your work. Make sure that you have
+hit all of the dissecting and learning benchmarks for that week. (6) Throughout this process,
+remember that the exams will focus almost exclusively on (a) the terms and structures that are
+listed in the Lab Manual, (b) concepts and terms presented in the lectures and lecture slides, (c)
+additional material presented in the Study Guide, and (d) your dissections and associated models.
+Everything else is extraneous and does not normally find its way into the exams. Also, make sure to
+actively consider how we would cover a topic in a multiple choice question or on the lab practical
+-- the testing strategy shapes how we can present something, so it is often possible to anticipate
+how we'd compose the questions on a particular topic. Learning Modalities: Most students find this
+course to be especially difficult because it requires that you flex your mental muscles in ways that
+you have not really been asked to do in any of your previous coursework. In essence, you must find a
+way to link 3 different learning modalities: visual (spatial) imagery with detailed verbal (written
+& auditory) terminology with kinesthetic (touch) memory. In doing so you will develop a detailed
+internal mental image of the 3-dimensional human body and learn a whole new vocabulary to describe
+it! In many ways, anatomy combines aspects of art AND language AND science, and very few of us are
+equally skilled in all of those areas! You should think about where the weak areas are in your
+learning process and work to overcome those deficiencies. You CANNOT pass this class without relying
+on visual and verbal and tactile skills; do not fall into the trap of over-emphasizing the single
+learning modality that comes most easily to you! (BTW, that's why the dissection labs are so
+critical: they force you to integrate the 3 learning modalities.) Know What you DON'T Know: Develop
+a habit of actively identifying the gaps in your knowledge. It is not sufficient to review your
+notes, re-read the lecture slides, or memorize lists of terms, because these methods tend to
+emphasize what you already know. You naturally develop a familiarity with the material in Gross
+Anatomy -- Page 10 of 17
+
+[c011 | page 11] the order and way that it is presented, which lulls you into thinking that you actually know it
+well. When the test comes, however, you will find that you are asked to grapple with the concepts
+and terms in a different order and (probably) in novel ways that you did not anticipate, which
+throws you off your game. How do you overcome this tendency to default to what is easiest?
+Supplement your studies with numerous attempts to shake things up via a method we call “cold turkey
+testing”. First, put away all of your books and notes and take a piece of blank paper. Then, from
+memory, either draw and label a portion of the body or write out a detailed list or table of
+structures that you are required to know. Then compare that drawing or list to your atlas or notes.
+Anything that is wrong or missing immediately points out the gaps in your knowledge, and you can
+then take appropriate measures to fill those gaps. This exercise should be conducted spontaneously;
+do it for 5 minutes after lunch, between episodes of your favorite program, or when you're waiting
+for the bus or a friend to arrive, etc. etc. Do it quickly and don't belabor the effort -- the goal
+is to judge your ability to produce the information as you would be required to under rapid testing
+(and clinical) conditions. Shake it Up: Don't get stuck in a studying rut -- switch your approach to
+a topic to learn it in different ways. For example, to review the muscles, draw tables from memory
+so that they contain multiple columns of information (action, attachments, innervation, etc.). Then
+the next time, organize the table along different lines (joints crossed, synergists & antagonists,
+etc.), or start with a particular bone or joint and list the muscles that attach to it or cross it,
+or begin with a list of joint motions and indicate which muscles are primary movers and which are
+minor movers. Varying the organizational principle you use to list items (“all muscles that attach
+to the scapula” vs. “muscles of the shoulder that do not attach to the scapula” vs. “all muscles
+that cross the glenohumeral joint”, etc.) shifts your point of view each time, which forces you to
+think about and apply the anatomy in novel ways. Ultimately, this process will reinforce your
+internal mental image of the body. Rapid ID: Flip open your atlas to a random page, cover all of the
+labels with your hands or paper, and start identifying everything that you can in the picture. Then,
+an hour later, try to quickly sketch a rough version of the picture from memory, and label its
+parts. Compare the diagrams to see what you missed. Take this process one step further: to keep your
+brain from just memorizing a particular artist's rendition of a part of the body, the next time you
+study, turn the picture in the atlas upside-down or sideways and proceed with your identifications.
+Don't Do This: Some strategies that seemed to work for you as an undergraduate are probably NOT
+worth your time now that you are in gross: -- recopying your notes (this just reinforces the order &
+structure of the information as first presented); -- spending most of your time reading the textbook
+instead of your atlas or Lab Manual; -- working with published materials more than with the actual
+donor, bones, or models; -- studying solo exclusively, rather than in small groups; -- leaving your
+‘serious' studying for the week or weekend before an exam. Gross Anatomy -- Page 11 of 17
+
+[c012 | page 12] Academic Misconduct As a student at an institution of higher learning, you must conduct yourself in
+an honest and trustworthy fashion both within and outside of the classroom. The two philosophical
+cornerstones of our educational system are the concepts that (1) all students must do the same
+minimal amount of work at an acceptable level of proficiency to receive course credit, and (2) that
+each student's work constitutes a unique effort, meaning that any materials submitted for a grade
+should be a product of the student's efforts alone and that the work completed has not and will not
+be used to meet the requirements of any other course. Any attempt to circumvent these basic
+requirements constitutes academic misconduct. The following is a brief summary of actions that are
+considered to be inappropriate (note that this is not necessarily an exhaustive list): (1) Cheating
+is any behavior that attempts to achieve something by dishonest or deceitful means, such as: --
+copying all or parts of another student's homework, lab reports, or term papers -- knowingly
+allowing any student to copy your own work -- copying another student's answers during an exam --
+using crib sheets or other unallowed materials during an exam (2) Plagiarism = presenting the work
+of someone else as if it were your own, new and original effort. In academia plagiarism commonly
+refers to the copying of published works or data and not to the copying of your classmates' work
+(which is defined as cheating). Failure to cite an original source is plagiarism. (3)
+Misrepresentation is any other actions that violate the philosophical cornerstones of academia, such
+as: -- fabricating or using incorrect citations to give the illusion of a comprehensive review or to
+support research conclusions -- submitting a lab report for work not actually performed -- faking or
+fabricating research data or deliberately obscuring biased methodologies -- submitting a term paper
+or report which has been previously submitted to meet the requirements of another course (or the
+same course if it is being repeated) -- concurrently submitting identical or essentially identical
+term papers or reports to two or more separate courses without the prior consent of all instructors
+involved -- knowingly assisting another student who is engaged in any of the above activities, or
+concealing your knowledge of those activities There are occasions where it may be appropriate for
+the instructor to waive some of these expectations. These exceptions may include cooperative
+projects or further development of work previously performed for credit. In such cases, the student
+must consult with the instructor(s) and obtain explicit approval before submitting the assignment.
+The consequences of academic misconduct may include (but are not necessarily limited to): -- We will
+consult with the Department Chair(s), the relevant Deans, and/or the Provost of the University to
+determine an appropriate course of action, with or without your prior notification of these
+consultations; -- We may require you to completely or partially rewrite or redo the assignment, with
+or without a late penalty; -- We may award a zero for the assignment with no opportunity for you to
+rewrite or redo it; -- We may place a letter of reprimand in your permanent University record; -- We
+may expel you from the course and give you a failing grade; -- You may be expelled from the program
+or from the University. ** It is your responsibility to pursue these issues further if you do not
+fully understand them! Gross Anatomy -- Page 12 of 17
+
+[c013 | page 13] The Preserved Donor All of our human donors (“cadavers”) are supplied by the Indiana University
+School of Medicine in Indianapolis. They are sourced from individuals who graciously chose to
+participate in our state's body donation program prior to their death. The donors are prepared and
+preserved by a process known as embalming, which involves the injection of a solution of alcohol,
+phenol, and/or formaldehyde into the femoral and/or carotid arteries. Simultaneously, blood is
+drained from the femoral and/or jugular veins. Donors are stored for several months in tanks
+containing a weaker solution before being transported to our lab. Their bodies may therefore display
+discoloration, squashing of projecting features (nose, toes), distortion of the abdomen, and scrapes
+from contact with the tanks and transport vehicles. As long as you follow basic safety procedures,
+you cannot contract any diseases or conditions that the decedent may have suffered from during their
+life. The embalming fluid kills all living body cells, bacteria, and viruses. Effects on the
+tissues. Embalming fluid causes proteins to form cross-linkages between molecules, resulting in a
+loss of their natural elasticity but making the proteins more resistant to further degradation. The
+skin and muscles become relatively rigid compared to living tissues, and you will note that the
+joints do not move very easily. However, the firming of the tissues actually makes dissection
+easier, providing a more solid surface for you to work against and making the tissues more resistant
+to repeated handling. Injection of the embalming fluid occurs under considerable pressure and
+therefore may cause the rupture of some blood vessels, filling cavities and discoloring the skin.
+Because the fluid first enters the arterial system and must pass through the (much narrower)
+capillary beds, the venous system is usually not flushed out and will still contain dark, pasty
+clots. This residue typically leaves the veins a darker color that easily distinguishes them from
+arteries and nerves. Desiccation. As the tissues are dissected, water begins to evaporate rapidly
+from the newly-exposed surfaces. It is important that you do not allow your donor to dry out
+(desiccate) before you are finished with a given region of the body. Dried tissues cannot be
+dissected and are not easily rehydrated. To maintain them, a “humectant” solution will be available
+for you to spray directly on the tissues. Humectant generally does not contain the harsher fixatives
+found in embalming fluid, but it uses other chemicals to prevent the growth of mold and bacteria. It
+may also contain glycerin, which displaces formalin and keeps the tissues pliable. To prevent drying
+out, various coverings will be provided for your donor. The best protection is the skin itself. When
+practical, you will retain flaps of reflected dermis to cover the donor between labs. A bed sheet
+moistened with humectant and/or plastic sheets or bags are also used, and your donor table has a lid
+that closes, preventing air flow. You and your donor. Occasionally the formalin may provoke an
+allergic reaction. Embalming fluid continues to evaporate as the tissues are dissected, and the
+fumes are easily breathed in as you huddle over the donor and work in the lab. You may experience
+minor drying and irritation of the eyes and nasal membranes, headaches, respiratory tightness,
+dizziness, or skin rash, itching, tingling, or eczema. If you have recurring reactions following the
+labs, discuss them with your instructor, who will help you find ways of minimizing contact with the
+embalming fluid and fumes. Face masks, eye protection, double-gloving, and lotions or oils can help
+to protect you from irritation. Gas-permeable contact lenses can exacerbate eye irritation, so
+wearing glasses instead may help. Final disposition. After the course is over, the donors are
+returned to the Medical School and cremated. Family members may re-claim the ashes or allow them to
+be disposed of communally. Some donors may be used for additional coursework in Semester II or
+during the summer, but ultimately, all go back. It is for this reason that all of your donor's
+tissues are kept together and not mixed with waste or with tissues from other donors. 8-8-23 Gross
+Anatomy -- Page 13 of 17
+
+[c014 | page 14] Safety & Decorum in the Gross Anatomy Lab • Disposable masks and gloves as well as some form of eye
+protection are required of all students, instructors, and assistants while working in the lab. •
+Note and learn the locations of fire exits, first aid kits, water faucets, fire extinguishers, and
+the emergency eyewash station when first entering the lab. • Eating, drinking, and smoking in the
+lab are strictly prohibited. A water fountain is located in the hall. • Handle scalpels, scissors,
+probes, pins, and other sharp tools with extreme care. Always store dissecting tools in a safe place
+away from hands and arms (not in or under your donor!). • Always wear close-toed shoes (no sandals).
+Thick clothes and a good lab coat will protect you better than thin clothes. Shorts are not allowed.
+• Keep your dissecting area clear of clutter so that sharp tools are not hidden from view. • All
+cutting should be directed AWAY from your hands and fingers. Never use undue force that could result
+in accidental slippage of the scalpel. • Use caution when changing scalpel blades. The blade should
+be held securely in a pair of locking hemostats (available on request). Note that a blade that
+breaks can easily fly into a face. Dull blades and broken blades and tools should only be disposed
+of in the specially-marked receptacles located at the windows. Bring the receptacle to the
+dissecting area: do not take the broken blade across the room! • If you cut yourself, notify the
+instructor or an assistant and immediately rinse the wound under running water for at least one
+minute. Wash the wound with an antibacterial soap and apply a sterile dressing. • If you get an
+irritating fluid in your eyes, have someone take you to the eyewash station and rinse thoroughly.
+You may wish to take out your contacts before dissecting and to wear glasses instead, as evaporating
+fumes can irritate the eyes, and contacts can exacerbate the problem. • Eye protection must be worn
+when using power autopsy saws; goggles are available in the laboratory. • Always adjust the nozzle
+of a spray bottle containing humectant or cleaning fluid so that it emits a thin stream rather than
+a mist, so that you and others do not breathe the airborne particles of the solution. • Human
+tissues are NOT to be used for jokes or horse-play and can NEVER be taken from the lab! • Do not
+take pictures or videos of the donors without prior permission of the instructor. • Visitors are not
+allowed in the lab without prior permission of the instructor. • Please do not dissect or alter
+other donors without permission. • Doors to the lab are to be kept closed at all times. 8-11-23
+Gross Anatomy -- Page 14 of 17
+
+[c015 | page 15] Dissecting Hints • To perform a satisfactory dissection in the time allotted will require your
+undivided attention. Do not allow yourself to become too distracted with small talk and socializing.
+• Blunt dissection with a blunt probe or even a finger is often more successful than sharp
+dissection with a scalpel. A probe can usually be guided into the fascial planes between muscles,
+revealing vessels and nerves without damaging them. Another technique is to use the turn the scalpel
+over to use the dull (flat) side of the point, which gives you more cutting ability than a probe but
+causing less incision than the sharp side. One can also close a small pair of sharp scissors, insert
+the points into the specimen and gently open to pry apart the tissues. • It is very easy to lose
+sight of the big picture when dissecting and to spend too much time cleaning, removing fascia and
+fat, etc. You will be much better off if you locate all of the major structures first with a minimum
+of cleaning, and only later go back to neaten up the specimen and to search for structures that are
+more difficult to find. • Fascia is a whitish, wispy connective tissue commonly found between
+organs; it tears easily but in some areas it can be thick and membrane-like. Vessels and nerves can
+be hidden in fascia. Run a probe through the fascia in a lengthwise direction to expose the vessels
+without breaking them, or use the open-scissors technique described above. • Nerves will generally
+be light yellow–white in color and will be much stronger and tougher for their size than vessels.
+They will also look somewhat stringy. If in doubt, slice the side of it and if it's hollow, it's a
+vessel; if solid, it's a nerve. • Don't let your specimen dry out!! Keep it moist or you will have
+trouble dissecting, but only moisten it with the special humectant solution provided in the lab –
+plain water will allow mold to grow and speed up the decomposition process. • Note that your hands,
+hair, and clothing tend to pick up the odor of your dissection. Double-gloving and lotion can help,
+and tie back your hair or wear a cap. Don't wear nice clothes into the lab unless you have a smock
+or lab coat to protect them. 8-18-22 Gross Anatomy -- Page 15 of 17
+
+[c016 | page 16] Cleanup Procedures for the Gross Anatomy Lab • At the beginning of every lab, unscrew the drain
+located at the end of your donor table and allow the accumulated fluids to flow into a pail. Replace
+the drain plug and rinse the fluids down the sink with warm water. Make sure that a pail is hanging
+in position under the drain at all times. • Check to make sure that there is no fluid on the floor
+surrounding your donor table. If there is, wipe it up with paper towels or get a mop from the corner
+of the room. • While dissecting, place unwanted soft tissues in the tissue can that is assigned to
+your donor. DO NOT mix tissues from your donor with those from another donor. Tissues are NOT to be
+discarded in the room's trash cans or into the sinks, although you may rinse unclotted fluids down
+the drain. • At the end of each dissection, wrap your donor in the sheet(s) provided and lightly
+spray the surfaces with humectant solution to keep the tissues pliable and to prohibit the growth of
+mold and bacteria. Replace the plastic sleeves on the limbs over weekends and holidays. Then close
+the lid of your donor table and make sure that it has not migrated into the space of an adjacent
+table. • Don't confuse the bottles of humectant solution with bottles of cleaning fluid! Use
+humectant only on your donor's tissues, and use cleaning fluid (degreaser) only on table and sink
+surfaces, as needed. • Wipe off your dissecting tools with a paper towel at your table -- you do not
+have to wash them (the donor's oils naturally keep the tools from rusting), and it is dangerous to
+transport tools across the room to the sinks anyway. Put tools away in their plastic boxes or in a
+large plastic bowl; don't leave tools on sinks, chairs, on top of your table, or in your donor
+(dangerous)! Wipe off saws and chisels and leave them on the counter beneath the windows for an
+assistant to put away. • If you used the safety goggles stored in the lab, please clean them with a
+disinfectant wipe (located on the wall by the chalkboard) and place them on the counter beneath the
+windows for an assistant to put away. • Clean the dissecting area of all trash. Discard all gloves,
+masks, paper towels, and other refuse in the appropriate trash can (NOT your donor's tissue can).
+Please pick up after yourselves! • Printed lab manuals and atlases may be stored on top of your
+table or on the lower metal shelf; please do not leave these on your tissue can or on the
+countertops, as they will be discarded during cleaning. • Slide the wooden risers and blocks onto
+the floor under your table or place them on the lower metal shelf, so that the assistants can sweep
+the room easily. If you borrowed extra risers or blocks from the racks at the back of the lab,
+please replace them for others to use as needed. • Before you leave, check once again to make sure
+that there is no fluid leaking onto the floor. • On evenings before an exam, make sure that ALL
+books and personal belongings are removed from the donor tables and from the surrounding counters. •
+Baby oil (or any other runny oil) is NOT allowed in the laboratory -- the bottles invariably leak
+and spill while being used, making a huge mess on the counters and floors. Any oil bottles found in
+the lab will be discarded immediately. Instead, keep oil bottles in your locker. 8-11-23 Gross
+Anatomy -- Page 16 of 17
+
+[c017 | page 17] Proper Treatment of Bones and Models You may be given the opportunity to examine real or plastic
+bones, casts, anatomical models, and preserved specimens to supplement your studies. Many of these
+items are fragile and expensive. Please observe the following guidelines while using them: • Handle
+these items only when your hands are clean. DO NOT bring them into contact with water, soft tissues,
+dirty surfaces, or soiled gloves. • DO NOT write on them or apply tape, labels, clay, or other
+sticky materials. • DO NOT tap or bang items on the tables or walls, place heavy objects on them, or
+use them to prop open your books. • Always use a foam pad while working with bones and other fragile
+specimens. Skulls should be placed on cloth rings. • DO NOT write on, fold, or tear the foam pads or
+rings used to cushion specimens. • DO NOT untie the nylon strings that connect bones of the hands,
+feet, or vertebral column. Unstrung specimens are available on request. • Note that the bones are
+numbered and inventoried. Please keep specimens with the same number together, and do not allow them
+to be mixed into different boxes. • Treat the articulated skeletons gently. While they are designed
+to move, the attachments are frequently weak from years of use. Do not bend or force joints into
+unnatural positions or you will damage them. Do not “snap” the spring-held mandibles against their
+skulls, or you will fracture the fragile teeth. • Specimens and models will be replaced in the
+appropriate cabinets by the assistants; you may leave them where you found them when you are
+finished. • Keep your work area clear of clutter so that items are not hidden from view and
+accidentally damaged or knocked to the floor. • NONE of the bones, casts, models, or preserved
+specimens are to leave the lab for any reason without prior permission of an instructor. 8-11-23
+Gross Anatomy -- Page 17 of 17

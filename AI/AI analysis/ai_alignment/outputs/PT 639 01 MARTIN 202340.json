@@ -1,0 +1,75 @@
+```json
+{
+  "course": "PT 639: LIFESPAN DEVELOPMENT I",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Evaluate the gross motor development of a typically developing child using a standardized outcome tool and clinical observation."
+        }
+      ],
+      "rationale": "The course objective requires students to evaluate motor development using standardized tools and observation, which directly aligns with evaluating examination data to make clinical judgments."
+    },
+    {
+      "code": "7D12",
+      "description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Evaluate the gross motor development of a typically developing child using a standardized outcome tool and clinical observation."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Demonstrate the use of systems review and outcome measures commonly used for screening, functional assessment, and evaluation of older adults."
+        },
+        {
+          "chunk_id": "c005",
+          "quote": "...we will be using various outcome measures learned in class to test the functional abilities of those individuals."
+        }
+      ],
+      "rationale": "The syllabus explicitly states students will use standardized outcome tools and measures for screening, assessment, and evaluation in both pediatric and geriatric populations."
+    },
+    {
+      "code": "7D15",
+      "description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction\u2019s practice act, the practice setting, and other regulatory agencies.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Effectively summarize, in written form, subjective and objective information from patient interview/assessment."
+        }
+      ],
+      "rationale": "A course objective requires students to summarize interview and assessment information in written form, which is a core component of documentation."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Summarize the implication of demographics and aging trends on healthcare and more specifically, physical therapy."
+        }
+      ],
+      "rationale": "The objective to analyze aging trends and demographics in healthcare relates to understanding the context for health promotion and wellness services for a specific population group."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Analyze environmental modifications that can be made to facilitate independence of older adults in their environment."
+        }
+      ],
+      "rationale": "The course requires students to analyze environmental modifications to improve independence, which is a key strategy for minimizing safety risks for older adults."
+    }
+  ]
+}
+```

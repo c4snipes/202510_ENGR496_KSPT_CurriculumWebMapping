@@ -1,0 +1,167 @@
+```json
+{
+  "course": "PT 627-01– CLINICAL SEMINAR II",
+  "matched_standards": [
+    {
+      "code": "7D13",
+      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c008",
+          "quote": "Create a 1-2 page resource for yourself with local information you can provide your patients."
+        }
+      ],
+      "rationale": "The 'Patient Resources Page' assignment requires students to create educational materials to provide to patients, which is a direct form of patient education."
+    },
+    {
+      "code": "7D14",
+      "description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Apply components of key legislative acts to individuals with disabilities seeking healthcare services."
+        },
+        {
+          "chunk_id": "c004",
+          "quote": "When at a clinical site, students must follow all protocols and guidelines set forth by the clinical site."
+        }
+      ],
+      "rationale": "The syllabus requires students to apply legislative acts (policy) and follow all protocols and guidelines of the clinical sites they visit."
+    },
+    {
+      "code": "7D15",
+      "description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction’s practice act, the practice setting, and other regulatory agencies.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c007",
+          "quote": "ICE Experience Assessment Forms (10 points each, 60 total) These forms are completed after each ICE experience..."
+        }
+      ],
+      "rationale": "Students are required to complete 'ICE Experience Assessment Forms' after each clinical experience, which constitutes documentation of their learning and reflection on patient interactions."
+    },
+    {
+      "code": "7D16",
+      "description": "Participate in the case management process.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c008",
+          "quote": "Create a 1-2 page resource for yourself with local information you can provide your patients. Include information on local resources for victims/survivors of abuse..."
+        }
+      ],
+      "rationale": "The 'Patient Resources Page' assignment requires students to identify and organize local resources for patients, which is a key component of case management."
+    },
+    {
+      "code": "7D17",
+      "description": "Participate in activities for ongoing assessment and improvement of quality services.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Integrate feedback and participate in self-assessment to improve the effectiveness of patient care."
+        }
+      ],
+      "rationale": "A clinic visit objective explicitly states that students will use feedback and self-assessment for the purpose of improving the effectiveness of patient care."
+    },
+    {
+      "code": "7D18",
+      "description": "Participate in patient-centered interprofessional collaborative practice.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Communicate in a culturally sensitive manner with... interprofessional team members, and consumers."
+        },
+        {
+          "chunk_id": "c008",
+          "quote": "Assignment: Read The Multidisciplinary Team in Brightspace before coming to class"
+        }
+      ],
+      "rationale": "The course includes a reading assignment on 'The Multidisciplinary Team' and has a clinic objective focused on communicating with interprofessional team members."
+    },
+    {
+      "code": "7D20",
+      "description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Apply components of key legislative acts to individuals with disabilities seeking healthcare services."
+        }
+      ],
+      "rationale": "A course objective requires students to apply key legislative acts to patient care, which necessitates an understanding of healthcare policy and its impact."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Demonstrate culturally sensitive interpersonal interactions with community members and those seeking healthcare services."
+        },
+        {
+          "chunk_id": "c008",
+          "quote": "Include information on local resources for... suicide prevention, child/elder abuse, etc."
+        }
+      ],
+      "rationale": "The course has objectives focused on cultural sensitivity and requires students to identify resources for prevention services like suicide and abuse prevention."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Evaluate how race, ethnicity, religion, nationality, social class, gender, and sexual identity shape the experience of individuals in healthcare."
+        }
+      ],
+      "rationale": "A content learning objective directly requires students to evaluate how various social determinants of health shape an individual's experience in healthcare."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Analyze situations of sexual harassment and workplace violence in order to advocate for the safety of patients and healthcare providers."
+        }
+      ],
+      "rationale": "A course objective requires students to analyze situations involving harassment and violence to advocate for patient and provider safety."
+    },
+    {
+      "code": "7D23B",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c004",
+          "quote": "When at a clinical site, students must follow all protocols and guidelines set forth by the clinical site."
+        }
+      ],
+      "rationale": "The syllabus explicitly states that students must follow all safety protocols and guidelines established by the clinical facilities they visit."
+    },
+    {
+      "code": "7D25",
+      "description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Apply components of key legislative acts to individuals with disabilities seeking healthcare services."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "Analyze situations of sexual harassment and workplace violence in order to advocate for the safety of patients and healthcare providers."
+        }
+      ],
+      "rationale": "The course addresses the legal/regulatory and risk management components of practice management through objectives on applying legislative acts and analyzing workplace violence."
+    }
+  ]
+}
+```

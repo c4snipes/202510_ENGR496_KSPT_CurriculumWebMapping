@@ -1,0 +1,31 @@
+```json
+{
+  "course": "PT 601-01 Surface Anatomy",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "low",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "Develop tactile skills including, but not limited to, layer palpation, tension discrimination, soft tissue vitality..."
+        }
+      ],
+      "rationale": "The course focuses on developing tactile skills like palpation and tension discrimination, which are foundational methods for gathering examination data necessary for clinical judgment."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "low",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...disclose to the instructor any physical, mental/emotional or medical conditions that might make receiving or performing certain techniques inadvisable."
+        }
+      ],
+      "rationale": "The course requires students to assess personal health conditions that could pose a safety risk during lab activities, which is a foundational skill for minimizing safety risks."
+    }
+  ]
+}
+```

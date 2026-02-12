@@ -1,0 +1,191 @@
+```json
+{
+  "course": "PT 629-01 Clinical Skills II",
+  "matched_standards": [
+    {
+      "code": "7D6",
+      "description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "establish a physical therapy plan of care that is safe, effective, and patient/client centered."
+        },
+        {
+          "chunk_id": "c008",
+          "quote": "CPRG SOAP & Rx Plan"
+        }
+      ],
+      "rationale": "The syllabus includes a specific learning objective to establish a safe, effective, and patient-centered plan of care, and a graded assignment requires creating a treatment plan."
+    },
+    {
+      "code": "7D7B",
+      "description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. ",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "utilize strategies for appropriately delegating components of therapeutic interventions to physical therapy assistants and other support personnel."
+        }
+      ],
+      "rationale": "A learning objective explicitly requires students to utilize strategies for delegating therapeutic interventions to physical therapist assistants, which implies consideration of patient needs for appropriateness."
+    },
+    {
+      "code": "7D8A",
+      "description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "utilize strategies for appropriately delegating components of therapeutic interventions to physical therapy assistants and other support personnel."
+        }
+      ],
+      "rationale": "A learning objective explicitly requires students to utilize strategies for delegating therapeutic interventions to support personnel, which implies consideration of patient needs for appropriateness."
+    },
+    {
+      "code": "7D10C",
+      "description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "design basic therapeutic exercise programs for a variety of diagnoses across the lifespan for common musculoskeletal or neuromuscular conditions."
+        }
+      ],
+      "rationale": "A learning objective requires students to design therapeutic exercise programs for common neuromuscular conditions."
+    },
+    {
+      "code": "7D10D",
+      "description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "design basic therapeutic exercise programs for a variety of diagnoses across the lifespan for common musculoskeletal or neuromuscular conditions."
+        }
+      ],
+      "rationale": "A learning objective requires students to design therapeutic exercise programs for common musculoskeletal conditions."
+    },
+    {
+      "code": "7D10G",
+      "description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c011",
+          "quote": "Pediatric Interventions"
+        }
+      ],
+      "rationale": "The course schedule includes dedicated class time for pediatric interventions, which addresses interventions related to human development."
+    },
+    {
+      "code": "7D10H",
+      "description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "provide direct physical therapy intervention to achieve patient outcomes based on... impairments, activity limitations and participation limitations. (7D10, D, H..."
+        }
+      ],
+      "rationale": "A learning objective requires students to provide physical therapy interventions to achieve patient outcomes for various limitations, and the syllabus text references the specific standard area."
+    },
+    {
+      "code": "7D11",
+      "description": "Monitor and adjust the plan of care to optimize patient or client health outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "...alter the intensity of techniques based on patient verbal and non-verbal response and the need to protect the skin and underlying structures..."
+        }
+      ],
+      "rationale": "A learning objective requires students to alter manual therapy techniques based on patient response, which is a form of monitoring and adjusting interventions within a plan of care."
+    },
+    {
+      "code": "7D13",
+      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "The role of the physical therapist in interprofessional communication and patient/family education is emphasized."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "demonstrate educational methods reinforcing the utilization of therapeutic interventions that are commensurate with the unique characteristics and needs of the patient..."
+        }
+      ],
+      "rationale": "The course description emphasizes patient/family education, and a learning objective requires students to demonstrate educational methods tailored to patient needs."
+    },
+    {
+      "code": "7D15",
+      "description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction’s practice act, the practice setting, and other regulatory agencies.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "produce complete, thorough, accurate, concise, and legible documentation that follows formats required by the practice setting..."
+        },
+        {
+          "chunk_id": "c008",
+          "quote": "CPRG SOAP & Rx Plan"
+        }
+      ],
+      "rationale": "A learning objective explicitly requires students to produce documentation following practice setting formats, and a graded assignment is a SOAP note."
+    },
+    {
+      "code": "7D18",
+      "description": "Participate in patient-centered interprofessional collaborative practice.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c008",
+          "quote": "IPE Project"
+        },
+        {
+          "chunk_id": "c011",
+          "quote": "IPE (PT/OT/Nursing) HEAL 410 IPE 1 (Fri) 12:30-2:00"
+        }
+      ],
+      "rationale": "The course includes a graded Interprofessional Education (IPE) project and scheduled IPE events with students from other health professions, including OT and Nursing."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "develop beginning skills in incorporating concepts of optimal health, disease prevention, and health risk identification..."
+        }
+      ],
+      "rationale": "A learning objective directly requires students to develop skills in incorporating concepts of optimal health, disease prevention, and health risk identification."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "low",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "recognize personal, cultural, and biopsychosocial characteristics that may influence the effectiveness of therapeutic interventions."
+        }
+      ],
+      "rationale": "The objective to recognize cultural and biopsychosocial characteristics is related to addressing social determinants of health, but it does not explicitly mention disparities or SDOH."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "practice in a safe manner to minimize risk to patients and others with delivery of therapeutic interventions."
+        }
+      ],
+      "rationale": "A learning objective explicitly requires students to practice in a safe manner to minimize risk to patients and others during the delivery of interventions."
+    }
+  ]
+}
+```

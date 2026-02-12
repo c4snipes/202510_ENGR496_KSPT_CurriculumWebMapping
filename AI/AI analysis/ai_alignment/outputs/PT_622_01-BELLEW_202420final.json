@@ -1,0 +1,87 @@
+```json
+{
+  "course": "PT622-01 CLINICAL MEDICINE II",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Differentiate between a variety of pathological conditions, signs and symptoms that may be indicative of problems amenable to physical therapy intervention..."
+        },
+        {
+          "chunk_id": "c004",
+          "quote": "Interpret various laboratory values and recognize the possible impact abnormal values may have on patients in therapy..."
+        },
+        {
+          "chunk_id": "c004",
+          "quote": "Identify various diagnostic imaging techniques and explain what information can be gleaned from these procedures."
+        }
+      ],
+      "rationale": "The course objectives explicitly require students to interpret data from lab values and diagnostic imaging, and to differentiate between pathological conditions to make clinical judgments about referral or intervention."
+    },
+    {
+      "code": "7D4",
+      "description": "Determine a diagnosis that guides future patient and client management.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Differentiate between a variety of pathological conditions, signs and symptoms that may be indicative of problems amenable to physical therapy intervention..."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Describe and differentiate mechanisms of cell injury and cellular responses to injury."
+        }
+      ],
+      "rationale": "Course objectives focus on differentiating pathological conditions based on signs, symptoms, and cellular mechanisms, which is foundational to determining a diagnosis that guides management."
+    },
+    {
+      "code": "7D5",
+      "description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Identify epidemiological factors (e.g. incidence, prognosis, prevalence and risk factors) for common conditions that occur in patients treated by physical therapists."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Recognize the influence of biological, psychological, cognitive, social and cultural factors on the development of disease and disability."
+        }
+      ],
+      "rationale": "The syllabus requires students to identify epidemiological factors including prognosis and to recognize various factors that influence disability, which are key components of determining a prognosis."
+    },
+    {
+      "code": "7D13",
+      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c008",
+          "quote": "...design an instructional module to present this information to the class."
+        },
+        {
+          "chunk_id": "c008",
+          "quote": "Describe and demonstrate an instructional module designed to provide didactic information to a class of 1st year physical therapy students"
+        }
+      ],
+      "rationale": "The instructional module project requires students to develop and deliver educational content to their peers, which aligns with the standard's component of participating in student education."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Identify the role of prevention, health promotion and maintenance activities in the prevention of disease and disability."
+        }
+      ],
+      "rationale": "A course objective explicitly requires students to identify the role of prevention, health promotion, and maintenance activities in the prevention of disease and disability."
+    }
+  ]
+}
+```

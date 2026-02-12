@@ -1,0 +1,189 @@
+{
+  "course": "PT 639 01 MARTIN 202340.pdf",
+  "standards": {
+    "7D2": {
+      "Description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments."
+    },
+    "7D3": {
+      "Description": "Describe a patient\u2019s or client\u2019s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF)."
+    },
+    "7D4": {
+      "Description": "Determine a diagnosis that guides future patient and client management."
+    },
+    "7D5": {
+      "Description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes."
+    },
+    "7D6": {
+      "Description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals."
+    },
+    "7D7A": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on team-based care. "
+    },
+    "7D7B": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. "
+    },
+    "7D7C": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the education, training, and competence of the PTA. "
+    },
+    "7D7D": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. "
+    },
+    "7D7E": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on facility policies."
+    },
+    "7D8A": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client."
+    },
+    "7D8B": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the education, training, and competence of the unlicensed personnel. "
+    },
+    "7D8C": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. "
+    },
+    "7D8D": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on facility policies."
+    },
+    "7D9": {
+      "Description": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care."
+    },
+    "7D10A": {
+      "Description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10B": {
+      "Description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10C": {
+      "Description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10D": {
+      "Description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10E": {
+      "Description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10F": {
+      "Description": "Select and perform physical therapy interventions for metabolic conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10G": {
+      "Description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes."
+    },
+    "7D10H": {
+      "Description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes."
+    },
+    "7D11": {
+      "Description": "Monitor and adjust the plan of care to optimize patient or client health outcomes."
+    },
+    "7D12": {
+      "Description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions."
+    },
+    "7D13": {
+      "Description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education."
+    },
+    "7D14": {
+      "Description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*"
+    },
+    "7D15": {
+      "Description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction\u2019s practice act, the practice setting, and other regulatory agencies."
+    },
+    "7D16": {
+      "Description": "Participate in the case management process."
+    },
+    "7D17": {
+      "Description": "Participate in activities for ongoing assessment and improvement of quality services."
+    },
+    "7D18": {
+      "Description": "Participate in patient-centered interprofessional collaborative practice."
+    },
+    "7D19": {
+      "Description": "Use health informatics* in the health care environment."
+    },
+    "7D20": {
+      "Description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice."
+    },
+    "7D21": {
+      "Description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities."
+    },
+    "7D22": {
+      "Description": "Provide physical therapy services that address health care disparities* and social determinants of health."
+    },
+    "7D23A": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team."
+    },
+    "7D23B": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility."
+    },
+    "7D24": {
+      "Description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered."
+    },
+    "7D25": {
+      "Description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement."
+    }
+  },
+  "chunks": [
+    {
+      "chunk_id": "c001",
+      "page": 1,
+      "text": "UNIVERSITY OF INDIANAPOLIS KRANNERT SCHOOL OF PHYSICAL THERAPY DOCTOR OF PHYSICAL THERAPY PROGRAM PT 639: LIFESPAN DEVELOPMENT I SUMMER SEMESTER 2023 PT 639 01 MARTIN 202240 COURSE DESCRIPTION: Theories of motor development across the lifespan are presented within the context of physical therapy practice. Normal age-related change across childhood, adolescence, adulthood and aging are explored. CREDIT HOURS: 2 CONTACT HOURS: 30 hours Credit Hours: 2.0 Classroom: 24 Lab: 6 Distance Learning: All class hours that will be presented in person, however synchronized and asynchronized may be necessary to meet the student learning needs and CAPTE requirements. CLASS TIMES AND LOCATION: HP 406: Tuesdays 5/14, 5/28 6/4, 6/11, 6/18 Pediatrics in the am (9-12), Geriatrics in the pm (1-4) INSTRUCTOR(S): Kathy Martin PT, DHSc Jill Henderzahs-Mason, PT, DHSc, DPT, OCS Phone: Office:317-788-2117 Cell: 317-418-2852 209-986-3505 E-mail: kmartin@uindy.edu henderzahsmasonj@uindy.edu Office location: HP 324 HP 346 Office hours: By appointment By appointment COURSE PREREQUISITES: Successful completion of the first year DPT fall and winter semesters. Supplemental Texts-Geriatrics: 1. Kauffman T, Scott R, Barr J, Moran T. A Comprehensive Guide to Geriatric Rehabilitation, 3rd Edition. Churchill Livingstone. 2015. ISBN 9780702045882 2. Staples WH. Geriatric Physical Therapy: A Case Study Approach. 2 ed. McGraw-Hill, NY, NY. 2021. ISBN 978-0-07-182542-9 Specific readings from these texts will be recommended for each class session. Other required articles, chapters and videos will also be assigned and will be handed out in class or will be placed on Brightspace. 1"
+    },
+    {
+      "chunk_id": "c002",
+      "page": 2,
+      "text": "Supplemental Texts-Pediatrics: Alexander R, Boehme R, Cupps B. Normal Development of Functional Motor Skills the First Year of Life. Tucson, AZ: Therapy Skill Builders; 1993 COURSE PURPOSE: This course strives to meet the following university learning outcomes. 1. Critical Thinking: Students will be able to employ the use of reason or criteria in order to make a judgment. 2. Creativity: Students will be able to develop or apply something new, innovative, imaginative, or divergent. 3. Social Responsibility: Students will develop the self, moral consciousness, and responsiveness to others. 4. Performance: Students will be able to convey the expression, demonstration, exhibition, or enactment of meaning. PROFESSIONAL BEHAVIOR OBJECTIVES: Consistent with all Program Courses, students will 1. Demonstrate active listening skills and a positive attitude when receiving constructive feedback on performance. 2. Identify own strengths and weaknesses in professional behavior. 3. Modify behavior based on self-evaluation and feedback from others. 4. Demonstrate active listening, neutral body language, and sensitivity to differences in age, gender, and culture. 5. Demonstrate flexibility and timely completion of tasks. 6. Write legibly, using correct grammar, terminology, and spelling. 7. Arrive punctually and dress appropriately for all learning activities. CONTENT LEARNING OBJECTIVES: (CAPTE) Upon completion of this course, students will 1. Summarize typical prenatal development, including musculoskeletal and neurological systems development. (7D1Ca-6) Bloom's CL2 2. Identify developmental reflexes, equilibrium/righting reactions, and expected developmental milestones (in all domains) that typically occur in infants and children. (7DCa-6) Bloom's CL1 2"
+    },
+    {
+      "chunk_id": "c003",
+      "page": 3,
+      "text": "3. Evaluate the gross motor development of a typically developing child using a standardized outcome tool and clinical observation. (7D1A, 7DCa-6, 7D2) Bloom's CL5, PL3 4. Comprehend and value the unique concerns of adolescents in relation to motor and social- emotional development and its impact on physical therapy. (7DCa-6) Bloom's CL2, AL3 5. Summarize the implication of demographics and aging trends on healthcare and more specifically, physical therapy. (7D21) Bloom's CL2 6. Analyze personal, professional, healthcare and societal attitudes about aging, ageism and diversity among elders. (7C3) Bloom's CL3 7. Compare and contrast the various theories of aging. (7D10) Bloom's CL3 8. Differentiate between age-related change and pathological change in all major body systems. (7A Pathology, 7C chronic illness, common medical and surgical conditions, renal, urological and cardiovascular systems), Bloom's CL3 9. Examine and evaluate the impact of biological (age-related) and pathological change on the plan of care, functional performance and mobility, and successful aging, specifically addressing measures of mental status, chronic illness, gait and balance (7C (chronic illness, common medical and surgical conditions, renal, urological and cardiovascular systems), 7D19 i-n, 7D27 d, g, 7D30) Bloom's CL4 10. Evaluate and choose appropriate communication strategies for older adults with various sensory and cognitive difficulties. (7D7, 12) Bloom's CL5 11. Demonstrate the use of systems review and outcome measures commonly used for screening, functional assessment, and evaluation of older adults. (7D 17, 18, 19, 31) Bloom's CL3, PL3 12. Analyze environmental modifications that can be made to facilitate independence of older adults in their environment. (7D23, 24) Bloom's CL4 13. Interpret selected literature about aging and physical therapy intervention with aging adults. (7D9, 11) Bloom's CL3 14. Define the roles of physical therapists in pediatric and geriatric settings. (7D28) Bloom's CL2 15. Conduct an interview/assessment with an older adult and with sensitivity to biopsychosocial factors that may impact patient management across the lifespan. (7D19, 20) Bloom's CL5 16. Effectively summarize, in written form, subjective and objective information from patient interview/assessment. (7D15) Bloom's CL2 17. Assess the importance of proper nutrition in an aging adult. (7A Nutrition) Bloom's L4 STUDENT RESPONSIBILITIES: 1. Read all assigned reading prior to class. 2. Arrive promptly for and participate in all classroom lectures, labs, activities and discussions. 3"
+    },
+    {
+      "chunk_id": "c004",
+      "page": 4,
+      "text": "3. Successfully complete class assignments and written examinations according to stated instructions. Students are expected to turn in assignments on time and 10% of the total possible points will be subtracted for each day an assignment is late. 4. Please wear lab clothes or comfortable clothing for each geriatric class session. We will be exercising in all classes. INSTRUCTOR RESPONSIBILITIES: 1. Be prompt and prepared for each class session. 2. Be available for individual meetings with students (by appointment) to discuss concerns or questions about class material and activities. 3. Provide timely and constructive written feedback on assignments. 4. Prepare class for lab activities, and provide appropriate guidance during lab and small group activities. GRADING FOR PROFESSIONAL BEHAVIOR: PROFESSIONAL BEHAVIOR S/NS If a student demonstrates non-satisfactory professional behavior, the course instructor will schedule an appointment with the student. The behavior will be discussed and the steps necessary for remediation will be outlined. If the behavior persists, the student will earn a non- satisfactory grade for professional behavior for the course. The student must receive a satisfactory grade in professional behavior to pass the course. GRADING SCALE: 93-100% = A 90-92% = A- 87-89% = B+ 83-86% = B 80-82% = B- 77-79% = C+ 73-76% = C < 73% = F The cumulative final percentage for the course will be calculated to 1/100th of a point. Cumulative percentages 0.5 and above will be rounded up to the next letter grade. Cumulative percentages 0.49 and below will be rounded down. EVALUATION METHODS (See schedule for due dates) (Specific assignment requirements are posted on ACE and summarized below) Geriatric Screening Lab 25 points (16.7%) Geriatric Take Home Exam 50 points (33.3%) Pediatric Screening/Assessment 25 points (16.7%) Pediatric Exam 50 points (33.3%) TOTAL 150 points Successful completion of the course requires that students receive a passing grade (70%) for each component of the course as noted above. Make-up work will be required for students who do not achieve the minimum passing level for any course requirement. Under these circumstances, the 4"
+    },
+    {
+      "chunk_id": "c005",
+      "page": 5,
+      "text": "specific make-up work and the points assigned will be at the discretion of the instructor. Specific instructions regarding each assignment will be given during the semester. Assignments: Geriatric Take Home Exam complete 50 points and due 6/11/24 at 5pm. Submit in Assignments on Brightspace. Geriatric Screening Lab: The lab and write-up will be 25 points. And will be submitted on Brightspace in assignments. This is a CPRG lab with adults over 60 years of age and we will be using various outcome measures learned in class to test the functional abilities of those individuals. Work stations will be set up in 380 and 309. CPRG lab screen/summary due at 5pm on June 21st. Pediatric Exam: The exam is 50 points and there are 25 questions worth 2 points apiece. The exam will be on ExamSoft it will be given at the start of class on Week 6 (June 18th). Pediatric Lab: The lab and write-up will be 25 points. In groups of 2 or 3 you will administer the gross motor portion of the Peabody Developmental Motor Scales, 2nd edition to a typically developing child. You will complete the scoring booklet and a short interpretation/reflection assignment and turn in one paper per group. All group members will receive the same grade. The assignment guidelines provide more detail and a template for the report. This is due on June 21st at 5pm and will be submitted through Brightspace. Hard copy of the scoring reports to be placed in box outside Kathy's office. Class participation: Please participate in class to improve the learning environment. Instructor/Course Communication: Messages to the instructor, whether posted in a Discussion Forum or via an email, will be answered by the end of the next business day during the normal, non-holiday workweek. Messages to the instructor that are posed by noon Eastern on Friday (or the day prior to a holiday in which the University is closed) will be answered by 11:55 p.m. Eastern that day. Messages sent after noon Eastern on a Friday (or the day prior to a holiday in which the University is closed) may not be answered until the next non-holiday business day (e.g., the Monday after a weekend or the next business day following a holiday break). It is the instructor's prerogative to respond on weekends or holidays, but students should not expect this of the instructor. If an instructor is not going to be available for a given period of time during the normal workweek, students will be notified of the instructor's departure and return dates and alternative means of communication, if appropriate. Specific times through the course may be designated as a time for synchronous communication among students and the instructor(s). However, this will be based on a time that is available for most or all students in the course. Students should initiate all communication with their course instructor(s) using University Gmail accounts. Updates, check-ins, and any changes in the class will be sent via an Email. It is your responsibility to monitor and pay attention to your UIndy email regularly. 5"
+    },
+    {
+      "chunk_id": "c006",
+      "page": 6,
+      "text": "Classroom and Laboratory Safety and Expectations: Students should be mindful of safe practices in classroom and laboratory settings, including all interactions with instructors, patient/clients, caregivers, and other students. It is the responsibility of the student to disclose to the instructor any physical, mental/emotional or medical conditions that might make receiving or performing certain techniques inadvisable. Students should follow policies outlined in the KSPT Student Handbook, including \u201cLaboratory Experience\u201d and \u201cHealth Risks Associated with Being a PT or PTA Student.\u201d Clinical attire is expected to be worn when guest speakers or guest patients from the Community Patient Resource Group are scheduled to be in class. When the course syllabus indicates that there are laboratory sessions, students should come to class with a change of clothes appropriate for the scheduled lab session (shorts, t-shirt, sport bra, appropriate shoes, clinical attire, etc.). Food and beverages (besides water) should NOT be consumed when a guest speaker or individuals from the Community Patient Resource Groups are present. Students can use electronic course materials provided within the curriculum (e.g. lectures handouts, pictures, videos, Zoom recordings, etc.) for personal educational use only. For any future use of such materials, students must obtain express written permission from the copyright holder. Students must obtain informed consent to make images, videos and/or voice recordings or the course instructor(s) and/or course materials Infection Control and Prevention: Consistent with Centers for Disease Control and Prevention Guidelines on Basic Infection and Prevention Control, students are expected to wash hands and/or use hand sanitizer, as well as clean mats and tables in the classrooms before and after use. Consistent with Centers for Disease Control and Prevention Guideline on Infection Control in Healthcare Personnel, students who know or believe they are sick with something contagious are encouraged to stay home to prevent spreading their illness. Students are expected to contact the primary course instructor as soon as possible for unavoidable absences. UIndy Mask Policy: Please carefully review the UIndy Face Mask Policy on the UIndy Website. The COVID-19 pandemic is a fluid situation. The UIndy face mask policy and other UIndy COVID-19 policies are subject to change at any time in UIndy's sole discretion and/or consistent with updates and changes in recommendations and requirements from the CDC and governmental authorities. CHS Policy for Classroom and Lab Infectious Disease Safety The College of Health Sciences (CHS) adheres to university policies regarding infectious disease safety, including personal protective equipment (PPE) and physical distancing. CHS recognizes that UIndy guidelines may change based on the fluidity of the risk from infectious disease within the community. However, within CHS, many courses include teaching and learning activities that involve physical activity and/or physical practice of psychomotor skills with other individuals. It is recognized that in these courses, modifications to these guidelines may need to be made based on the nature of the activity. This might mean temporary removal of PPE to perform activities involving speech, respiration, or other activities, or more stringent use of PPE due to close physical proximity or the presence of \u2018at- 6"
+    },
+    {
+      "chunk_id": "c007",
+      "page": 7,
+      "text": "risk' individuals. The instructor has the right to adapt infectious disease practices within their classroom as necessary to ensure safe and appropriate opportunities for classroom practice and performance. Instructors should consider the nature of the activity being performed, the type of individuals involved (ie. students, faculty, patient volunteers, guest speakers) and the current level of risk when implementing these types of classroom activities. CHS Policy for Safety with CPRG and other Community Members Within the College of Health Sciences, many courses include teaching and learning activities that involve physical practice with other individuals. In these situations, faculty members may opt to invite members from the community including members of the Community-Patient Resource Group (CPRG) into the classroom to practice with the students. These members of our community may include individuals with various chronic disabilities and conditions that may place them at high risk for complications from COVID-19 and other infectious disease. In order to best protect these volunteers and guests, classroom activities involving physical practice or close physical contact with outside community members will be expected to follow the same infectious disease protocols as regional outpatient facilities. This may include required mask-wearing and other use of personal protective equipment. Your instructor will inform the class of current requirements, which may change periodically during the semester based on rates of infectious disease within our community. Non-Discrimination Policies The University of Indianapolis does not discriminate and does not permit members of the University community to discriminate, on the basis of race, color, national origin, sex, disability, sexual orientation (or gender identity or expression) or age. The University complies with the Rehabilitation Act of 1973 and the Americans with Disabilities Act. The University is committed to the prohibition of sex discrimination, sexual harassment and sexual violence and complies with all requirements of Title IX of the Education Amendments of 1972 (\u201cTitle IX\u201d), which forbids discrimination on the basis of sex in education programs or activities (https://www.uindy.edu/campus-life/titleIX). Questions about the University's policies and procedures and any complaint about sex discrimination should be directed to the Title IX Coordinator: Jessica Ward, Title IX Coordinator, Office of Student Affairs (317) 788-2139 Email: wardjl@uindy.edu. All forms of harassment will not be tolerated and will result in an immediate dismissal from the classroom. Further consequences may apply depending on the situation. The student must meet with the instructor after class has concluded to initiate the process of returning to class. Academic Integrity and Academic Misconduct: The students, faculty, and administrators of the University of Indianapolis commit themselves to the highest level of ethical conduct in academic affairs. The University of Indianapolis, therefore, adopts regulations concerning Academic Misconduct to safeguard the academic integrity of the institution. Academic Misconduct includes, but is not limited to, the following circumstances: Copyright Violation, File Sharing, Cheating, Fabrication, Plagiarism, Interference, Violation of Course Rules, Facilitating Academic Dishonesty, and Abuse of Confidentiality. For a full statement of the policy refer to the UIndy Student Handbook, Academic Misconduct Section and the KSPT Student Handbook, Academic Integrity Policy. 7"
+    },
+    {
+      "chunk_id": "c008",
+      "page": 8,
+      "text": "ADA/Disabilities Statement: Students with a disability or who think they have a disability (e.g. attention, health, hearing, learning, mobility, physical, psychiatric, vision) that may require accommodations for classroom and/or clinical experiences must register with Services for Students with Disabilities (SSD) for disability verification and for determination of reasonable academic accommodations. Students must contact SSD (Schwitzer Center 206, Mon-Fri, 8 AM-4:30 PM / 317-788-6153 / www.uindy.edu/ssd) to disclose the disability and complete the necessary documentation (http://www.uindy.edu/ssd/forms-resources). It is the student's responsibility to distribute copies for their Memorandum for Accommodations each semester to their course instructors as appropriate. Course instructors cannot make accommodations until official documentation from SSD has been provided by the student. Students must initiate arrangements for accommodations for tests, labs, clinical experiences and other assignments at least one week prior to the activity or due date in order to allow adequate time for the course instructor to meet the needs for the accommodation. Otherwise, it is not guaranteed that the accommodation can be provided in a timely manner. Students are encouraged to discuss their concerns and needs with course faculty at their earliest opportunity. Technology: If you need assistance with course technology, first contact the University of Indianapolis Help Desk at 317-788-3318 or help@uindy.edu. You may also contact Brightspace Help directly by clicking on the \u201cHelp\u201d button in any of your Brightspace course sites. If your problem is not resolved, then contact the course instructor(s). Policy on Absences and Tardiness: Regular and prompt attendance is expected of all students for class and clinical experiences. Students are to notify the instructor(s) in advance for a planned absence, or in the case of an emergency or illness to notify the instructor(s) prior to the scheduled class period or as soon as possible after the missed class. Absences will be determined excused or unexcused by the individual course instructors. Students should \u201ccall-in\u201d as they would for a job when they will be unavoidably absent or late. Ideally, students should email all instructors who will be affected by the absence. If unable to send an email, then students should call each instructor's office phone and leave a voicemail message. The main Krannert School of Physical Therapy phone number, 317-788-3500, may be used if students do not have faculty phone numbers, but this voicemail may not get forwarded to the proper person before the start of class. Learner Responsibilities: Learners are expected to\u2026 1. Check UIndy email and ACE on a consistent basis, outside of scheduled class times. 2. Arrive promptly for and actively participate in all classroom lectures, labs, activities, and discussions. 3. Prepare ahead for class by\u2026. 4. Successfully complete all assignments, quizzes, and exams according to stated instructions. 5. Work cooperatively with other students. 6. Communicate with the course coordinator if you have course-related concerns. 8"
+    },
+    {
+      "chunk_id": "c009",
+      "page": 9,
+      "text": "7. Assist the instructor in providing a safe classroom environment that is conducive to learning. 8. Place food and drink within designated space. 9. Behave professionally and follow the policies and procedures outlined in the KSPT student handbook and UIndy student handbook Instructor Responsibilities: Instructors are expected to: 1. Start and end class on time. 2. Communicate changes to the course outline (if any) as soon as changes are made. 3. Respond to email within 24 hours. 4. Provide appropriate learning experiences. 5. Provided opportunity for additional assistance (discussions/lab practice) as appropriate. 6. Provide timely feedback on assignments and examinations. Professional Behaviors: Satisfactory/Unsatisfactory If a student demonstrates unsatisfactory professional behavior, the course instructor will schedule an appointment with the student. The behavior will be discussed and the steps necessary for remediation will be outlined. If the behavior persists, the student will earn an unsatisfactory grade for professional behavior for the course. The student must receive a satisfactory grade in professional behavior to pass the course. Written Examination: Prior to all examinations, students must leave all personal belongings along the left, right, or front of the classroom. All smart devices, including cell phones and smartwatches, must be set on Airplane mode and placed face down at the front of the student's desk. Electronic earbuds/headphones will not be allowed during an exam. Food/drink and KSPT clipboards will be allowed on the desk in front of the student. Examinations will typically be administered using Examplify. Exams delivered via ExamSoft will be available to download approximately 24 hours before the scheduled exam time. It is the student's responsibility to download the exam prior to the scheduled exam time. Failure to download the exam during the allotted download window may result in a 0% on the exam. The exception to this is if a technology error results in the inability to download an exam. In this case, the student must contact the course coordinator by email no later than 30 minutes before the scheduled exam time identifying the error. Failure to inform the course coordinator of a technology issue 30 minutes prior to the exam may result in a failing grade on the exam. It is the student's responsibility to arrive at the exam with a computer. If, for some unexpected reason that is not possible (e.g. computer is stolen morning of exam), it is the student's responsibility to contact the course coordinator by email no later than 30 minutes before the scheduled exam time. These issues will be handled on an individual basis; students who meet the above requirements will be accommodated accordingly to allow the exam to occur. 9"
+    },
+    {
+      "chunk_id": "c010",
+      "page": 10,
+      "text": "It is the student's responsibility to confirm the exam has been submitted via Examplify prior to leaving the classroom. If an exam is not clearly submitted via Examplify, it is similar to not turning in your exam and a failing grade may be recorded. For exams taken in the classroom if a student is not present during the exam, but accesses the test via Examplify outside the classroom, the student will receive an automatic 0% on the exam. If the student accesses the exam at any time other than during a scheduled testing period, the student will receive an automatic 0% on the exam. Additionally, accessing the exam at a time other than scheduled is considered a violation of academic integrity and the academic integrity policy will be followed. Unsatisfactory performance (less than 73%) on a written examination will require the student to demonstrate command of that course material in a manner to be determined by the course instructors. It is the student's responsibility to contact the course coordinator in the event their exam score falls below a 73%. Under these circumstances, the original grade stands. Practical Examination: An 80% is required to pass each practical examination. If a student does not pass a practical examination, a retake will be scheduled within one academic week (time to be scheduled individually with the instructor). A score of 80% will be awarded upon successful completion of the retake. Only one retake is permitted. If the student does not pass the retake, a max score of 50% will be recorded. 10"
+    },
+    {
+      "chunk_id": "c011",
+      "page": 11,
+      "text": "Day/Date Time & Topic/ Readings Activities Instructor PowerPoints Week 1 May 14 KM Course Intro Alexander R, Syllabus and 9 \u2013 12 Prenatal Boehme R, & assignments review Development Cupps B- Start Typical great Come in play Development reference for clothes! this week and NPTE JHM Course Intro Syllabus and 1-4pm Lecture #1 assignment review Aging Pre-course Aging Quiz Geri take-home exam Distributed Week 2 No Lifespan I\u2014Service Learning this week Week 3 May 28 9 \u2013 12 Typical Alexander R, Peds: Come in play KM Development, Boehme R, & clothes! con't Cupps B- great Influence of reference for culture and red this week and flags for NPTE referral 11"
+    },
+    {
+      "chunk_id": "c012",
+      "page": 12,
+      "text": "JHM Lecture #1 cont. Kauffman, Adult: Silly memory 1-4pm Lecture #2, 3 Scott et al quiz Issues/Age- Chap 1-11, Related Changes 84 Physical Aging Theory Psychological Aging, Learning, memory & communication Week 4 June 4 9 \u2013 12 Peds Assessment PDMS-3 KM PDMS-3 and Resources Prep for lab next week June 4 JHM Lectures 6,7 Kauffman, Bring your own 12:00-1:30pm Functional tests and Scott et al drink Disability measures Bring a front Lunch Chap 76, 83 button shirt Nutrition Bring tie shoes and 1:30pm-4pm ball cap \u201cSweatin' to the Oldies\u201d Week 5 June 11 KM PDMS-2 Lab PDMS-2 Clinic Attire 9-12 Resources June 11 JHM CPRPG lab Lab Manual Clinical attire 1-4pm Videos Geriatric Take online Home Due at 5pm Week 6 June 18 9 \u2013 9:45 Quiz PDMS-3 Assessments due 5pm Friday 21st 10 - 12 Musculoskeletal Resources KM development on & Adolescents Brightspace 12"
+    },
+    {
+      "chunk_id": "c013",
+      "page": 13,
+      "text": "June 18 1-4pm Physical Aging Kauffman et JHM Theory al CPRG Chap 51-53, Screen/Summary Psychological 58, 65, 80 due 5pm Friday 21st Aging, Learning, memory & White Papers communication on: Gait cont. speed & strength Aging/ageism training Falls/Frailty Week 7 OSCEs 13"
+    }
+  ]
+}

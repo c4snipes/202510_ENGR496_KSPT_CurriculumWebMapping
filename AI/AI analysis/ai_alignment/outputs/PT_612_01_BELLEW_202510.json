@@ -1,0 +1,91 @@
+```json
+{
+  "course": "PT612-01 Clinical Medicine I",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...identifying “red flags” that would indicate to a physical therapist that treatment may be contraindicated or referral...is warranted."
+        },
+        {
+          "chunk_id": "c004",
+          "quote": "Interpret various laboratory values; recognize the possible impact abnormal values may have on patients receiving physical therapy."
+        }
+      ],
+      "rationale": "The course requires students to interpret data such as 'red flags,' laboratory values, and diagnostic tests to make clinical judgments regarding contraindications or the need for referral."
+    },
+    {
+      "code": "7D4",
+      "description": "Determine a diagnosis that guides future patient and client management.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c004",
+          "quote": "...signs and symptoms that may be indicative of problems amenable to physical therapy intervention or of problems that require medical consultation..."
+        }
+      ],
+      "rationale": "The course focuses on differential diagnosis by having students identify signs and symptoms that indicate a problem is appropriate for PT versus one requiring medical consultation, which is a foundational component of determining a diagnosis."
+    },
+    {
+      "code": "7D5",
+      "description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c004",
+          "quote": "Interpret epidemiological factors (e.g. incidence, prognosis, prevalence, and risk factors) for common conditions that occur in patients receiving physical therapy."
+        }
+      ],
+      "rationale": "A course objective explicitly requires students to interpret prognosis for common conditions using epidemiological factors."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c004",
+          "quote": "Identify the role of prevention, health promotion, and maintenance activities in the prevention of disease and disability."
+        },
+        {
+          "chunk_id": "c004",
+          "quote": "Recognize the influence of biological, psychological, cognitive, social, and cultural factors on the development of disease and disability."
+        }
+      ],
+      "rationale": "Course objectives directly address identifying the role of prevention and health promotion, as well as recognizing the influence of cultural and social factors on disease."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c004",
+          "quote": "Recognize the influence of biological, psychological, cognitive, social, and cultural factors on the development of disease and disability."
+        }
+      ],
+      "rationale": "The course requires students to recognize the influence of social factors on disease, which is a key component of addressing social determinants of health."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "Emphasis is placed on identifying “red flags” that would indicate to a physical therapist that treatment may be contraindicated..."
+        },
+        {
+          "chunk_id": "c004",
+          "quote": "Distinguish conditions reflecting critical (life-threatening) drug interactions in patients receiving physical therapy."
+        }
+      ],
+      "rationale": "The course emphasizes assessing patient safety risks by identifying 'red flags' for contraindications and recognizing critical, life-threatening drug interactions."
+    }
+  ]
+}
+```

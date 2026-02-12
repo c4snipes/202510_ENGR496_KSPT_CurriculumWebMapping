@@ -1,0 +1,496 @@
+You are an accreditation analyst. Use ONLY the provided syllabus text chunks. Do not infer beyond the text.
+
+Task: Map CAPTE Standard 7 codes to this course syllabus.
+
+Rules:
+- Use ONLY the provided chunks as evidence.
+- If the syllabus mentions a standard or objective by code (e.g., "7D2"), ignore the code itself and map based on the surrounding text meaning.
+- For each matched standard, provide at least one evidence quote (<=25 words) and the chunk_id.
+- Chunk headers include page numbers; use chunk_id as the evidence locator.
+- If no evidence exists, omit the standard.
+- Output JSON ONLY using the schema below.
+
+Schema:
+{
+  "course": "<course name>",
+  "matched_standards": [
+    {
+      "code": "7D#",
+      "description": "<standard description>",
+      "confidence": "low|medium|high",
+      "evidence": [
+        {"chunk_id": "<id>", "quote": "<verbatim quote>"}
+      ],
+      "rationale": "<1-2 sentences>"
+    }
+  ]
+}
+
+CAPTE Standards (code -> description):
+{
+  "7D2": {
+    "Description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments."
+  },
+  "7D3": {
+    "Description": "Describe a patient\u2019s or client\u2019s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF)."
+  },
+  "7D4": {
+    "Description": "Determine a diagnosis that guides future patient and client management."
+  },
+  "7D5": {
+    "Description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes."
+  },
+  "7D6": {
+    "Description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals."
+  },
+  "7D7A": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on team-based care. "
+  },
+  "7D7B": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. "
+  },
+  "7D7C": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the education, training, and competence of the PTA. "
+  },
+  "7D7D": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. "
+  },
+  "7D7E": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on facility policies."
+  },
+  "7D8A": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client."
+  },
+  "7D8B": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the education, training, and competence of the unlicensed personnel. "
+  },
+  "7D8C": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. "
+  },
+  "7D8D": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on facility policies."
+  },
+  "7D9": {
+    "Description": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care."
+  },
+  "7D10A": {
+    "Description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10B": {
+    "Description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10C": {
+    "Description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10D": {
+    "Description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10E": {
+    "Description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10F": {
+    "Description": "Select and perform physical therapy interventions for metabolic conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10G": {
+    "Description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes."
+  },
+  "7D10H": {
+    "Description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes."
+  },
+  "7D11": {
+    "Description": "Monitor and adjust the plan of care to optimize patient or client health outcomes."
+  },
+  "7D12": {
+    "Description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions."
+  },
+  "7D13": {
+    "Description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education."
+  },
+  "7D14": {
+    "Description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*"
+  },
+  "7D15": {
+    "Description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction\u2019s practice act, the practice setting, and other regulatory agencies."
+  },
+  "7D16": {
+    "Description": "Participate in the case management process."
+  },
+  "7D17": {
+    "Description": "Participate in activities for ongoing assessment and improvement of quality services."
+  },
+  "7D18": {
+    "Description": "Participate in patient-centered interprofessional collaborative practice."
+  },
+  "7D19": {
+    "Description": "Use health informatics* in the health care environment."
+  },
+  "7D20": {
+    "Description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice."
+  },
+  "7D21": {
+    "Description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities."
+  },
+  "7D22": {
+    "Description": "Provide physical therapy services that address health care disparities* and social determinants of health."
+  },
+  "7D23A": {
+    "Description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team."
+  },
+  "7D23B": {
+    "Description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility."
+  },
+  "7D24": {
+    "Description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered."
+  },
+  "7D25": {
+    "Description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement."
+  }
+}
+
+Course: PT_629_01_Walker_2024_20_Wk13.pdf
+
+Syllabus chunks:
+[c001 | page 1] UNIVERSITY OF INDIANAPOLIS KRANNERT SCHOOL OF PHYSICAL THERAPY DOCTOR OF PHYSICAL THERAPY PROGRAM PT
+629-01 Clinical Skills II SEMESTER II 2024-2025 Course Description: Students develop beginning
+skills in physical therapy interventions for a variety of impairments and functional limitations
+across diagnoses and the lifespan. Principles of exercise prescription and progression are presented
+for a variety of impairments and functional limitations. Beginning manual therapy skills are
+introduced. The role of the physical therapist in interprofessional communication and patient/family
+education is emphasized. Credit Hours: 4 Contact Hours: 84 Classroom: 51 Lab: 28 Distance Learning:
+2.5 Other: 0 Description of Teaching Methods and Learning Experiences: Teaching methods will include
+lecture, lab, discussion with some distance learning Class Times and Location: Health Pavilion 406
+Mondays 8:00 – 10:50 Wednesdays 1:00 – 3:50 Course Prerequisites: DPT: Successful completion of all
+prior DPT courses. Course Coordinator: Douglas Walker, PT, DPT, OCS, CSCS Course Faculty: Name Role
+Credentials Contact information Douglas Walker Course Coordinator PT, DPT, OCS, CSCS
+walkerdh@uindy.edu Kristin Bojrab Instructor PT, DPT, WCC, CFCS, zimmermank@uindy.edu CFNIP, DWC,
+FACCWS Tracy Porter Instructor PT, DPT, EdD portert@uindy.edu Ciera Ward Instructor PT, DPT, PRPC,
+Certified cmward@uindy.edu Women's Health Clinical Specialist Office Hours: The course instructor(s)
+will be available for meetings with students by appointment. Students should contact the instructor
+directly via email to schedule a phone, virtual or in person meeting. Required Resources: th •
+Kisner CK, Kolby LA, Borstad J. Therapeutic Exercise: Foundations and Techniques, 8 Ed. FA Davis;
+2023. ISBN-13: 9781719640473. • Manual Therapy Compendium Fee Recommended Resources: 1
+
+[c002 | page 2] • Juhan D. Job's Body : A Handbook for Bodywork. Barrytown/Station Hill; 2003. ISBN-13:
+9781581770995 • American College Of Sports Medicine. ACSM's Guidelines for Exercise Testing and
+Prescription. 11th ed. Wolters Kluwer/Lippincott Williams & Wilkins Health; 2021. ISBN-13:
+9781975150181 Learning Objectives: University Learning Goals: This course strives to meet the
+following university outcomes. ● Critical Thinking - Students will be able to employ the use of
+reason or criteria in order to make a judgment. ● Creativity - Students will be able to develop or
+apply something new, innovative, imaginative or divergent. ● Social Responsibility - Students will
+develop the self, moral consciousness, and responsiveness to others. ● Performance - Students will
+be able to convey the expression, demonstration, exhibition, or enactment of meaning. Professional
+and Behavioral Objectives: Consistent with all program courses, students will: 1. Demonstrate
+critical thinking by using logical problem solving and appraising the evidence to identify, develop
+and implement solutions for addressing challenges within the profession of physical therapy.
+(Critical thinking, Problem solving, Effective use of time and resources) 2. Interact and
+communicate effectively across diverse groups exemplifying inclusiveness for individual, cultural,
+and social differences. (Communication and Interpersonal Skills) 3. Demonstrate accountability for
+personal and professional actions with appropriate follow through on commitments. (Responsibility)
+4. Exhibit professional conduct in accordance with the APTA Code of Ethics. (Professionalism) 5.
+Display active listening skills and a positive attitude and openness to modifying behavior when
+receiving constructive feedback on performance. (Use of constructive feedback) 6. Demonstrate
+flexibility and timely completion of tasks. (Effective use of time and resources) 7. Identify
+sources of stress and develop effective coping strategies for personal and professional
+interactions. (Stress management) 8. Adapt learning through self-directed identification of needs,
+gaps, and resources to progress knowledge and mastery of content. (Commitment to learning) 9. Always
+uphold academic integrity as outlined in the Academic Integrity Policy within the UIndy and KSPT
+Student Handbooks. (Responsibility and Professionalism) Content Learning Objectives: Upon completion
+of this course, students will Skill, Professionalism, and Performance Objectives: Students will… 1.
+recognize personal, cultural, and biopsychosocial characteristics that may influence the
+effectiveness of therapeutic interventions. (7B1, 7C3, Blooms AL2) 2. demonstrate integrity and
+professional behaviors in interactions with patients, clients, families, caregivers, other health
+care providers, students, and instructors. (7B1, AL3) 3. promote active involvement of the
+patient/client in his or her care (7B1, Blooms AL5) 4. practice in a safe manner to minimize risk to
+patients and others with delivery of therapeutic interventions. (7D23, Blooms PL4) 5. provide direct
+physical therapy intervention to achieve patient outcomes based on examination findings and on the
+identified impairments, activity limitations and participation limitations. (7D10, D, H, Blooms CL3,
+PL4) 6. demonstrate awareness of safe practices when performing manual therapy, including the need
+to alter the intensity of techniques based on patient verbal and non-verbal 2
+
+[c003 | page 3] response and the need to protect the skin and underlying structures (7D6, 7D10 D, H, Blooms CL3,
+PL6) 7. develop beginning skills in incorporating concepts of optimal health, disease prevention,
+and health risk identification related to age, gender, socioeconomic status, culture, and lifestyle.
+(7D21, Blooms CL3) 8. demonstrate educational methods reinforcing the utilization of therapeutic
+interventions that are commensurate with the unique characteristics and needs of the patient and
+other health care providers. (7D13, Blooms CL3) 9. produce complete, thorough, accurate, concise,
+and legible documentation that follows formats required by the practice setting in areas of patient
+history, examination, evaluation, diagnosis/prognosis, plan of care as it relates to the delivery of
+therapeutic interventions. (7D15, Blooms CL6) 10. design basic therapeutic exercise programs for a
+variety of diagnoses across the lifespan for common musculoskeletal or neuromuscular conditions.
+(7D10, D, H, Blooms CL6) 11. establish a physical therapy plan of care that is safe, effective, and
+patient/client centered. (7D6, Blooms CL6) Reasoning and Decision-Making Objectives: Students will…
+1. integrate the Guide to PT Practice and its generic framework for provision of a variety of
+therapeutic interventions. (7D24) 2. identify precautions/contraindications for providing
+therapeutic interventions. (7D33, 7D37) 3. use clinical judgment and reflection to identify,
+monitor, and enhance clinical reasoning to minimize errors and enhance patient/client outcomes
+(7D10) 4. utilize strategies for appropriately delegating components of therapeutic interventions to
+physical therapy assistants and other support personnel. (7D25) 5. demonstrate basic clinical
+decision-making skills including, but not limited to, the interpretation of published studies,
+clinical reasoning, and reflective practice with respect to the utilization of therapeutic
+interventions. (7D11) 6. integrate basic and clinical science concepts in determining the
+appropriateness of providing therapeutic interventions. (7D10, 7D24) 7. understand the physical
+therapist's scope of practice, including precautions and contraindications, in the provision of
+therapeutic interventions. (7D27 d,e,f,i) Instructor/Course Communication: Messages to the
+instructor, whether posted in a Discussion Forum or via an email, will be answered by the end of the
+next business day during the normal, non-holiday workweek. Messages to the instructor that are posed
+by noon Eastern on Friday (or the day prior to a holiday in which the University is closed) will be
+answered by 11:55 p.m. Eastern that day. Messages sent after noon Eastern on a Friday (or the day
+prior to a holiday in which the University is closed) may not be answered until the next non-holiday
+business day (e.g., the Monday after a weekend or the next business day following a holiday break).
+It is the instructor's prerogative to respond on weekends or holidays, but students should not
+expect this of the instructor 3
+
+[c004 | page 4] If an instructor is not going to be available for a given period of time during the normal workweek,
+students will be notified of the instructor's departure and return dates and alternative means of
+communication, if appropriate. Specific times through the course may be designated as a time for
+synchronous communication among students and the instructor(s). However, this will be based on a
+time that is available for most or all students in the course. Students should initiate all
+communication with their course instructor(s) using the instructor's UIndy email or the course
+Brightspace Messaging. Course communication will be made via the cohort Google email, Brightspace
+Messaging and/or Brightspace Announcements. All students are encouraged to download the Brightspace
+app “Brightspace Pulse” in order to receive notifications when announcements are made. Updates,
+check-ins, and any changes in the class will frequently be posted in Announcements on or sent via an
+Email. It is your responsibility to monitor and pay attention to the announcements and check your
+UIndy email regularly. Classroom and Laboratory Safety and Expectations: Students should be mindful
+of safe practices in classroom and laboratory settings, including all interactions with instructors,
+patient/clients, caregivers, and other students. It is the responsibility of the student to disclose
+to the instructor any physical, mental/emotional or medical conditions that might make receiving or
+performing certain techniques inadvisable. Students should follow policies outlined in the KSPT
+Student Handbook, including “Laboratory Experience” and “Health Risks Associated with Being a PT or
+PTA Student.” Clinical attire is expected to be worn when guest speakers or guest patients from the
+Community Patient Resource Group are scheduled to be in class. When the course syllabus indicates
+that there are laboratory sessions, students should come to class with a change of clothes
+appropriate for the scheduled lab session (shorts, t-shirt, sport bra, appropriate shoes, clinical
+attire, etc.). Food and beverages (besides water) should NOT be consumed when a guest speaker or
+individuals from the Community Patient Resource Groups are present. Students can use electronic
+course materials provided within the curriculum (e.g. lectures handouts, pictures, videos, video
+conference recordings, etc.) for personal educational use only. For any future use of such
+materials, students must obtain express written permission from the copyright holder. Students must
+obtain informed consent to make images, videos and/or voice recordings or the course instructor(s)
+and/or course material. Infection Control and Prevention: Consistent with Centers for Disease
+Control and Prevention Guidelines on Basic Infection and Prevention Control, students are expected
+to wash hands and/or use hand sanitizer, as well as clean mats and tables in the classrooms before
+and after use. Consistent with Centers for Disease Control and Prevention Guideline on Infection
+Control in Healthcare Personnel, students who know or believe they are sick with something
+contagious are encouraged to stay home to prevent spreading their illness. Students are expected to
+contact the primary course instructor as soon as possible for unavoidable absences. CHS Policy on
+Professional Conduct and Infectious Disease Safety: Many professions including Athletic Training,
+Occupational Therapy and Physical Therapy have ethical and professional standards that emphasize
+safe, caring and responsible behaviors. Your professional academic 4
+
+[c005 | page 5] program has specific expectations related to these standards. Adherence to behaviors and practices
+intended to reduce the spread of COVID-19 and other infectious disease is considered a component of
+these professional expectations. Violation of these policies can lead to potential institutional
+judicial action and/or sanctions within your academic program. Please refer to your academic program
+student handbook for additional information about professional conduct violations. UIndy Mask
+Policy: Please carefully review the UIndy Face Mask Policy on the UIndy Website. The COVID-19
+pandemic is a fluid situation. The UIndy face mask policy and other UIndy COVID-19 policies are
+subject to change at any time in UIndy's sole discretion and/or consistent with updates and changes
+in recommendations and requirements from the CDC and governmental authorities. CHS Policy for
+Classroom and Lab Infectious Disease Safety: The College of Health Sciences (CHS) adheres to
+university policies regarding infectious disease safety, including personal protective equipment
+(PPE) and physical distancing. CHS recognizes that UIndy guidelines may change based on the fluidity
+of the risk from infectious disease within the community. However, within CHS, many courses include
+teaching and learning activities that involve physical activity and/or physical practice of
+psychomotor skills with other individuals. It is recognized that in these courses, modifications to
+these guidelines may need to be made based on the nature of the activity. This might mean temporary
+removal of PPE to perform activities involving speech, respiration, or other activities, or more
+stringent use of PPE due to close physical proximity or the presence of ‘at-risk' individuals. The
+instructor has the right to adapt infectious disease practices within their classroom as necessary
+to ensure safe and appropriate opportunities for classroom practice and performance. Instructors
+should consider the nature of the activity being performed, the type of individuals involved (ie.
+students, faculty, patient volunteers, guest speakers) and the current level of risk when
+implementing these types of classroom activities. CHS Policy for Safety with CPRG and other
+Community Members Within the College of Health Sciences, many courses include teaching and learning
+activities that involve physical practice with other individuals. In these situations, faculty
+members may opt to invite members from the community including members of the Community-Patient
+Resource Group (CPRG) into the classroom to practice with the students. These members of our
+community may include individuals with various chronic disabilities and conditions that may place
+them at high risk for complications from COVID-19 and other infectious disease. In order to best
+protect these volunteers and guests, classroom activities involving physical practice or close
+physical contact with outside community members will be expected to follow the same infectious
+disease protocols as regional outpatient facilities. This may include required mask-wearing and
+other use of personal protective equipment. Your instructor will inform the class of current
+requirements, which may change periodically during the semester based on rates of infectious disease
+within our community. Non-Discrimination Policies The University of Indianapolis does not
+discriminate on the basis of race, color, national origin, religion, sex, disability, sexual
+orientation (or gender identity or expression) or age in its programs and activities. The University
+complies with the Rehabilitation Act of 1973 and the Americans with Disabilities Act. The University
+is committed to the prohibition of sex discrimination, sexual harassment and sexual violence and
+complies with all requirements of Title IX of the Education Amendments of 1972 (“Title IX”), which
+forbids discrimination on the basis of sex in education programs or activities
+(https://www.uindy.edu/campus-life/titleIX). Questions about the University's policies and
+procedures and any complaint about sex discrimination should be directed to the Title IX
+Coordinator: Cari Freed, Title IX Coordinator, (317) 791-5612, Email: freedc@uindy.edu. 5
+
+[c006 | page 6] All forms of harassment will not be tolerated and will result in an immediate dismissal from the
+classroom. Further consequences may apply depending on the situation. The student must meet with the
+instructor after class has concluded to initiate the process of returning to class. Academic
+Integrity and Academic Misconduct: The students, faculty, and administrators of the University of
+Indianapolis commit themselves to the highest level of ethical conduct in academic affairs. The
+University of Indianapolis, therefore, adopts regulations concerning Academic Misconduct to
+safeguard the academic integrity of the institution. Academic Misconduct includes, but is not
+limited to, the following circumstances: Copyright Violation, File Sharing, Cheating, Fabrication,
+Plagiarism, Interference, Violation of Course Rules, Facilitating Academic Dishonesty, and Abuse of
+Confidentiality. For a full statement of the policy refer to the UIndy Student Handbook, Academic
+Misconduct Section and the KSPT Student Handbook, Academic Integrity Policy. ADA/Disabilities
+Statement: Students with a disability or who think they have a disability (e.g. attention, health,
+hearing, learning, mobility, physical, psychiatric, vision) that may require accommodations for
+classroom and/or clinical experiences must register with Services for Students with Disabilities
+(SSD) for disability verification and for determination of reasonable academic accommodations.
+Students must contact SSD (Schwitzer Center 001), Mon-Fri, 8:00 AM - 4:30 PM / 317-788-3536 /
+www.uindy.edu/ssd) to disclose the disability and complete the necessary documentation
+(http://www.uindy.edu/ssd/forms-resources). It is the student's responsibility to distribute copies
+for their Memorandum for Accommodations each semester to their course instructors as appropriate.
+Course instructors cannot make accommodations until official documentation from SSD has been
+provided by the student. Students must initiate arrangements for accommodations for tests, labs,
+clinical experiences and other assignments at least one week prior to the activity or due date in
+order to allow adequate time for the course instructor to meet the needs for the accommodation.
+Otherwise, it is not guaranteed that the accommodation can be provided in a timely manner. Students
+are encouraged to discuss their concerns and needs with course faculty at their earliest
+opportunity. Technology: If you need assistance with course technology, first contact the University
+of Indianapolis Help Desk at 317- 788-3318 or help@uindy.edu. You may also contact Brightspace Help
+directly by clicking on the “Help” button in any of your Brightspace course sites. If your problem
+is not resolved, then contact the course instructor(s). Extreme Weather Planning: In case of campus
+closure due to extreme weather, the instructor will email the class and/or post an announcement in
+Brightspace outlining the plan for that day. This may involve pivoting to remote instruction. Policy
+on Absences and Tardiness: Regular and prompt attendance is expected of all students for class and
+clinical experiences. Students are to notify the instructor(s) in advance for a planned absence, or
+in the case of an emergency or illness to notify the instructor(s) prior to the scheduled class
+period or as soon as possible after the missed class. Absences will be determined excused or
+unexcused by the individual course instructors. Students should “call-in” as they would for a job
+when they will be unavoidably absent or late. Ideally, students should email all instructors who
+will be affected by the absence. If unable to send an email, then students should call each
+instructor's office phone and leave a voicemail message. The main Krannert School of Physical
+Therapy phone number, 317-788-2186, may be used if students do not have faculty phone numbers, but
+this voicemail may not get forwarded to the proper person before the start of class. Learner
+Responsibilities: Learners are expected to… 6
+
+[c007 | page 7] 1. Check UIndy email and Brightspace on a consistent basis, outside of scheduled class times.
+Respond to email promptly (at the latest within 24 hours Monday – Thursday and by the end of the day
+on Monday for emails sent Friday – Sunday) 2. Arrive promptly for and actively participate in all
+classroom lectures, labs, activities, and discussions. 3. Prepare ahead for class by listening to
+any assigned asynchronous Zoom lectures, completing quizzes etc.. 4. Successfully complete all
+assignments, quizzes, and exams according to stated instructions. Assignments are to be turned in by
+the due date on the syllabus unless otherwise notified by the instructors. Unless prior arrangements
+have been made with an instructor, a 10% grade reduction will be given immediately after the
+assignment is deemed late. An additional 10% reduction will be given for each subsequent 24 hours
+the assignment is late. Failure to complete all assignments at a level deemed satisfactory by the
+instructors will result in possible failure of the course or an incomplete grade for the course.
+Whether electronic or hard copy, all assignments without a name on the document, or files that are
+inaccurately named or do not follow instructions based on each assignment on Brightspace, will be
+given a deduction equivalent to 10% of the assignment or exam. 5. Work cooperatively with other
+students. 6. Communicate with the course coordinator if you have course-related concerns. 7. Assist
+the instructor in providing a safe classroom environment that is conducive to learning. 8. Place
+food and drink within designated space. 9. Behave professionally and follow the policies and
+procedures outlined in the KSPT student handbook and UIndy student handbook Instructor
+Responsibilities: Instructors are expected to… 1. Start and end class on time. 2. Communicate
+changes to the course outline (if any) as soon as changes are made. 3. Respond to email promptly
+(within 24 hours Monday – Thursday and by the end of the day on Monday for emails sent Friday –
+Sunday). 4. Provide appropriate learning experiences. 5. Provided opportunity for additional
+assistance (discussions/lab practice) as appropriate. 6. Provide timely feedback on assignments and
+examinations. Grading Scale: Letter Grade Percentage Letter Grade Percentage A 93.0-100.0% C
+73.0-76.99% A- 90.0-92.99% C- 70.0-72.99% B+ 87.0-89.99% D+ 67.0-69.99% B 83.0-86.99% D 63.0-66.99%
+B- 80.0-82.99% D- 60.0-62.99% C+ 77.0-79.99% F 0-59.99% The cumulative final percentage for the
+course will be calculated to 1/100th of a point. Cumulative percentages 0.50 and above will be
+rounded up to the next letter grade. Cumulative percentages 0.49 and below will be rounded down.
+Evaluation Methods: 7
+
+[c008 | page 8] Method Points Percentage Due Date Professional Behavior S/NS NA NA Course Survey 10 1.4% 3/5 Check-
+offs 75 10.1% 2/12, 2/26, 3/24, 4/23 CPRG SOAP & Rx Plan 50 6.8% 3/31 IPE Project 50 6.8% Part
+1-3/21; Part 2-4/16 Written Exam #1 80 10.8% 2/17 Group Exam #1 20 2.7% 2/17 Written Exam #2 80
+10.8% 3/24 Group Exam #2 20 2.7% 3/24 Written Final Exam 120 16.2% 4/30 Final Group Exam 30 4.1%
+4/30 Practical Exam #1 100 13.5% 3/31 Practical Exam #1 Reflection 5 0.6% 3/31 Final Practical Exam
+100 13.5% 4/28 Professional Behaviors: Satisfactory/Unsatisfactory Students are expected to exhibit
+classroom and clinical behaviors appropriate to the profession of physical therapy. Expected
+behaviors are delineated in the document entitled "Expectations for Professional Behavior of
+Physical Therapy Students" included in the KSPT Student Handbook and the Professional and Behavior
+Objectives outlined in this course syllabus. If a student demonstrates unsatisfactory professional
+behavior, then the Student Professional Standing policy in the KSPT Student Handbook will be
+followed by the course instructor(s). Students must receive a satisfactory grade in professional
+behavior to pass the course. Written Examinations: Prior to all examinations, students must leave
+all personal belongings along the left, right, or front of the classroom. All smart devices,
+including cell phones and smartwatches, must be set on Airplane mode and placed face down at the
+front of the student's desk. Electronic earbuds/headphones will not be allowed during an exam.
+Food/drink and KSPT clipboards will be allowed on the desk in front of the student. Examinations
+will typically be administered using Examplify. Exams delivered via ExamSoft will be available to
+download approximately 24 hours before the scheduled exam time. It is the student's responsibility
+to download the exam prior to the scheduled exam time. Failure to download the exam during the
+allotted download window may result in a 0% on the exam. The exception to this is if a technology
+error results in the inability to download an exam. In this case, the student must contact the
+course coordinator by email no later than 30 minutes before the scheduled exam time identifying the
+error. Failure to inform the course coordinator of a technology issue 30 minutes prior to the exam
+may result in a failing grade on the exam. It is the student's responsibility to arrive at the exam
+with a computer. If, for some unexpected reason that is not possible (e.g. computer is stolen
+morning of exam), it is the student's responsibility to contact the course coordinator by email no
+later than 30 minutes before the scheduled exam time. These issues will be handled on an individual
+basis; students who meet the above requirements will be accommodated accordingly to allow the exam
+to occur. It is the student's responsibility to confirm the exam has been submitted via Examplify
+prior to leaving the classroom. If an exam is not clearly submitted via Examplify, it is similar to
+not turning in your exam and a failing grade may be recorded. 8
+
+[c009 | page 9] For exams taken in the classroom if a student is not present during the exam, but accesses the test
+via Examplify outside the classroom, the student will receive an automatic 0% on the exam. If the
+student accesses the exam at any time other than during a scheduled testing period, the student will
+receive an automatic 0% on the exam. Additionally, accessing the exam at a time other than scheduled
+is considered a violation of academic integrity and the academic integrity policy will be followed.
+Students are reminded that unauthorized replication of exams and quizzes including, but not limited
+to recording, transcription, or documentation of assessment material for future use by self or
+others is considered cheating. According to the Academic Integrity Policy in the KSPT Student
+Handbook, this includes, but is not limited to copying, taking screenshots or photos of the
+material, or documenting/recreating assessment content from memory (including questions and/or
+answers from examinations, practicals, quizzes, etc.). Unsatisfactory performance (less than 73%) on
+a written examination will require the student to demonstrate command of that course material in a
+manner to be determined by the course instructors. It is the student's responsibility to contact the
+course coordinator in the event their exam score falls below a 73%. Under these circumstances, the
+original grade stands. A note on challenging answers to written examination questions: Every effort
+is made to screen exam questions for errors and to ensure that there is one correct answer. However,
+please realize that your instructors are fallible and do, on occasion, make mistakes. Challenging a
+correct answer in class when exams are reviewed, and the typical discussion that ensues, takes up
+valuable class time. While some discussion about various exam questions can be important for
+learning, arguments are not. Therefore, if you wish to challenge a correct answer on a written exam,
+you must provide your rationale to the course coordinator in writing, within 24 hours of the exam
+discussion in class, including a reference that supports your position. Practical Examinations: An
+80% is required to pass each practical examination. If a student does not pass a practical
+examination, a retake will be scheduled within one academic week (time to be scheduled individually
+with the instructor). A score of 80% will be awarded upon successful completion of the retake. Only
+one retake is permitted. If the student does not pass the retake, a max score of 50% will be
+recorded and the student will have to demonstrate command of that course material in a manner
+determined by the course instructor prior to the completion of the course. Required self-reflection
+following practical examination #1: The ability to accurately self-reflect is considered a vital
+component to becoming a skilled and effective physical therapist. Because there is often not
+sufficient time for examiners to ascertain a student's assessment of his/her own performance during
+the examination itself, a written self-reflection is required following practical examination #1.
+Details of the requirements can be found on Brightspace. A note on student discussions during
+practical examinations: Practical examinations take place over the course of several hours and it is
+recognized that students waiting to take the exam, as well as those who have completed the exam, may
+hang out in the same area and participate in various discussions. Please note that mention of any
+detail about the examinations (i.e. scenario information, examiner information, information about
+your own or another student's performance, etc.) is considered a breach of academic integrity. Any
+student suspected of sharing or requesting practical exam details from the time the exam begins
+until grades for the exam are posted will be required to meet with the course instructors and may
+result in failure of the examination and/or failure of the course. 9
+
+[c010 | page 10] Course Schedule: Clinical Skills II – 2025 Week Dates Topics Instructor Readings Assignments Due 1
+Jan 13 Course Intro DW KC: Ch 1 Bridging CS I – CS II Behavioral Considerations Jan 15 Intro to
+Exercise Rx KB KC: Ch 10 Functional Progression 2 Jan 20 No Classes (MLK Day) Jan 22 Intro to Manual
+Therapy DW KC: Ch 5 And Joint non-thrust manipulation 3 Jan 27 Lab: Extremity non- DW/ KC: Ch 5
+thrust manipulation ALL Jan 29 Trigger Point and CW/ KC: Ch 11 Myofascial Release ALL (pp. 359-360)
+Lab: TrP and MFR Intro to Dry Needling 4 Feb 3 ROM and Flexibility CW KC: Ch 3, 4 Feb 5 Lab: ROM and
+Flexibility CW/ ALL 5 Feb 10 Strength/Resistance DW KC: Ch 6 Training Feb 12 Lab: Strength and DW/
+Checkoff #1 Resistance Training ALL 6 Feb 17 WRITTEN EXAM #1 DW Feb 19 Body Mechanics KB/ KC: Ch 14
+Lecture and Lab ALL (pp. 453-454); Ch 16 (pp. 561-562 7 Feb 24 Spinal Stabilization TP/ KC: Ch 14-16
+Lecture and Lab ALL Feb 26 LAB: Spinal Stabilization ALL Checkoff #2 Balls and Rollers 10
+
+[c011 | page 11] 8 March 3 MET and MWM DW/ Lecture and Lab ALL March 5 Lab: Spinal non-thrust DW/ Course manipulation
+ALL Survey 9 March 10 Spring Break March 12 Spring Break 10 March 17 Balance Interventions KB KC: Ch
+8 March 19 Lab: Balance KB/ Interventions ALL March 21 IPE (PT/OT/Nursing) HEAL 410 IPE 1 (Fri)
+12:30-2:00 11 March 24 WRITTEN EXAM #2 DW Checkoff #3 March 26 CPRG ALL 12 March 31 PRACTICAL EXAM
+#1 ALL Practical Reflection CPRG SOAP & RX April 2 PT and Bariatric KB KC: Ch 27 Patients PT and
+Pregnancy CW KC: Ch 25 13 April 7 Indirect Techniques TP/ Lecture and Lab ALL April 9 CPRG Return
+ALL April 11 IPE (PT/OT) HEAL 410 (Fri) 12:30-2:00 14 April 14 Massage CW April 16 Pediatric
+Interventions Kathy Martin IPE Part 2 15 April 21 Aquatic Therapy and lab Matt Hall KC: Ch 9 Split
+Lab (Ruth Lilly Fitness Center) April 23 Pediatric Interventions Kathy Martin Checkoff #4 16 April
+30 FINAL WRITTEN & ALL PRACTICAL EXAMS 11
+
+[c012 | page 12] May 2 Practical Exam Retakes-PRN 12

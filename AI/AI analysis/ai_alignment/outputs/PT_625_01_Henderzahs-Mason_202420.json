@@ -1,0 +1,23 @@
+```json
+{
+  "course": "PT 625: CRITICAL INQUIRY AND RESEARCH METHODS",
+  "matched_standards": [
+    {
+      "code": "7D19",
+      "description": "Use health informatics* in the health care environment.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Appraise available datasets to identify and evaluate health informatics that impact physical therapy practice."
+        },
+        {
+          "chunk_id": "c009",
+          "quote": "Health Informatics – Dataset Analysis (20 points) Groups of students will utilize an available dataset to identify and evaluate health-related outcomes..."
+        }
+      ],
+      "rationale": "The course has a specific learning objective and a graded assignment that requires students to appraise and analyze datasets to evaluate health informatics."
+    }
+  ]
+}
+```

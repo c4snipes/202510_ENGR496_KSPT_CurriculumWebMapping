@@ -1,0 +1,450 @@
+You are an accreditation analyst. Use ONLY the provided syllabus text chunks. Do not infer beyond the text.
+
+Task: Map CAPTE Standard 7 codes to this course syllabus.
+
+Rules:
+- Use ONLY the provided chunks as evidence.
+- If the syllabus mentions a standard or objective by code (e.g., "7D2"), ignore the code itself and map based on the surrounding text meaning.
+- For each matched standard, provide at least one evidence quote (<=25 words) and the chunk_id.
+- Chunk headers include page numbers; use chunk_id as the evidence locator.
+- If no evidence exists, omit the standard.
+- Output JSON ONLY using the schema below.
+
+Schema:
+{
+  "course": "<course name>",
+  "matched_standards": [
+    {
+      "code": "7D#",
+      "description": "<standard description>",
+      "confidence": "low|medium|high",
+      "evidence": [
+        {"chunk_id": "<id>", "quote": "<verbatim quote>"}
+      ],
+      "rationale": "<1-2 sentences>"
+    }
+  ]
+}
+
+CAPTE Standards (code -> description):
+{
+  "7D2": {
+    "Description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments."
+  },
+  "7D3": {
+    "Description": "Describe a patient\u2019s or client\u2019s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF)."
+  },
+  "7D4": {
+    "Description": "Determine a diagnosis that guides future patient and client management."
+  },
+  "7D5": {
+    "Description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes."
+  },
+  "7D6": {
+    "Description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals."
+  },
+  "7D7A": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on team-based care. "
+  },
+  "7D7B": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. "
+  },
+  "7D7C": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the education, training, and competence of the PTA. "
+  },
+  "7D7D": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. "
+  },
+  "7D7E": {
+    "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on facility policies."
+  },
+  "7D8A": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client."
+  },
+  "7D8B": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the education, training, and competence of the unlicensed personnel. "
+  },
+  "7D8C": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. "
+  },
+  "7D8D": {
+    "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on facility policies."
+  },
+  "7D9": {
+    "Description": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care."
+  },
+  "7D10A": {
+    "Description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10B": {
+    "Description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10C": {
+    "Description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10D": {
+    "Description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10E": {
+    "Description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10F": {
+    "Description": "Select and perform physical therapy interventions for metabolic conditions to achieve patient and client goals and outcomes."
+  },
+  "7D10G": {
+    "Description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes."
+  },
+  "7D10H": {
+    "Description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes."
+  },
+  "7D11": {
+    "Description": "Monitor and adjust the plan of care to optimize patient or client health outcomes."
+  },
+  "7D12": {
+    "Description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions."
+  },
+  "7D13": {
+    "Description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education."
+  },
+  "7D14": {
+    "Description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*"
+  },
+  "7D15": {
+    "Description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction\u2019s practice act, the practice setting, and other regulatory agencies."
+  },
+  "7D16": {
+    "Description": "Participate in the case management process."
+  },
+  "7D17": {
+    "Description": "Participate in activities for ongoing assessment and improvement of quality services."
+  },
+  "7D18": {
+    "Description": "Participate in patient-centered interprofessional collaborative practice."
+  },
+  "7D19": {
+    "Description": "Use health informatics* in the health care environment."
+  },
+  "7D20": {
+    "Description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice."
+  },
+  "7D21": {
+    "Description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities."
+  },
+  "7D22": {
+    "Description": "Provide physical therapy services that address health care disparities* and social determinants of health."
+  },
+  "7D23A": {
+    "Description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team."
+  },
+  "7D23B": {
+    "Description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility."
+  },
+  "7D24": {
+    "Description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered."
+  },
+  "7D25": {
+    "Description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement."
+  }
+}
+
+Course: DPT 621_Functional Anatomy Syllabus.pdf
+
+Syllabus chunks:
+[c001 | page 1] Universityof Indianapolis KrannertSchool of PhysicalTherapy Doctor ofPhysical TherapyProgram
+PT621-01 FunctionalAnatomy SemesterII 2024-2025 Course Description:Regional functionaland
+articularanatomyis exploredinclinical context viadidacticand laboratoryformats.Mechanismsto
+quantifyhumanmovement areexplored and reinforcedthroughreal worldapplication. CREDITHours:4 Contact
+Hours: 79.6 Classroom: 40 Lab: 35.1 DistanceLearning:1.5 Clinical Education:N/A Other: 3 Description
+of Teaching Methodsand Learning Experiences: Traditional face-to-facelecture/labwithadditional
+activelearning strategieswhichmay require pre-classcontentreview. ClassTimesand Location:Health
+Pavilion 406onMondayfrom 1:00-3:50 pmandThursday from 1:30-4:20 pm Course
+Prerequisites:Successfulcompletion ofthe firstsemester ofthe Doctorof Physical Therapy
+ProgramattheUniversity ofIndianapolis. Course Coordinator: TracyPorter, PT,DPT, EdD Course Faculty:
+Name Role Credentials Contact Information Tracy Porter Coordinator/Instructor PT,DPT,EdD
+portert@uindy.edu JillHenderzahs- Instructor PT,DPT,DHSc henderzahsmasonj@uindy.edu Mason Ciera Ward
+Instructor PT,DPT,WCS, cmward@uindy.edu PRPC Richard Instructor PhD robinsonrh@uindy.edu Robinson
+Molly Mattingly Instructor MPT,DHS,CMTPT m.mattingly@m2physiotherapy.com Office Hours: Course
+instructors will be available for meetings with students by appointment. Students should contact
+instructors directly via email to schedule a phone, virtual, or in-person meeting.
+
+[c002 | page 2] Required Resources: NeumannDA.Kinesiologyofthe MusculoskeletalSystem.(4thed.) Elsevier2024ISBN
+9780323718592 Highly Recommended Resources: Dutton M.Dutton'sOrthopaedic ExaminationEvaluation,
+andIntervention(5thed.) McGraw-Hill 2019.ISBN-13:978-1260143874; ISBN-10:1260143872 Course
+LearningObjectives: UniversityLearningGoals:This coursestrives tomeetthefollowing university
+outcomes. ● CriticalThinking -Students will beable toemploy theuse ofreasonor criteriain order to
+makea judgment. ● Creativity- Students willbe ableto developor applysomething new,innovative,
+imaginativeor divergent. ● Social Responsibility- Students willdevelop theself,
+moralconsciousness,and responsivenessto others. ● Performance- Students willbe ableto conveythe
+expression,demonstration, exhibition, or enactment of meaning. Professional andBehavioral
+Objectives: Consistentwithall programcourses, studentswill: 1. Demonstratecriticalthinking byusing
+logicalproblemsolving andappraising the evidence toidentify, develop andimplement solutionsfor
+addressing challengeswithin theprofessionof
+physicaltherapy.(Criticalthinking,Problemsolving,Effective useof timeandresources) 2. Interact
+andcommunicate effectivelyacross diversegroups exemplifying inclusiveness for individual,
+cultural,andsocial differences.(CommunicationandInterpersonalSkills) 3. Demonstrateaccountabilityfor
+personal andprofessional actionswithappropriatefollow through oncommitments.(Responsibility) 4.
+Exhibit professionalconduct inaccordancewiththe APTACode ofEthics. (Professionalism) 5. Display
+activelistening skillsandapositive attitudeandopennessto modifying behavior
+whenreceivingconstructivefeedback onperformance. (Useof constructive feedback) 6.
+Demonstrateflexibilityand timelycompletionof tasks.(Effective use oftimeand resources) 7. Identify
+sourcesof stress anddevelop effectivecopingstrategies for personaland
+professionalinteractions.(Stressmanagement) 8. Adapt learningthrough self-directedidentification
+ofneeds, gaps, andresources to progressknowledge andmastery ofcontent.(Commitmentto learning) 9.
+Always upholdacademicintegrity as outlinedintheAcademic Integrity Policywithin the UIndy andKSPT
+StudentHandbooks.(ResponsibilityandProfessionalism) Content LearningObjectives:Upon completionof
+this course,studentswill 1. Integrate information fromanatomyandmovementscience Iwith
+regionalfunctional anatomyand movement analysistechniques (7D2,7A musculoskeletal)(BCL4) 2. Utilize
+appropriate anatomicalandmovementscience terminology(7C2) (BCL3) 3. Evaluatefunctional movementsand
+positions,suchas gait andposture,inboth normal andpathologicalconditions (7D1C4,7D2) (BCL5)
+
+[c003 | page 3] 4. Relate knowledgeof arthrokinematicsand osteokinematicsat all peripheralandspinal segmentsto
+theories ofpathological dysfunction(7D1C4, 7D2, 7A kinesiology) (BCL4) 5. Understand therole ofjoint
+mechanoreceptors,joint capsule,ligaments, andmuscle in mediatingjoint motion,stability, andpain
+(7Amusculoskeletal, 7Aneurological) (BCL2) 6. Explain regionalanatomical,biomechanical,mobility,and
+stabilitycomponents ateach musculoskeletal segmentof thehuman body(7D1C4,7D2, 7A biomechanics)(BCL2)
+7. Integrate andapplysurfaceanatomywithconcepts ofnormaland abnormalmovement (7D1C4,
+7D2,7Akinesiology) (BCL4) 8. Value theconceptof tensegrityandthe inter-relatednessofthe
+connectivetissues andof thebodyasa whole (7Aintegumentary,7A musculoskeletal)(BCL3) 9. Relate
+thereactionof connectivetissueand muscletoexternal andinternal stimulito homeostasisand
+pathology(7Amusculoskeletal, 7A integumentary) (BCL4) Instructor/Course Communication: Messages
+totheinstructor,whetherposted ina DiscussionForumor viaan email,willbe answered bytheendof thenext
+businessdayduring thenormal, non-holidayworkweek. Messages totheinstructor that
+areposedbynoonEasternonFriday (or the daypriortoa holiday in whichtheUniversityisclosed)
+willbeanswered by11:55p.m.Easternthat day.Messages sent afternoonEastern on aFriday (or theday
+priortoaholiday inwhich theUniversity is closed)maynot beanswered until thenext non-
+holidaybusinessday(e.g., the Mondayafter a weekendor thenextbusinessday following aholiday break).It
+isthe instructor's prerogative to respond onweekendsorholidays, but students shouldnot expectthisof
+theinstructor. If an instructorisnot going tobeavailable for agiven periodoftimeduring thenormal
+workweek,students will be notifiedof theinstructor's departureandreturn datesandalternative meansof
+communication, ifappropriate. Specifictimesthrough the coursemaybe designatedas a timefor
+synchronouscommunication amongstudentsand theinstructor(s). However,thiswill be basedona timethatis
+availablefor most or allstudents inthecourse. Students should initiateall communicationwith
+theircourseinstructor(s)using the instructor's UIndy email orthecourse Brightspace
+Messaging.Coursecommunication will bemade via the cohortGoogle email,Brightspace Messagingand/or
+Brightspace Announcements. All students areencouragedto downloadthe Brightspaceapp “Brightspace
+Pulse”in order toreceivenotifications whenannouncements aremade. Updates, check-ins,and
+anychangesinthe classwill frequentlybeposted inAnnouncementson or sent viaanEmail. Itisyour
+responsibilitytomonitor andpayattention totheannouncements and checkyour UIndy emailregularly.
+Classroom and Laboratory Safety andExpectations: Students shouldbemindful ofsafe
+practicesinclassroomandlaboratorysettings, includingall interactionswith
+instructors,patients/clients, caregivers,andotherstudents. Itis the responsibilityof thestudent
+todiscloseto theinstructorany physical,mental/emotionalor medicalconditions thatmightmake receiving
+orperforming certaintechniques inadvisable. Students shouldfollowpolicies outlined intheKSPT Student
+Handbook,including “Laboratory Experience” and“HealthRisksAssociated withBeingaPT orPTA Student.”
+
+[c004 | page 4] Clinicalattire isexpected tobewornwhenguest speakers orguest patients fromtheCommunity
+PatientResourceGroup arescheduled tobeinclass. Whenthe coursesyllabusindicates that there
+arelaboratorysessions, studentsshould cometo classwithachange of clothesappropriate for thescheduled
+labsession (shorts,t-shirt, sportbra, appropriateshoes, clinical attire, etc.). Food andbeverages
+(besides water)should NOTbeconsumedwhenaguest speaker or individualsfrom theCommunity
+PatientResourceGroupsarepresent. Students canuseelectroniccoursematerials providedwithinthe
+curriculum(e.g. lectures handouts, pictures,videos,video conferencerecordings,etc.)for personal
+educational use only.For anyfuture useof such materials,studentsmust obtain expresswritten
+permission from thecopyrightholder. Students mustobtain informed consenttomake images,videos
+and/orvoice recordingsorthe courseinstructor(s) and/orcoursematerials Infection Control and
+Prevention: Consistentwith CentersforDisease ControlandPrevention GuidelinesonBasicInfectionand
+Prevention Control, studentsareexpectedto washhandsand/oruse handsanitizer, aswell as cleanmatsand
+tablesin theclassrooms beforeandafter use. Consistentwith CentersforDisease ControlandPrevention
+GuidelineonInfectionControlin HealthcarePersonnel, students whoknow or believetheyaresick
+withsomething contagiousare encouragedto stayhometoprevent spreadingtheirillness. Students
+areexpectedtocontactthe primary courseinstructoras soonas possiblefor unavoidableabsences. CHS
+Policy onProfessionalConduct and InfectiousDiseaseSafety: Manyprofessions including
+AthleticTraining, Occupational Therapyand PhysicalTherapyhave ethicaland professionalstandardsthat
+emphasize safe,caringandresponsiblebehaviors. Your professionalacademic program
+hasspecificexpectationsrelated tothesestandards. Adherence to behaviorsandpracticesintendedto
+reducethespread ofCOVID-19 andotherinfectious diseaseisconsidered acomponentof
+theseprofessionalexpectations.Violationof thesepolicies canlead topotentialinstitutionaljudicial
+actionand/orsanctionswithin youracademic program. Pleasereferto your academic
+programstudenthandbookfor additional informationabout professionalconduct violations. UIndy Mask
+Policy: Pleasecarefully reviewthe UIndyFace MaskPolicy ontheUIndy Website. TheCOVID-19 pandemicis
+afluid situation.TheUIndyface maskpolicyandother UIndy COVID-19 policiesaresubjecttochange atanytime
+inUIndy'ssole discretion and/or consistent withupdatesand changesin recommendationsandrequirements
+fromtheCDC and governmental authorities. CHS Policy forClassroom and LabInfectious DiseaseSafety
+TheCollegeof Health Sciences(CHS) adheres touniversity policiesregarding infectiousdisease
+safety,includingpersonal protectiveequipment(PPE)and physicaldistancing.CHSrecognizes that
+UIndyguidelinesmaychange based onthefluidity ofthe riskfrominfectiousdiseasewithin
+thecommunity.However, withinCHS,many coursesincludeteachingand learningactivities that
+involvephysical activityand/orphysical practiceofpsychomotor skillswithother
+
+[c005 | page 5] individuals.It isrecognized thatin thesecourses,modifications totheseguidelinesmay needto be
+madebased onthenature ofthe activity.Thismight mean temporaryremovalof PPEto perform activities
+involvingspeech,respiration, orotheractivities,or morestringent useof PPE due toclosephysical
+proximityor thepresence of ‘at-risk' individuals.Theinstructorhas the right to
+adaptinfectiousdisease practiceswithintheir classroomasnecessarytoensure safeand appropriate
+opportunitiesfor classroompracticeand performance.Instructors should consider thenature of
+theactivitybeing performed;the typeof individualsinvolved (ie.students,faculty, patient
+volunteers,guest speakers)andthe current levelofriskwhenimplementingthesetypes of
+classroomactivities. Non-Discrimination Policies TheUniversityof Indianapolisdoes notdiscriminate
+onthebasisof race,color,national origin, religion, sex,disability,sexual orientation (or
+genderidentityorexpression) orage inits programs andactivities. TheUniversity complieswith
+theRehabilitation Actof 1973andthe Americans withDisabilitiesAct. TheUniversityiscommitted tothe
+prohibitionof sexdiscrimination, sexualharassmentand sexualviolence andcomplieswithall requirements
+ofTitle IXof theEducation Amendments of 1972(“TitleIX”),which forbidsdiscrimination onthebasisof
+sexin education programsor activities (https://www.uindy.edu/campus-life/titleIX).Questions
+abouttheUniversity'spolicies andproceduresandanycomplaint aboutsex discrimination shouldbe
+directedto theTitle IXCoordinator: CariFreed, Title IXCoordinator, (317) 791- 5612,Email:
+freedc@uindy.edu. All forms of harassmentwill notbe toleratedandwillresult
+inanimmediatedismissalfrom the classroom.Further consequencesmay applydepending onthesituation.
+Thestudentmust meet with theinstructorafter classhas concludedtoinitiate theprocess ofreturning
+toclass. AcademicIntegrity andAcademicMisconduct: Thestudents, faculty,and administratorsof
+theUniversity ofIndianapoliscommitthemselvesto thehighestlevelof ethical conductin academicaffairs.
+TheUniversityof Indianapolis, therefore,adopts regulationsconcerning AcademicMisconduct
+tosafeguardtheacademic integrity of theinstitution. AcademicMisconductincludes, butisnot
+limitedto,the following circumstances: Copyright Violation, FileSharing,
+Cheating,Fabrication,Plagiarism, Interference, Violationof CourseRules, FacilitatingAcademic
+Dishonesty,andAbuseof Confidentiality.For afull statementof thepolicy refertothe
+UIndyStudentHandbook, Academic MisconductSection andtheKSPT Student Handbook,AcademicIntegrity
+Policy. ADA/DisabilitiesStatement: Students witha disabilityor whothink theyhave adisability (e.g.
+attention,health,hearing, learning,mobility,physical, psychiatric,vision)that may
+requireaccommodations for classroom and/orclinical experiencesmust registerwithServices for Students
+withDisabilities(SSD)for disability verificationand for determinationof reasonableacademic
+accommodations.Students must contactSSD (SchwitzerCenter 001,Mon-Fri,8:00AM- 4:30PM/317-788-3536 /
+www.uindy.edu/ssd) to disclosethe disability andcompletethe necessarydocumentation
+(http://www.uindy.edu/ssd/forms-resources). It isthe student'sresponsibility todistributecopies for
+their MemorandumforAccommodations each semestertotheircourse instructorsas appropriate.
+Courseinstructorscannot make accommodationsuntil officialdocumentation from
+
+[c006 | page 6] SSD hasbeenprovidedbythe student.Students mustinitiate arrangements for accommodations for tests,
+labs,clinical experiencesandotherassignmentsat leastoneweek priortothe activity or due datein
+orderto allow adequatetimefor the courseinstructortomeetthe needs for the accommodation.Otherwise,it
+isnot guaranteedthat the accommodationcanbeprovidedin a timely manner.Studentsareencouraged
+todiscusstheirconcerns andneeds withcoursefaculty attheir earliestopportunity. Technology: If
+youneedassistance withcoursetechnology, first contactthe Universityof IndianapolisHelp Desk
+at317-788-3318 orhelp@uindy.edu.Youmay alsocontact BrightspaceHelpdirectly by clicking
+onthe“Help”button inany ofyour Brightspacecoursesites. If yourproblemis not resolved,thencontact the
+courseinstructor(s). ExtremeWeather Planning: In caseof campusclosure duetoextreme weather,
+theinstructorwill emailthe classand/orpost an announcementinBrightspace outlining theplan for
+thatday.This mayinvolve pivoting to remoteinstruction. Policy on AbsencesandTardiness: Regular
+andprompt attendance isexpected ofall studentsfor classand clinicalexperiences. Students aretonotify
+the instructor(s)inadvance for aplanned absence,or inthe caseofan emergencyor illnessto notify
+theinstructor(s) prior tothescheduled classperiod oras soonas possible afterthemissed
+class.Absenceswill bedeterminedexcusedorunexcusedbythe individual courseinstructors.Students
+should“call-in” asthey wouldfor ajobwhenthey willbe unavoidablyabsentor late. Ideally,studentsshould
+emailall instructorswho willbe affectedby theabsence. If unableto sendan email,thenstudents
+shouldcalleach instructor's officephone and leaveavoicemail message. Themain KrannertSchoolof
+PhysicalTherapy phonenumber, 317-788-3500, maybe usedif studentsdonot havefaculty
+phonenumbers,butthis voicemail maynot getforwardedtothe properpersonbefore thestart ofclass. Learner
+Responsibilities: Learners areexpectedto… 1. CheckUIndy email andBrightspaceona
+consistentbasis,outsideof scheduled class times. 2. Arrive promptlyfor andactivelyparticipate inall
+classroomlectures,labs,activities, and discussions. 3. Prepareahead forclass by…. 4.
+Successfullycomplete allassignments,quizzes,and examsaccordingto stated instructions. 5. Work
+cooperativelywithotherstudents. 6. Communicate with thecoursecoordinatorif youhave course-
+relatedconcerns. 7. Assisttheinstructor inproviding asafe classroomenvironmentthat is conduciveto
+learning. 8. Place food anddrinkwithin designatedspace. 9. Behave professionallyandfollow the
+policiesandproceduresoutlinedin theKSPT studenthandbookand UIndystudenthandbook
+
+[c007 | page 7] Instructor Responsibilities:Instructors areexpectedto… 1. Start and endclass ontime. 2. Communicate
+changesto thecourseoutline(if any)as soonas changesaremade. 3. Respondto email within1–2weekdays,
+excludingweekends andholidays. 4. Provide appropriatelearning experiences. 5. Provide opportunityfor
+additional assistance(discussions/labpractice)as appropriate. 6. Provide timelyfeedback
+onassignmentsandexaminations. LABORATORYSESSIONS: 1. Thepurposes of thelaboratorysessions are: ■ to
+supplement didacticlearning withpsychomotor,visual,andverbal experiences ■ to developtactile skills
+■ to reinforce effectivecommunicationskillsand professionalbehavior 2. Expectations ■ Students
+willcome dressed toparticipatein laboratorysessions.Labclothes must beavailable for all
+laboratorysessionsincluding:shorts andt-shirts. Women must weara sport-topor swimsuit topfor
+laboratorysessions involving observation orapplication of techniquestothe trunk orshouldergirdle. ■
+Students areexpectedtonotify the instructorimmediatelyif at anytimeyoufeel apprehensiveabout
+laboratoryassignments. ■ Active labparticipation isexpected inordertomaximize learning. ■ Students
+willmaintain asafeenvironment. ■ All bags andfood willberemoved fromthelab workarea. ■ Long
+fingernailsand danglingjewelry arenotpermitted. ■ Students willcarry outgoodhousekeepingin
+labsessions. Equipmentand supplies will beneatlyputaway atthe endofthe labsession. ■ Students willbe
+expectedtoexhibittactile andpersonal sensitivity.These skillsaremore inherent in someindividualsthan
+others,but they canbeacquiredby all.
+
+[c008 | page 8] Grading Scale: LetterGrade Percentage LetterGrade Percentage A 93.0-100.0% C 73.0-76.99% A-
+90.0-92.99% C- 70.0-72.99% B+ 87.0-89.99% D+ 67.0-69.99% B 83.0-86.99% D 63.0-66.99% B- 80.0-82.99%
+D- 60.0-62.99% C+ 77.0-79.99% F 0-59.99% Thecumulative finalpercentage forthe coursewillbecalculated
+to1/100thof apoint. Cumulativepercentages 0.50andabove willberounded uptothe nextletter
+grade.Cumulative percentages 0.49andbelow willberounded down. Evaluation Methods: Method
+Points/Percentage Date ClinicalScienceCorrelationsQuiz 20/5 January23 BiomechanicsQuiz 20/5
+February3 AxialSkeleton Quiz 20/5 February6 Cervical Quiz 5/1.2 February13 Shoulder Quiz 5/1.2
+February27 Elbow Quiz 5/1.2 March3 UpperQuarterExamination–Individual 100/25 March6
+UpperQuarterExamination–Group 25/6 March6 Wrist/Hand Quiz 5/1.2 March17 Lumbar Quiz 5/1.2 March24
+Pelvis/SIJ Quiz 5/1.2 March27 HipQuiz 5/1.2 April 3 Knee Quiz 5/1.2 April 10 Ankle/Foot Quiz 5/1.2
+April 21 Lower QuarterExamination–Individual 100/25 April 24 Lower QuarterExamination–Group 25/6
+April 24 CumulativePracticalExamination 50/12 FinalsWeek (TBD) Total Points 405/100 Professional
+Behaviors: Satisfactory/Unsatisfactory Students areexpectedto exhibitclassroomand clinicalbehaviors
+appropriatetothe professionof physical therapy.Expectedbehaviors aredelineatedin thedocumententitled
+"Expectationsfor Professional Behaviorof PhysicalTherapyStudents" includedinthe KSPT StudentHandbook
+and theProfessionalandBehavior Objectives outlinedinthis coursesyllabus.If astudent
+demonstratesunsatisfactory professionalbehavior, thenthe StudentProfessional Standingpolicy in
+theKSPT Student Handbookwill befollowedbythe courseinstructor(s).Students must receive
+asatisfactorygradeinprofessional behaviortopass the course.
+
+[c009 | page 9] As is the case with the licensure examination for physical therapists, tests in this course are
+based on the BEST RESPONSE model of question construction. Considerable effort goes into making each
+question demanding in the ways the licensure exam will be beforeonefully enters the
+
+[c010 | page 10] profession,and manyof the testquestionsused inthis coursearetheproductof yearsof writing and
+refining.Nonetheless, theinstructors fully appreciatethat ambiguitiesmayexistinthis process(see
+studenthandbook) asthey doinlargerlife. Inthe spiritof handlingsuch ambiguitiesin
+aprofessionalmanner, studentsmay challengetestquestionsprovideda few
+guidelinesarefollowed.Challenges mustbe typewrittenand substantiatedwithat leastone citationfrom
+arelevant textbook orrefereed journalarticle.Citationsshouldbe notedinAMA or APA format.Challenges
+mustbe submittedtothe instructorvia e-mailwithin oneweekof thedate theexamwas reviewedinclass.
+Written Examination(Updated 6/2023): Prior to allexaminations,studentsmust leaveall
+personalbelongingsalong theleft, right, or front of theclassroom.All
+smartdevices,includingcellphones andsmartwatches, mustbe set onAirplane modeandplacedfacedown at
+thefrontof thestudent's desk.Electronic earbuds/headphoneswill notbe allowedduring anexam.
+Food/drink andKSPT clipboards will be allowedonthedeskinfront ofthe student. Examinationswill
+typically beadministeredusing Examplify. Examsdelivered viaExamSoft willbeavailable todownload
+approximately24 hours beforethe scheduled examtime.It isthe student'sresponsibility todownloadthe
+exam priortothe scheduled examtime.Failureto downloadtheexam during theallotted downloadwindow may
+resultin a0% ontheexam. Theexceptiontothis is ifa technologyerrorresults inthe inabilityto download
+anexam. In this case,thestudentmust contactthe coursecoordinator byemailnolater than30minutes
+beforethe scheduledexam timeidentifying theerror. Failuretoinform the course coordinatorof
+atechnologyissue30minutesprior totheexam may resultina failing gradeontheexam. Itisthestudent's
+responsibilitytoarrive at theexam withacomputer. If, for some unexpectedreason thatis
+notpossible(e.g. computeris stolenmorning ofexam), itis the student'sresponsibilitytocontact
+thecoursecoordinatorbyemail nolaterthan 30minutesbefore thescheduled examtime. Theseissueswill
+behandled onanindividualbasis; studentswho meet theaboverequirements willbe
+accommodatedaccordinglyto allowthe examto occur. It isthestudent'sresponsibility toconfirm theexam
+has beensubmitted viaExamplifyprior to leavingtheclassroom.If anexam isnotclearly submitted
+viaExamplify,it issimilartonot turning in your examand afailing grademayberecorded. For examstakenin
+theclassroom if astudentisnot presentduring theexam, butaccessesthe testviaExamplify outside
+theclassroom,the studentwillreceive anautomatic 0% ontheexam. If thestudentaccessestheexam atany
+timeotherthanduring ascheduledtesting period,the studentwill receive anautomatic0% ontheexam.
+Additionally,accessing theexam at atime otherthanscheduled isconsideredaviolation ofacademic
+integrity andtheacademic integrity policy will befollowed.Studentsarereminded that
+unauthorizedreplication ofexamsand quizzes including,butnot limitedto recording,transcription, or
+documentationof assessment material for future usebyself orothersis considered
+cheating.Accordingtothe Academic Integrity Policy in theKSPTStudent Handbook,this includes,butis
+notlimitedto copying, taking screenshotsor photosof thematerial,or
+documenting/recreatingassessmentcontentfrom memory (including questionsand/oranswersfrom
+examinations,practicals,quizzes,etc.).
+
+[c011 | page 11] Unsatisfactory performance (lessthan 73%) onawrittenexamination willrequire the student to
+demonstratecommand ofthat coursematerialin amannertobe determinedbythecourse instructors.It
+isthestudent's responsibilityto contactthecourse coordinatorintheevent their exam scorefallsbelow
+a73%. Underthesecircumstances,the originalgradestands. PracticalExamination: An 80% isrequiredto
+pass eachpractical examination.If a studentdoesnotpass apractical examination, aretakewill
+bescheduled withinoneacademic week(time tobescheduled individually with theinstructor).A scoreof
+80%will beawardeduponsuccessfulcompletion of theretake.Onlyone retake ispermitted.If the
+studentdoesnot passthe retake,a maxscoreof 50% will be recordedandthe studentwillhave
+todemonstratecommandof that coursematerial in amanner determinedby thecourse instructorpriortothe
+completionof thecourse.
+
+[c012 | page 12] Date Topic Instructor Readings Other Pertinent Information January 13 Course Porter Neumann
+Orientation/Clinical Chapters1& ScienceCorrelations 2 (Arthrology) January 16 ClinicalScience Porter
+Neumann Correlations(Muscle) Chapters2& 3 January 20 MLK Day–No Classes January 23 Introduction
+Robinson Neumann Clinical to Chapter 4 Science Biomechanics Correlations Quiz January 27
+AxialSkeleton Henderzahs-Mason Neumann Functional Chapter 9& Anatomy 10 January 30
+PracticalApplication of Robinson Neumann Biomechanics Chapter 4 February 3 AxialSkeleton Henderzahs-
+Mason Neumann Biomechanics Functional Chapters9& Quiz Anatomy 10 February 6 Cervical Spine
+Henderzahs-Mason Neumann AxialSkeleton Quiz Chapters9 & 10 February Cervical Spine Henderzahs-Mason
+Neumann 10 Chapters9& 10 February TMJ Mattinglyor Porter Neumann CervicalQuiz 13 Chapter 11 February
+17 Shoulder Complex Porter Neumann Chapter 5 February 20 Shoulder Complex Porter Neumann Chapter 5
+February 24 Shoulder Complex Porter Neumann Chapter 5 February 27 Elbow Joint Porter Neumann
+Shoulder Quiz Chapter 6 March 3 Wrist/Hand Porter Neumann Elbow Quiz Chapters7& 8
+
+[c013 | page 13] Date Topic Instructor Readings Other Pertinent Information March 6 Upper QuarterExamination
+(Individual andGroup) Porter March 10 Spring Break(HaveFun) March 13 Spring Break(BeSafe) Date Topic
+Instructor Readings Other Pertinent Information March 17 Lumbar Spine Porter Neumann Wrist/Hand
+Chapters9& Quiz 10 March 20 Lumbar/SIJ Ward Neumann Chapters9& 10 March 24 SacroiliacJoint Ward
+Neumann Lumbar Quiz Chapters9& 10 March 27 HipJoint Ward Neumann Pelvis/SIJ Quiz Chapter 12 March 31
+HipJoint Ward Neumann Chapter 12 April 3 Knee Joint Henderzahs-Mason Neumann HipQuiz Chapter 13
+April 7 Knee Joint Henderzahs-Mason Neumann Chapter 13 April 10 Ankle andFoot Henderzahs-Mason
+Neumann Knee Quiz Chapter 14 April 14 Ankle andFoot Henderzahs-Mason Neumann Chapter 14 April 17
+Neurodynamics Porter April 21 CourseConcepts Porter Neumann AnkleandFoot Review/Clinical Chapters15&
+16 Quiz Correlations April 24 LowerQuarterExamination (Individual andGroup) TracyPorter Finals Week
+Cumulative PracticalExamination Tracy Porter, CieraWard,JillHenderzahs-Mason

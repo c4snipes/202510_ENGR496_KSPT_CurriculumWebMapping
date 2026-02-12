@@ -1,0 +1,199 @@
+```json
+{
+  "course": "PT 637 – 01 – CLINICAL SKILLS ASSESSMENT",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "evaluate the data obtained through the OSCE patient examination and use the ICF model to make clinical judgments regarding the patient..."
+        }
+      ],
+      "rationale": "This course learning objective explicitly requires students to evaluate data from the OSCE patient examination to make clinical judgments."
+    },
+    {
+      "code": "7D3",
+      "description": "Describe a patient’s or client’s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF).",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...evaluate the data obtained through the OSCE patient examination and use the ICF model to make clinical judgments regarding the patient..."
+        }
+      ],
+      "rationale": "The course explicitly requires students to use the ICF model to make clinical judgments based on their patient examination."
+    },
+    {
+      "code": "7D4",
+      "description": "Determine a diagnosis that guides future patient and client management.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...to determine the patient's physical therapy diagnosis..."
+        }
+      ],
+      "rationale": "A course learning objective explicitly requires students to determine the patient's physical therapy diagnosis as part of the OSCE."
+    },
+    {
+      "code": "7D5",
+      "description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...to determine the patient's prognosis, and to establish a physical therapy plan of care..."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "...construct a SOAP note... including appropriate short- and long-term goals and a plan of care."
+        }
+      ],
+      "rationale": "The syllabus states students will determine a patient's prognosis and will construct a SOAP note that includes short- and long-term goals."
+    },
+    {
+      "code": "7D6",
+      "description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...establish a physical therapy plan of care that is safe, effective, and patient-centered."
+        }
+      ],
+      "rationale": "A course learning objective explicitly requires students to establish a safe, effective, and patient-centered plan of care."
+    },
+    {
+      "code": "7D10A",
+      "description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...physical therapy examination on a mock patient... with a diagnosis in the musculoskeletal, neuromuscular, or cardiopulmonary realm."
+        }
+      ],
+      "rationale": "The course assesses students' ability to perform an examination and intervention for a patient with a diagnosis in the cardiopulmonary realm, which includes cardiovascular conditions."
+    },
+    {
+      "code": "7D10B",
+      "description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...physical therapy examination on a mock patient... with a diagnosis in the musculoskeletal, neuromuscular, or cardiopulmonary realm."
+        }
+      ],
+      "rationale": "The course assesses students' ability to perform an examination and intervention for a patient with a diagnosis in the cardiopulmonary realm, which includes pulmonary conditions."
+    },
+    {
+      "code": "7D10C",
+      "description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...physical therapy examination on a mock patient... with a diagnosis in the musculoskeletal, neuromuscular, or cardiopulmonary realm."
+        }
+      ],
+      "rationale": "The course assesses students' ability to perform an examination and intervention for a patient with a diagnosis in the neuromuscular realm."
+    },
+    {
+      "code": "7D10D",
+      "description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...physical therapy examination on a mock patient... with a diagnosis in the musculoskeletal, neuromuscular, or cardiopulmonary realm."
+        }
+      ],
+      "rationale": "The course assesses students' ability to perform an examination and intervention for a patient with a diagnosis in the musculoskeletal realm."
+    },
+    {
+      "code": "7D10H",
+      "description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "construct and implement an appropriate... intervention... based on the findings from the examination and evaluation. (7D10 A-D and H..."
+        }
+      ],
+      "rationale": "The learning objective for constructing and implementing an intervention references the standard for pain interventions (H), indicating it is an expected component of student performance."
+    },
+    {
+      "code": "7D11",
+      "description": "Monitor and adjust the plan of care to optimize patient or client health outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...use clinical judgment and reflection to identify, monitor, and enhance clinical reasoning to minimize errors and enhance patient outcomes..."
+        }
+      ],
+      "rationale": "The objective to monitor and enhance clinical reasoning to enhance patient outcomes aligns with the process of monitoring a plan of care to optimize results."
+    },
+    {
+      "code": "7D13",
+      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...physical therapy intervention, including patient education and patient active involvement, based on the findings from the examination and evaluation."
+        }
+      ],
+      "rationale": "Patient education is explicitly listed as a required component of the physical therapy intervention that students must perform."
+    },
+    {
+      "code": "7D15",
+      "description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction’s practice act, the practice setting, and other regulatory agencies.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "construct a SOAP note based on findings from a physical therapy examination and intervention..."
+        },
+        {
+          "chunk_id": "c006",
+          "quote": "Upon completion of the examination and intervention, students will write a standard SOAP note."
+        }
+      ],
+      "rationale": "A core assessment in the course is the requirement for students to document their examination and intervention by writing a SOAP note."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "low",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...recognize personal, cultural, and biopsychosocial characteristics that may influence the effectiveness of patient/therapist interactions."
+        }
+      ],
+      "rationale": "The objective to recognize biopsychosocial characteristics is a foundational element for addressing social determinants of health, though it does not explicitly mention providing services to address them."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "...establish a physical therapy plan of care that is safe, effective, and patient-centered."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "construct and implement an appropriate, safe, and functional physical therapy intervention..."
+        }
+      ],
+      "rationale": "Safety is repeatedly emphasized as a critical component of the examination, plan of care, and intervention that students are assessed on during the OSCE."
+    }
+  ]
+}
+```

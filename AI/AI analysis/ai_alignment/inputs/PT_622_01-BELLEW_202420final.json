@@ -1,0 +1,189 @@
+{
+  "course": "PT_622_01-BELLEW_202420final.pdf",
+  "standards": {
+    "7D2": {
+      "Description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments."
+    },
+    "7D3": {
+      "Description": "Describe a patient\u2019s or client\u2019s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF)."
+    },
+    "7D4": {
+      "Description": "Determine a diagnosis that guides future patient and client management."
+    },
+    "7D5": {
+      "Description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes."
+    },
+    "7D6": {
+      "Description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals."
+    },
+    "7D7A": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on team-based care. "
+    },
+    "7D7B": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. "
+    },
+    "7D7C": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the education, training, and competence of the PTA. "
+    },
+    "7D7D": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. "
+    },
+    "7D7E": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on facility policies."
+    },
+    "7D8A": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client."
+    },
+    "7D8B": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the education, training, and competence of the unlicensed personnel. "
+    },
+    "7D8C": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. "
+    },
+    "7D8D": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on facility policies."
+    },
+    "7D9": {
+      "Description": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care."
+    },
+    "7D10A": {
+      "Description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10B": {
+      "Description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10C": {
+      "Description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10D": {
+      "Description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10E": {
+      "Description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10F": {
+      "Description": "Select and perform physical therapy interventions for metabolic conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10G": {
+      "Description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes."
+    },
+    "7D10H": {
+      "Description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes."
+    },
+    "7D11": {
+      "Description": "Monitor and adjust the plan of care to optimize patient or client health outcomes."
+    },
+    "7D12": {
+      "Description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions."
+    },
+    "7D13": {
+      "Description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education."
+    },
+    "7D14": {
+      "Description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*"
+    },
+    "7D15": {
+      "Description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction\u2019s practice act, the practice setting, and other regulatory agencies."
+    },
+    "7D16": {
+      "Description": "Participate in the case management process."
+    },
+    "7D17": {
+      "Description": "Participate in activities for ongoing assessment and improvement of quality services."
+    },
+    "7D18": {
+      "Description": "Participate in patient-centered interprofessional collaborative practice."
+    },
+    "7D19": {
+      "Description": "Use health informatics* in the health care environment."
+    },
+    "7D20": {
+      "Description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice."
+    },
+    "7D21": {
+      "Description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities."
+    },
+    "7D22": {
+      "Description": "Provide physical therapy services that address health care disparities* and social determinants of health."
+    },
+    "7D23A": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team."
+    },
+    "7D23B": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility."
+    },
+    "7D24": {
+      "Description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered."
+    },
+    "7D25": {
+      "Description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement."
+    }
+  },
+  "chunks": [
+    {
+      "chunk_id": "c001",
+      "page": 1,
+      "text": "UNIVERSITY OF INDIANAPOLIS KRANNERT SCHOOL OF PHYSICAL THERAPY DOCTOR OF PHYSICAL THERAPY PROGRAM PT622-01 CLINICAL MEDICINE II SEMESTER II, 2025 Course Description: This is the second course in the two-course clinical medicine sequence. The physiology of the pulmonary, hematologic, immune, rheumatic, gastrointestinal, hepatic, pancreatic and biliary, genitourinary, and integumentary systems is presented. In addition, an overview of oncology and infectious diseases are addressed. Fundamentals of pathology for each system are presented from various perspectives: etiology; pathogenesis; signs and symptoms; diagnosis, including laboratory tests and diagnostic imaging; and treatment options including pharmacological intervention. Emphasis is placed on identifying \u201cred flags\u201d that would indicate to a physical therapist that treatment may be contraindicated or referral to another health care provider is warranted. Multiple formats including lecture, discussion and problem-solving scenarios are used to assist students in making clinical correlations. Credit Hours: 4 credit hours Contact Hours: Classroom: 60 Lab: 0 Distance Learning: 60 Clinical Education: Other: Description of Teaching Methods and Learning Experiences: For Winter semester, PT622 will be delivered entirely on-line in asynchronous sessions. Examination Times and Location: Examinations will be held in-person in HP 406 at 8:30am. Refer to the course calendar for examination dates. Course Prerequisites: DPT: Successful completion of all prior DPT courses. Course Coordinator: Dr. James Bellew Course Faculty: Name Role Credentials Contact information Dr. James W. Bellew Course Coordinator, PT, EdD, MS bellewj@uindy.edu Co-primary instructor Dr. Jill Henderzahs- Co-primary instructor PT, DHSc, OCS henderzahsmasonj@ui Mason ndy.edu Office Hours: The co-primary instructors will have a weekly virtual office hour available for all students. The course instructor(s) will also be available for meetings with students by appointment. 1"
+    },
+    {
+      "chunk_id": "c002",
+      "page": 2,
+      "text": "Students should contact the instructor directly via UIndy email or office telephone to schedule a meeting. Meetings may be via phone/virtual meeting software, or in person. Required Resources: Goodman CC, Fuller KS. Pathology: Implications for the Physical Therapist. 5th ed. Missouri, SL: Saunders/Elsevier, 2020. ISBN: 978-0-3236-7355-6 (E-book available) Recommended Resources: Goodman CC, Heick J, Lazaro RT. Differential Diagnosis for Physical Therapists: Screening for Referral. 6th ed. St. Louis, MO: Elsevier Saunders, 2017. ISBN: 978-0-3234-7849-6 (E- book available) Ciccone CD. Pharmacology in Rehabilitation. 5th ed. Philadelphia, PA: F.A. Davis Company 2015. ISBN: 978-0-8036-4029-0 Sherwood L. Human Physiology: From Cells to Systems. 7th ed. Pacific Grove, CA: Brooks/Cole, 2010. ISBN: 978-0-495-39184-5 Pagana KD and Pagana TJ. Mosby's Manual of Diagnostic / Laboratory Tests. 6th ed. St. Louis, MO: Elsevier Mosby, 2017. ISBN: 978-0-3234-4663-1 Course Learning Objectives: University Learning Goals: This course strives to meet the following university outcomes. \u25cf Critical Thinking - Students will be able to employ the use of reason or criteria in order to make a judgment. \u25cf Creativity - Students will be able to develop or apply something new, innovative, imaginative or divergent. \u25cf Social Responsibility - Students will develop the self, moral consciousness, and responsiveness to others. \u25cf Performance - Students will be able to convey the expression, demonstration, exhibition, or enactment of meaning. Professional and Behavioral Objectives: Consistent with all Program Courses, students will\u2026 1. Demonstrate active listening skills and a positive attitude when receiving constructive feedback on performance. (7D5, 7D38, Blooms AL3) 2. Identify own strengths and weaknesses in professional behavior. (7D4, 7D5, 7D6, 7D38, Blooms AL4) 3. Modify behavior based on self-evaluation and feedback from others. (7D5, 7D38, Blooms AL4) 4. Demonstrate active listening, neutral body language, and sensitivity to differences in age, gender, and culture. (7D4, 7D8, Blooms AL3) 5. Demonstrate flexibility and timely completion of tasks. (7D8, Blooms AL3, Blooms PL3) 6. Write legibly, using correct grammar, terminology, and spelling. (7D7, 7D8, 7D32, Blooms PL3) 7. Arrive punctually and dress appropriately for all learning activities. (7D5, Blooms AL3, Blooms PL3) 2"
+    },
+    {
+      "chunk_id": "c003",
+      "page": 3,
+      "text": "Content Learning Objectives: Upon completion of this course, students will For the following bodily systems (musculoskeletal, cardiovascular, pulmonary, nervous, and integumentary), students will be able to: Pharmacology: 1. Identify and differentiate the primary pharmacokinetic factors involved in drug therapy. (Blooms CL1, Blooms CL 2; 7A pharmacology, 7D2) 2. Identify, describe, and explain the factors that can alter normal pharmacokinetics (e.g. age, disease, nutrition, genetics, chemicals, body composition and gender). (Blooms CL1, Blooms CL2; 7A pharmacology, 7D2) 3. Identify major drug categories used to treat specific problems commonly seen in patients receiving physical therapy. (Blooms CL 1; 7A pharmacology, 7D2) 4. Identify and explain the beneficial and potential adverse effects of major categories of drugs. (Blooms S CL1, Blooms CL2; 7A pharmacology, 7D2). 5. Recognize conditions reflecting critical (life-threatening) drug interactions in patients receiving physical therapy. (Blooms CL1; 7D2) Pathology: 6. Describe and differentiate mechanisms of cell injury and cellular responses to injury. (Blooms CL1, Blooms CL2; 7A immune and integumentary, 7D2, 7D4) 7. Explain the physiological bases for common indicators of inflammation. (Blooms CL2; 7A integumentary, 7D2, 7D4) 8. Identify and discuss the factors (including physical therapist treatment) that accelerate or interfere with tissue repair, remodeling and regeneration. (Blooms CL1, Blooms CL2; 7A immune, 7D2) 9. Differentiate between a variety of pathological conditions, signs and symptoms that may be indicative of problems amenable to physical therapy intervention or of problems that require medical consultation or emergency attention. (Blooms CL4, 7A pulmonary, hepatic and biliary, hematologic, renal and urologic, genital and reproductive, 7D2, 7D1D) 10. Recognize the influence of biological, psychological, cognitive, social and cultural factors on the development of disease and disability. (Blooms CL1; 7A psychosocial aspects of health and disability, 7D2, 7D5) 11. Identify the role of prevention, health promotion and maintenance activities in the prevention of disease and disability. (Blooms CL1; 7D21) 12. Identify epidemiological factors (e.g. incidence, prognosis, prevalence and risk factors) for common conditions that occur in patients treated by physical therapists. (Blooms CL1; 7A health and surgical conditions, pulmonary, hematologic, immune, integumentary, hepatic and biliary, gastrointestinal) Physiology: 13. Describe the normal physiological processes of each system. (Blooms CL1; 7A Gastrointestinal, Genital and reproductive, Hematologic, Hepatic and biliary, Immune, Integumentary, Pulmonary, Renal & urological) 14. Relate how variations in normal physiological processes underlie diseases processes 3"
+    },
+    {
+      "chunk_id": "c004",
+      "page": 4,
+      "text": "commonly encountered in clinical practice. (Blooms CL3; 7A Gastrointestinal, Genital and reproductive, Hematologic, Hepatic and bilary, Immune, Integumentary, Pulmonary, Renal & urological) 15. Recognize basic science's contribution to professional education. (Blooms CL1; 7A Gastrointestinal, Genital and reproductive, Hematologic, Hepatic and bilary, Immune, Integumentary, Pulmonary, Renal & urological) Diagnostic and Imaging: 16. Interpret various laboratory values and recognize the possible impact abnormal values may have on patients in therapy and when a referral to another health care provider should be made. (Blooms CL3; 7A Gastrointestinal, Genital and reproductive, Hematologic, Hepatic and bilary, Immune, Integumentary, Pulmonary, Renal & urological, 7D1D) 17. Identify various diagnostic imaging techniques and explain what information can be gleaned from these procedures. (Blooms CL1, 7A diagnostic imaging, 7D2) INSTRUCTOR/COURSE COMMUNICATION: Instructor/Course Communication: Email messages to the instructor, will be answered by the end of the next business day during the normal, non-holiday workweek. Messages to the instructor that are posed by noon Eastern on Friday (or the day prior to a holiday in which the University is closed) will be answered by 11:55 p.m. Eastern that day. Messages sent after noon Eastern on a Friday (or the day prior to a holiday in which the University is closed) may not be answered until the next non-holiday business day (e.g., the Monday after a weekend or the next business day following a holiday break). It is the instructor's prerogative to respond on weekends or holidays, but students should not expect this of the instructor. If an instructor is not going to be available for a given period of time during the normal workweek, students will be notified of the instructor's departure and return dates and alternative means of communication, if appropriate. Specific times through the course may be designated as a time for synchronous communication among students and the instructor(s). However, this will be based on a time that is available for most or all students in the course. Students should initiate all communication with their course instructor(s) using the instructor's UIndy email or the course Brightspace Messaging. Course communication will be made via the cohort Google email, Brightspace Messaging, and/or Brightspace Announcements. All students are encouraged to download the Brightspace app \u201cBrightspace Pulse\u201d in order to receive notifications when announcements are made. Classroom and Laboratory Safety and Expectations: Students can use electronic course materials provided within the curriculum (e.g. lectures handouts, pictures, videos, recordings, etc.) for personal educational use only. For any future use of such materials, students must obtain express written permission from the copyright holder. Students must obtain informed consent to make images, videos and/or voice recordings or the course instructor(s) and/or course materials 4"
+    },
+    {
+      "chunk_id": "c005",
+      "page": 5,
+      "text": "Non-Discrimination Policies The University of Indianapolis does not discriminate and does not permit members of the University community to discriminate, on the basis of race, color, national origin, sex, disability, sexual orientation (or gender identity or expression) or age. The University complies with the Rehabilitation Act of 1973 and the Americans with Disabilities Act. The University is committed to the prohibition of sex discrimination, sexual harassment and sexual violence and complies with all requirements of Title IX of the Education Amendments of 1972 (\u201cTitle IX\u201d), which forbids discrimination on the basis of sex in education programs or activities (https://www.uindy.edu/campus-life/titleIX). Questions about the University's policies and procedures and any complaint about sex discrimination should be directed to the Title IX Coordinator: Jessica Ward, Title IX Coordinator, Office of Student Affairs (317) 788-2139 Email: wardjl@uindy.edu. All forms of harassment will not be tolerated and will result in an immediate dismissal from the classroom. Further consequences may apply depending on the situation. The student must meet with the instructor after class has concluded to initiate the process of returning to class. Academic Integrity and Academic Misconduct: The students, faculty, and administrators of the University of Indianapolis commit themselves to the highest level of ethical conduct in academic affairs. The University of Indianapolis, therefore, adopts regulations concerning Academic Misconduct to safeguard the academic integrity of the institution. Academic Misconduct includes, but is not limited to, the following circumstances: Copyright Violation, File Sharing, Cheating, Fabrication, Plagiarism, Interference, Violation of Course Rules, Facilitating Academic Dishonesty, and Abuse of Confidentiality. For a full statement of the policy refer to the UIndy Student Handbook, Academic Misconduct Section and the KSPT Student Handbook, Academic Integrity Policy. ADA/Disabilities Statement: Students with a disability or who think they have a disability (e.g. attention, health, hearing, learning, mobility, physical, psychiatric, vision) that may require accommodations for classroom and/or clinical experiences must register with Services for Students with Disabilities (SSD) for disability verification and for determination of reasonable academic accommodations. Students must contact SSD (Schwitzer Center 206, Mon-Fri, 8 AM-4:30 PM / 317-788-6153 / www.uindy.edu/ssd) to disclose the disability and complete the necessary documentation (http://www.uindy.edu/ssd/forms-resources). It is the student's responsibility to distribute copies for their Memorandum for Accommodations each semester to their course instructors as appropriate. Course instructors cannot make accommodations until official documentation from SSD has been provided by the student. Students must initiate arrangements for accommodations for tests, labs, clinical experiences and other assignments at least one week prior to the activity or due date in order to allow adequate time for the course instructor to meet the needs for the accommodation. Otherwise, it is not guaranteed that the accommodation can be provided in a timely manner. Students are encouraged to discuss their concerns and needs with course faculty at their earliest opportunity. Technology: If you need assistance with course technology, first contact the University of Indianapolis Help Desk at 317-788-3318 or help@uindy.edu. You may also contact Brightspace Help directly by clicking on the \u201cHelp\u201d button in any of your Brightspace course sites. If your problem is not resolved, then contact the course instructor(s). 5"
+    },
+    {
+      "chunk_id": "c006",
+      "page": 6,
+      "text": "Extreme Weather Planning: Because this course is asynchronous remote learning, content and virtual office hours will continue as planned in the syllabus. In the event extreme weather necessitates campus closure on a scheduled exam date, the exam will be rescheduled as noted in follow up communication from the course director. Learner Responsibilities: Learners are expected to\u2026 1. Check UIndy email on a consistent basis, outside of scheduled class times. 2. Arrive promptly for and actively participate in all classroom lectures, labs, activities, and discussions. 3. Prepare ahead for class by having accessed and reviewed posted course materials prior to engagement in on-line lessons. 4. Successfully complete all assignments, quizzes, and exams according to stated instructions. 5. Work cooperatively with other students. 6. Communicate with the course coordinator if you have course-related concerns. 7. Assist the instructor in providing a safe classroom environment that is conducive to learning. 8. Place food and drink within designated space. 9. Behave professionally and follow the policies and procedures outlined in the KSPT student handbook and UIndy student handbook. Instructor Responsibilities: Instructors are expected to\u2026 1. Start and end class on time. 2. Communicate changes to the course outline (if any) as soon as changes are made. 3. Respond to email within a reasonable time. 4. Provide appropriate learning experiences. 5. Provided opportunity for additional assistance (discussions/lab practice) as appropriate. 6. Provide timely feedback on assignments and examinations. Grading Scale: 93-100% = A 87-89.99% = B+ 80-82.99% = B- 73-76.99% = C 90-92.99% = A- 83-86.99% = B 77-79.99% = C+ < 73% = F The cumulative final percentage for the course will be calculated to 1/100th of a point. Cumulative percentages 0.5 and above will be rounded up. Cumulative percentages 0.49 and below will be rounded down. Evaluation Methods: Exams Presentation Exam 1 100 pts Exam 2 100 pts Exam 3 100 pts Exam 4 100 pts 50 pts Total 400 pts Total 50 pts Grand Total: 450 pts 6"
+    },
+    {
+      "chunk_id": "c007",
+      "page": 7,
+      "text": "Professional Behaviors: Satisfactory/Unsatisfactory If a student demonstrates unsatisfactory professional behavior, the course instructor will schedule an appointment with the student. The behavior will be discussed and the steps necessary for remediation will be outlined. If the behavior persists, the student will earn an unsatisfactory grade for professional behavior for the course. The student must receive a satisfactory grade in professional behavior to pass the course. Written Examination: Prior to all examinations, students must leave all belongings along the left, right, or front of the room. All smart devices, including cell phones and smartwatches, must be set on Airplane mode and placed face down on the table at the front of the room. Only food/drink and KSPT clipboards will be allowed in front of student. Examinations will typically be administered using Examplify. Exams will be available to download approximately 24 hours before the scheduled exam time. It is the student's responsibility to download the exam prior to the scheduled exam time. Failure to download the exam during the allotted download window may result in a 0% on the exam. The exception to this is if a technology error results in the inability to download an exam. In this case, the student must contact the course coordinator by email no later than 30 minutes before the scheduled exam time identifying the error. Failure to inform the course coordinator of a technology issue 30 minutes prior to the exam may result in a 0% on the exam. It is the student's responsibility to arrive at the exam with a computer. If, for some unexpected reason that is not possible (e.g. computer is stolen morning of exam), it is the student's responsibility to contact the course coordinator by email no later than 30 minutes before the scheduled exam time. Cases will be handled on an individual basis; students who meet the above requirements will be accommodated accordingly to allow the exam to occur. It is the student's responsibility to confirm the exam has been submitted prior to leaving the room. If an exam is not clearly submitted via Examplify, it is similar to not turning in your exam and a grade of 0 may be recorded. If a student is not present during the exam, but accesses the test outside the classroom, the student will receive an automatic 0% on the exam. If the student accesses the exam at any time other than during a scheduled testing period, the student will receive an automatic 0% on the exam. Additionally, accessing the exam at a time other than scheduled is considered a violation of academic integrity and the academic integrity policy will be followed. Unsatisfactory performance (less than 73%) on a written examination will require the student to demonstrate command of that course material in a manner to be determined by the instructors. It is the student's responsibility to contact the primary course instructor in the event their exam score falls below a 73%. Under these circumstances, the original grade stands. 7"
+    },
+    {
+      "chunk_id": "c008",
+      "page": 8,
+      "text": "PT 622 Clinical Medicine II Instructional Module Project Description This project is designed to offer the 1st year DPT student further experience in developing presentation skills, information synthesis, and instructional design. In this project, each group of student groups will be assigned a module of instruction related to physiology, pathology, pharmacology, or diagnostic testing of a body system as assigned by the instructors. It is the intent of the project that the module content will not be information of an intuitively familiar nature to the student thus encouraging the student to analyze and synthesize the didactic content that is pertinent to the practice of physical therapy and to design an instructional module to present this information to the class. Objectives Upon completion of this project the student will be able to: 1. Describe and demonstrate an instructional module designed to provide didactic information to a class of 1st year physical therapy students 2. Organize and present a module of content related to assigned topic in Clinical Medicine II 3. Prepare and distribute appropriate learning materials including, but not limited to, handouts 4. Deliver an instructional module within the specified time frame 5. Construct 5 examination questions based on content (multiple choice, a-d options) Expectations 1. Students will prepare and deliver, in recorded lecture format, the content of an assigned topic. The information will be condensed, synthesized, and presented in the allocated time as is customary to educational course scheduling. 2. The primary sources for didactic information will be the assigned course texts but other resources may be needed; a. Sherwood L. Human Physiology: From Cells to Systems. 7th ed. Pacific Grove, CA: Brooks/Cole, 2010. b. Goodman CC, Fuller KS. Pathology: Implications for the Physical Therapist. 4th ed. St. Louis, MO: Saunders Elsevier, 2015. c. Ciccone CD. Pharmacology in Rehabilitation. 5th ed. Philadelphia, PA: F.A. Davis Company 2015. d. Pagana, KD and Pagana, TJ. Mosby's Manual of Diagnostic and Laboratory Tests. 5th ed. St. Louis, MO: Elsevier, 2014 3. Each student will participate in the preparation and delivery of the educational module 4. Students will complete the instructional module lasting not less than 40min and not more than 60. Some topics will greater breadth and depth than other so students should consult with the course director if they believe they do not have sufficient content to last at least 40min or an excess of content lasting longer than 60min. 8"
+    },
+    {
+      "chunk_id": "c009",
+      "page": 9,
+      "text": "5. Each group will submit a digital/electronic copy of their presentation slides and recording to the course instructors at least 1-day prior to the scheduled due date of the presentation. 6. Each group will submit 5 examination questions using Microsoft Word (multiple choice format, a-d answer options) at least 1-day prior to the scheduled due date of the presentation. These questions are not to be shared with classmates outside your own group. 9"
+    },
+    {
+      "chunk_id": "c010",
+      "page": 10,
+      "text": "PT 622 Clinical Medicine II: Instructional Module Project Topic areas Duration and Date Gastrointestinal physiology of the stomach and intestines 1hr 4-9-25 Pathophysiology of the esophagus and stomach 1hr 4-14-25 Pathophysiology: Intestines, Appendix, Hemorrhoid 1hr 4-14-25 Physiology of the liver, exocrine pancreas, and biliary system 1hr 4-16-25 Pathophysiology of the liver 1hr 4-16-25 Pathophysiology of the exocrine pancreas and biliary system 1hr 4-21-25 Pharmacology of the GI tract 1hr 4-21-25 Diagnostic testing of the upper GI tract* 1hr 4-23-25 Diagnostic testing of the lower GI tract* 1hr 4-23-25 * = recommend consulting with Jill regarding content 10"
+    },
+    {
+      "chunk_id": "c011",
+      "page": 11,
+      "text": "COURSE SCHEDULE*: Clinical Med II Associated Week Dates Topic(s) Instructor Reading Unit 1: Pulmonary and Hematology Pulmonary Sherwood (S): 1 1/13-1/17 JB physiology Ch 13 Pulmonary Sherwood (S): JB physiology Ch 13 2 1/20-1/24 Hematology JB S: Ch 11 physiology Goodman, Fuller Pulmonary JHM (GF): Ch 15 pathophysiology 3 1/27-1/31 Pediatric Pulmonary Pathophysiology JHM GF: CH 14 Pulmonary Diagnostics Hematology Pathophysiology JHM GF: Ch 14 Hematology Diagnostics 4 2/3-2/7 Pulmonary Ciccone (C): Ch Pharmacology JB 26 Hematology C: Ch 25 Pharmacology Unit #2: Rheumatology, Integumentary, & Oncology Exam: Unit #1 Wed Feb 12 8:30 Rm 406 5 2/10-2/14 Oncology JHM GF: Ch 9 Pathophysiology Rheumatology GF: Ch 27 JHM pathology 6 2/17-2/21 Inflammation and Repair JB C: Ch 36 (CA) Oncology Pharmacology 11"
+    },
+    {
+      "chunk_id": "c012",
+      "page": 12,
+      "text": "Rheumatology C: Ch 16, & 15 JB Pharmacology 7 2/24-2/28 Integumentary JHM GF: Ch 10 Pathophysiology Unit #3: Genitourinary and Immunology Genitourinary JB S: Ch 14, 15 Physiology 8 3/3-3/7 Exam: Unit 2 Wed Mar 5 8:30am Rm 406 9 3/10-3/14 Spring Break Genitourinary Physiology JB S: Ch 14, 15 (Reproduction) 3/17-3/21 Genitourinary 10 JB C: Ch. 30 sex Pharmacology hormones Genitourinary GF: Ch 18 Pathophysiology JHM (Urinary Tract) Genitourinary Pathophysiology (Urinary Tract) GF: Ch 18 Genitourinary JHM GF: Ch 19 Pathophysiology 11 3/24-3/28 (Female Reproduction) Immune S: Ch 12 JB physiology Genitourinary Patho (Male Reproduction) JHM GF: Ch 20 12 3/31-4/4 Genitourinary Diagnostics Immunology JHM GF: Ch 7 Pathophysiology 12"
+    },
+    {
+      "chunk_id": "c013",
+      "page": 13,
+      "text": "Immune C: Ch 33, 34, JB pharmacology 35, 37 Exam #3 Wed Apr 9 8:30am Rm 406 (subject to change to Mon Apr 7) 13 4/7-4/11 Unit #4: Student Educational Modules 1. Gastrointestinal Physiology: Stomach & Intestines (Wed 4/9) 2. Pathophysiology: Esophagus & Stomach (4/14) 3. Pathophysiology: Intestines, Appendix, Hemorrhoids (4/14) 14 4/14-4/18 4. Physiology of liver, exocrine pancreas and biliary (4/16) 5. Pathophysiology: Liver (4/16) 6. Pathophysiology exocrine pancreas and biliary (4/21) 7.GI Pharmacology (4/21) 15 4/21-4/25 8. Upper Gastrointestinal Diagnostic Tests (4/23) 9. Lower Gastrointestinal Diagnostic Tests (4/23) Exam 4: TBA * Course schedule subject to change as needed 13"
+    }
+  ]
+}

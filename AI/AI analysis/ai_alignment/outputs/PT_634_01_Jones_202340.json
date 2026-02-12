@@ -1,0 +1,27 @@
+```json
+{
+  "course": "PT634 – Research I",
+  "matched_standards": [
+    {
+      "code": "7D17",
+      "description": "Participate in activities for ongoing assessment and improvement of quality services.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "Participate in peer assessment through critical evaluation another group's research proposal."
+        },
+        {
+          "chunk_id": "c004",
+          "quote": "Each group will perform a peer review of another group's proposal."
+        },
+        {
+          "chunk_id": "c001",
+          "quote": "Access, critically appraise and integrate scientific literature into...a proposed research project."
+        }
+      ],
+      "rationale": "The course requires students to engage in peer review of research proposals and critically appraise scientific literature. These are foundational scholarly activities for assessing and improving the quality of evidence that informs professional services."
+    }
+  ]
+}
+```

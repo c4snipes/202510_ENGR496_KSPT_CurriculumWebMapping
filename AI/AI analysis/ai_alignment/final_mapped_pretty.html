@@ -1,0 +1,3553 @@
+<!doctype html>
+<html>
+<head>
+<meta charset='utf-8'>
+<style>
+    :root {
+      --ink: #1d232a;
+      --muted: #5f6b7a;
+      --bg: #f7f8fa;
+      --card: #ffffff;
+      --accent: #2a6f97;
+      --accent-light: #e8f1f7;
+      --border: #d9dee5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      margin: 0;
+      background: var(--bg);
+    }
+    .page {
+      max-width: 980px;
+      margin: 24px auto 48px auto;
+      padding: 0 20px;
+    }
+    .cover {
+      background: linear-gradient(135deg, #ffffff, #eef4f9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+    }
+    h1 { margin: 0 0 8px 0; font-size: 28px; color: var(--accent); }
+    h2 { margin: 24px 0 8px 0; font-size: 20px; }
+    h3 { margin: 16px 0 8px 0; font-size: 16px; color: var(--accent); }
+    .muted { color: var(--muted); }
+    .toc { margin-top: 16px; columns: 2; column-gap: 32px; }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .guide {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .course {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 24px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      page-break-inside: avoid;
+    }
+    .obj {
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      margin-top: 16px;
+      background: #fbfdff;
+    }
+    .label { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .field { margin: 6px 0 10px 0; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    @media print {
+      body { background: #fff; }
+      .page { margin: 0; }
+      .course { box-shadow: none; }
+      .cover { page-break-after: always; }
+    }
+    </style>
+</head><body>
+<div class='page'>
+<div class='cover'>
+<h1>Final Mapped Output — Review</h1>
+<div class='muted'>Generated from Final_Mapped_Output.json only.</div>
+<div class='guide'>
+<h2>How to Use This Report</h2>
+<ul>
+<li>Each course lists its objectives and any mapped CAPTE standards.</li>
+<li>Bloom’s levels are shown as tags when present.</li>
+<li>No additional inference has been added beyond the JSON content.</li>
+</ul>
+</div>
+<h2>Courses</h2>
+<div class='toc'>
+<div><a href='#PT-601'>Surface Anatomy</a></div>
+<div><a href='#PT-610'>Human Gross Anatomy</a></div>
+<div><a href='#PT-611'>Movement Science</a></div>
+<div><a href='#PT-612'>Clinical Medicine</a></div>
+<div><a href='#PT-615'>Health Promotion</a></div>
+<div><a href='#PT-617'>Clinical Seminar</a></div>
+<div><a href='#PT-618'>Patient Care Skills</a></div>
+<div><a href='#PT-619'>Clinical Skills I</a></div>
+<div><a href='#PT-620'>Applied Neuroscience</a></div>
+<div><a href='#PT-621'>Functional Anatomy</a></div>
+<div><a href='#PT-622'>Clinical Medicine</a></div>
+<div><a href='#PT-625'>Inquiry &amp; Research</a></div>
+<div><a href='#PT-627'>Clinical Seminar</a></div>
+<div><a href='#PT-629'>Clinical Skills II</a></div>
+<div><a href='#PT-634'>Summer Research I</a></div>
+<div><a href='#PT-635'>Service Learning</a></div>
+<div><a href='#PT-636'>Clinical Skills III</a></div>
+<div><a href='#PT-637'>Clinical Skills Assessment</a></div>
+<div><a href='#PT-639'>Lifespan I</a></div>
+<div><a href='#PT-641'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-642'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-643'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-644'>Research II</a></div>
+<div><a href='#PT-647'>Clinical Experience</a></div>
+<div><a href='#PT-651'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-652'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-653'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-654'>Research III</a></div>
+<div><a href='#PT-656'>Administrative Roles</a></div>
+<div><a href='#PT-658'>IPP</a></div>
+<div><a href='#PT-659'>Lifespan II</a></div>
+<div><a href='#PT-662'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-664'>Research IV</a></div>
+<div><a href='#PT-667'>Clinical Seminar</a></div>
+<div><a href='#PT-677'>Clinical Experience</a></div>
+<div><a href='#PT-681'>Interprofessional Practice</a></div>
+<div><a href='#PT-683'>Examination &amp; Intervention</a></div>
+<div><a href='#PT-684'>Research V</a></div>
+<div><a href='#PT-685'>Health Promotion</a></div>
+<div><a href='#PT-687'>Clinical Experience</a></div>
+<div><a href='#PT-689'>Professional Issues</a></div>
+<div><a href='#PT-697'>Clinical Experience</a></div>
+</div>
+</div>
+</div>
+<div class='page'>
+<div class='course' id='PT-601'>
+<h2>Surface Anatomy (PT 601)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Develop tactile skills including location and palpation of surface and sub-surface anatomy.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Identify basic surface anatomy of the musculoskeletal and neuromuscular systems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.11</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Value and contrast the relationship between anatomical structures and their relevance to clinical practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7C1.03</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Exhibit tactile and social sensitivity for the patient/client.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C3</span></div>
+</div>
+</div>
+<div class='course' id='PT-610'>
+<h2>Human Gross Anatomy (PT 610)</h2>
+</div>
+<div class='course' id='PT-611'>
+<h2>Movement Science (PT 611)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Discuss the role of movement science in physical therapy.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.18</span><span class='pill'>7A.19</span><span class='pill'>7A.20</span><span class='pill'>7A.22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Use appropriate and accurate terminology pertaining to movement science.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7A.19</span><span class='pill'>7A.20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Examine principles of motor control and motor learning as they relate to movement.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.22</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Observe and compare age-related differences in movement patterns.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.06</span><span class='pill'>7D1.05</span><span class='pill'>7D1.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Discuss the basic muscle actions and joint motions that occur during functional movements.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.19</span><span class='pill'>7A.20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Provide appropriate peer-evaluation and feedback related to laboratory activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span><span class='pill'>7C2</span><span class='pill'>7B1</span></div>
+</div>
+</div>
+<div class='course' id='PT-612'>
+<h2>Clinical Medicine (PT 612)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Describe the normal physiology of each body system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Describe the relationship of the body systems to each other.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.14</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Identify how variations in normal anatomy affect the physiological functions of each body system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7A.14</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Understand the contribution of basic science to pathophysiology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Relate a variety of pathologic processes and conditions to anatomical and physiological changes in the various body systems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7A.16</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Interpret epidemiological factors and quantify risk for various medical conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.16</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Recognize the influence of behavior and environment on health status.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Identify the role of prevention, screening, and diagnostic testing in the context of health status.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.23</span><span class='pill'>7D1</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Interpret various laboratory values as related to physiologic conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Identify various diagnostic tests used in the medical management of a variety of conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.16</span><span class='pill'>7A.23</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Differentiate the primary pharmacological interventions for various medical conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.16</span><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Describe factors that can alter the effectiveness of medications.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Identify and describe how specific drugs affect the cardiovascular and pulmonary systems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.12</span><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Differentiate major drug categories that influence specific body systems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.14</span><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 15</div>
+<div class='field'>Identify the beneficial effects of, adverse reactions to, and drug interactions with commonly used pharmacologic agents.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 16</div>
+<div class='field'>Distinguish conditions reflecting pathology that may require consultation with, or referral to, another health care professional.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.15</span><span class='pill'>7D1.12</span></div>
+</div>
+</div>
+<div class='course' id='PT-615'>
+<h2>Health Promotion (PT 615)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Describe the role of the physical therapist in health promotion.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Apply the dimensions of health and wellness to physical therapy practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Conduct a personal health risk assessment.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Locate and evaluate sources of health information.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7C1.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Explain the factors that contribute to health, wellness, fitness, and disease and how they affect physical therapy practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.14</span><span class='pill'>7A.16</span><span class='pill'>7A.18</span><span class='pill'>7A.27</span><span class='pill'>7D21</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Conduct a health and wellness assessment for an individual and/or population.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D2</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Illustrate the effects of health disparities and inequities on access to and delivery of health care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B2.03</span><span class='pill'>7C3</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Understand concepts of teaching and learning including learning theory, teaching methods, and health literacy.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>(Demonstrate the ability to) Create an effective plan of care for persons with chronic disease.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.16</span><span class='pill'>7D5</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Identify, respect, and act with consideration for patients' differences, values, preferences, and expressed needs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C3</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Apply aspects of behavior change theories to develop health promotion and disease prevention programs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7D6</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Identify resources for and explain the role of the physical therapist in preventing injury and disease.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Analyze the role of physical therapists as advocates for health promotion and disease prevention.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B2.01</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Describe components of personal and community disaster preparedness.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B2.02</span><span class='pill'>7D14</span></div>
+</div>
+</div>
+<div class='course' id='PT-617'>
+<h2>Clinical Seminar (PT 617)</h2>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Identify the organization and attributes of the American Physical Therapy Association (APTA).</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Discuss the history of the physical therapy profession and how history shapes current practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Recognize benefits of APTA membership.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B2.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Examine concepts of professionalism and accountability.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Recognize physical therapist practice guidelines.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Examine Indiana Physical Therapy Practice Act and Rules.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Examine legal issues in physical therapy related to the Indiana Physical Therapy Practice Act and Rules.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Apply knowledge of legal issues in PT through review of case law and practical application.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Internalize and act according to the Code of Ethics for the Physical Therapist and the Standards of Practice for Physical Therapy.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Describe broad concepts of culture including race, ethnicity, socio-economic status, religion, sexual orientation, age, etc.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Evaluate how race, ethnicity, socio-economic status, religious beliefs, sexual orientation, and age affect health status and the delivery of health care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D22</span><span class='pill'>7B2.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Exhibit caring, compassion, and empathy in interactions with others.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Exhibit professional behavior in all interactions and course activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 15</div>
+<div class='field'>Integrate feedback and participate in self- and peer-assessment.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A4</span><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 16</div>
+<div class='field'>Communicate in a culturally sensitive manner.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7C3</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 17</div>
+<div class='field'>Identify, respect, and act with consideration for individuals' differences, values, preferences, and expressed needs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 1.1</div>
+<div class='field'>Describe strategies for successful transition to graduate education.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 1.2</div>
+<div class='field'>Explain the concepts of resiliency, mindfulness, and self-care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 1.3</div>
+<div class='field'>Apply coping mechanisms to manage stress.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span></div>
+</div>
+</div>
+<div class='course' id='PT-618'>
+<h2>Patient Care Skills (PT 618)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Practice skills in a safe manner including proper body mechanics and utilization of standard precautions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D23.02</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Apply skills in history-taking for purposes of screening and clinical decision-making.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.01</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Demonstrate competence through performance of measurement tests and techniques.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.03</span><span class='pill'>7D1.04</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.07</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Modify patient care techniques based upon patient presentation, lab environment, and equipment.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D11</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Identify concerns from patient communications and measurements and discuss significance.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7D1.12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Create realistic, functional, and measurable goals.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Develop effective, organized oral and written communication.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D15</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Integrate the Guide to PT Practice into skills labs and case studies.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Through case studies and practical application, demonstrate beginning clinical reasoning skills.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D4</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Demonstrate beginning clinical decision making through appropriate skills in oral communication.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Explain how identified impairments affect function.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Use the examination findings to create a problem list.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7D3</span></div>
+</div>
+</div>
+<div class='course' id='PT-619'>
+<h2>Clinical Skills I (PT 619)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Use appropriate verbal and non-verbal communication with the patient/client and support persons.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>AL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D1.01</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Execute proper examination techniques and select special tests and measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.03</span><span class='pill'>7D1.04</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.07</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Modify the appropriate tests/measures based on patient's/client's presentation.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL6</span><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D11</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Identify "red flags" or problems from the history.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.15</span><span class='pill'>7D1.01</span><span class='pill'>7D1.12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Identify concerns from patient measurements and discuss significance.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Write complete SOAP notes including data from history and systems review.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Compose realistic, functional, and measurable goals.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D5</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Use effective oral and written communication.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D15</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Integrate the Guide to PT Practice into SOAP notes and case studies.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D3</span><span class='pill'>7D15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Recognize personal, cultural and societal biases and their impact on PT-patient/client interactions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D22</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Interpret examination findings and measurements.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Explain how identified impairments affect function.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Use the examination findings to create a problem list.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7D3</span><span class='pill'>7D4</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Identify similarities and differences in examination procedures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D1</span></div>
+</div>
+</div>
+<div class='course' id='PT-620'>
+<h2>Applied Neuroscience (PT 620)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Demonstrate knowledge of the structure and function of the nervous system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.11</span><span class='pill'>7A.21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Understand the clinical implications of injury and disease on the nervous system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.11</span><span class='pill'>7A.16</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Analyze key implications of lesions/injuries to components of the nervous system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.11</span><span class='pill'>7A.15</span><span class='pill'>7D2</span><span class='pill'>7D4</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Distinguish among neurodevelopmental reflex reactions and identify their clinical relevance.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.11</span><span class='pill'>7A.21</span><span class='pill'>7A.22</span><span class='pill'>7D1.05</span><span class='pill'>7D1.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Evaluate neurological diseases/injuries using case-based, problem-solving processes.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D4</span></div>
+</div>
+</div>
+<div class='course' id='PT-621'>
+<h2>Functional Anatomy (PT 621)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Integrate information from anatomy, neurology, biomechanics and kinesiology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.14</span><span class='pill'>7A.19</span><span class='pill'>7A.20</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Utilize appropriate anatomical terminology to describe structure, function, and relationships of structures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Evaluate functional movements and postures using movement science terminology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.19</span><span class='pill'>7A.20</span><span class='pill'>7D1.06</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Relate knowledge of arthrokinematics and osteokinematics to movement dysfunctions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.19</span><span class='pill'>7A.20</span><span class='pill'>7D2</span><span class='pill'>7D4</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Understand the role of joint mobility in human movement.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.19</span><span class='pill'>7A.20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Explain regional anatomical, biomechanical and kinesiologic factors related to functional activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.19</span><span class='pill'>7A.20</span><span class='pill'>7D3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Integrate and apply surface anatomy and palpation skills.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Value the concept of tensegrity in human movement.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.19</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Relate the reaction of connective tissue to stress and immobilization.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.08</span><span class='pill'>7A.10</span><span class='pill'>7A.16</span></div>
+</div>
+</div>
+<div class='course' id='PT-622'>
+<h2>Clinical Medicine (PT 622)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Identify and differentiate the physiological and pathological responses to pathologic processes by body system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.02</span><span class='pill'>7A.03</span><span class='pill'>7A.04</span><span class='pill'>7A.05</span><span class='pill'>7A.06</span><span class='pill'>7A.07</span><span class='pill'>7A.08</span><span class='pill'>7A.09</span><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.12</span><span class='pill'>7A.13</span><span class='pill'>7A.15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Identify, describe, and explain the relationship and interaction of the body systems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.14</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Identify major drug categories and their effects on various body systems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Identify and explain the beneficial effects of, adverse reactions to, and drug interactions with commonly used pharmacologic agents.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Recognize conditions reflecting pathology that may require consultation with or referral to another health care professional.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.12</span><span class='pill'>7A.15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Describe and differentiate methods of medical management for a variety of medical conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.16</span><span class='pill'>7A.15</span><span class='pill'>7D1.12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Explain the physiological basis for various diagnostic tests.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.02</span><span class='pill'>7A.03</span><span class='pill'>7A.04</span><span class='pill'>7A.05</span><span class='pill'>7A.06</span><span class='pill'>7A.07</span><span class='pill'>7A.08</span><span class='pill'>7A.09</span><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.12</span><span class='pill'>7A.13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Identify and discuss the factors that influence the results of diagnostic tests.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Differentiate between a variety of imaging studies and recognize their clinical utility.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.23</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Recognize the influence of behavior and environment on health status.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Identify the role of prevention, screening, and diagnostic testing in the context of health status.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D21</span><span class='pill'>7D1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Identify epidemiological factors and quantify risk for various medical conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.16</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Describe the normal physiology of the body systems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.02</span><span class='pill'>7A.03</span><span class='pill'>7A.04</span><span class='pill'>7A.05</span><span class='pill'>7A.06</span><span class='pill'>7A.07</span><span class='pill'>7A.08</span><span class='pill'>7A.09</span><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.12</span><span class='pill'>7A.13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Relate how variations in normal anatomy affect the physiological functions of each body system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7A.14</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 15</div>
+<div class='field'>Recognize basic science's contribution to pathophysiology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7A.16</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 16</div>
+<div class='field'>Interpret various laboratory values as they relate to physiologic conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 17</div>
+<div class='field'>Identify various diagnostic imaging studies used in the medical management of a variety of conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.23</span></div>
+</div>
+</div>
+<div class='course' id='PT-625'>
+<h2>Inquiry &amp; Research (PT 625)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Interpret the process of evidence-based practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Successfully create a critically-appraised topic.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span><span class='pill'>7C1.04</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Differentiate among common research designs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Integrate the research concepts and terminology for application to clinical practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Successfully complete human subjects training.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Evaluate research/statistical findings.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.03</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Communicate effectively with others about research and evidence-based practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D13</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Appraises available datasets, considering ethical issues, as part of the process toward conducting systematic reviews or research.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7C1.01</span><span class='pill'>7C1.04</span><span class='pill'>7D2</span></div>
+</div>
+</div>
+<div class='course' id='PT-627'>
+<h2>Clinical Seminar (PT 627)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Display caring, compassion, and empathy in all interactions with others.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Define morality and ethics, and differentiate between the two.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Differentiate between major ethical theories and apply theories to clinical practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Examine the biopsychosocial-spiritual aspects of patient/client interaction.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Recognize the value of support resources available to manage grief, loss, and end-of-life issues.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7D1.12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Identify components of the APTA Code of Ethics and discuss practical application.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Identify key elements of interpersonal communication and effective listening.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Describe the physical therapist's role with regard to intimate partner violence.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7A.27</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Describe foundational skills for conflict management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Reflect on the value of cultural sensitivity and awareness.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Evaluate personal biases and the impact on patient interactions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Describe grief and loss as it relates to life-altering events.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Describe the importance of the physical therapist recognizing and responding to issues related to end-of-life care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7B</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Discuss issues related to sexual health and the role of the physical therapist.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7A.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 15</div>
+<div class='field'>Discuss issues related to abuse and neglect of vulnerable populations.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 16</div>
+<div class='field'>Describe the steps involved in reporting abuse and neglect.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 17</div>
+<div class='field'>After considering alternatives, describe a plan to manage difficult patient interactions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 1.2</div>
+<div class='field'>Exhibit professional behavior in all interactions and course activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 1.3</div>
+<div class='field'>Integrate feedback and participate in self- and peer-assessment.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 1.4</div>
+<div class='field'>Communicate in a culturally sensitive manner.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7C3</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 1.5</div>
+<div class='field'>Identify, respect, and act with consideration for individuals' differences, values, preferences, and expressed needs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C3</span></div>
+</div>
+</div>
+<div class='course' id='PT-629'>
+<h2>Clinical Skills II (PT 629)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Recognize personal, cultural and societal biases and their impact on PT-patient/client interactions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7B1</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Demonstrate integrity and professional behaviors in all aspects of the course.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Promote active involvement of patients/clients in their own care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D13</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Practice in a safe manner to minimize risk of injury to self, patient/client, and others.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Provide direct physical therapy interventions to achieve patient/client goals.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Demonstrate awareness of self (e.g., strengths, weaknesses, learning style, motivations, emotions, biases).</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7C3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Develop beginning skills in intervention and patient/client education.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL3</span><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D10.04</span><span class='pill'>7D13</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Demonstrate educational methods appropriate to the individual.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D13</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Produce complete, thorough documentation according to accepted legal guidelines and document management standards.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Design basic therapeutic exercise programs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7A18</span><span class='pill'>7D10.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Establish a physical therapy diagnosis, plan of care, and interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D4</span><span class='pill'>7D5</span><span class='pill'>7D6</span></div>
+</div>
+</div>
+<div class='course' id='PT-634'>
+<h2>Summer Research I (PT 634)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Access, critical appraise and integrate scientific literature into introduction/background and methods of a proposed research project.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Participate in peer assessment through critical evaluation another group's research proposal.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Develop a written research proposal incorporating critical feedback from peers, course instructor, and research advisor(s).</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.04</span><span class='pill'>7C2</span></div>
+</div>
+</div>
+<div class='course' id='PT-635'>
+<h2>Service Learning (PT 635)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Participate in a service learning project with a community partner to promote health in the underserved.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B2.02</span><span class='pill'>7B2.03</span><span class='pill'>7C3</span><span class='pill'>7D21</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Recognize and challenge any biases and/or stereotypes about individuals from differing groups, moving toward development of appreciation for individual differences.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C3</span><span class='pill'>7D13</span><span class='pill'>7D21</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Adapt communication and behaviors to reflect respect for and sensitivity to individual differences.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span><span class='pill'>PL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C2</span><span class='pill'>7C3</span><span class='pill'>7D13</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Relate service project experiences to a future career as a physical therapist and health care provider.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7C</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Demonstrate an awareness of personal strengths and areas for development through provision of a service learning project.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7C</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Expand a sense of professional and social responsibility beyond those defined by work or job expectations through provision of a service learning project.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7D21</span><span class='pill'>7D22</span></div>
+</div>
+</div>
+<div class='course' id='PT-636'>
+<h2>Clinical Skills III (PT 636)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Identify precautions and contraindications for all intervention techniques.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D23.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Demonstrate safe practice in clinical skills laboratory.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL3</span><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Select and administer biophysical agents according to established protocols.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span><span class='pill'>7D10.08</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Evaluate relevant aspects of the patient/client examination to design and implement an intervention.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D4</span><span class='pill'>7D6</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Demonstrate clinical decision making through selection and implementation of various modalities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D6</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span><span class='pill'>7D10.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Integrate basic and clinical science knowledge in selection and application of modalities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.08</span><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.26</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Identify and describe the theoretical basis for electrotherapeutic and physical modalities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.08</span><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.26</span></div>
+</div>
+</div>
+<div class='course' id='PT-637'>
+<h2>Clinical Skills Assessment (PT 637)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Demonstrate professional behaviors in all aspects of the course.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Recognize personal, cultural and societal biases and their impact on physical therapist-patient/client interactions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span><span class='pill'>AL1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Use clinical judgement and reflection to evaluate outcomes of interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Display caring, compassion, and empathy in all patient/client interactions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7A.27</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Demonstrate the ability to develop rapport in communication with the patient/client.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL5</span><span class='pill'>AL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D1.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Perform an appropriate and safe patient/client examination.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Evaluate the data obtained through examination and measurement.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Construct and implement an intervention plan.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Construct a SOAP note based upon examination findings.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Identify own strengths and weaknesses in patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Demonstrate comprehensive safety awareness in laboratory setting.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL5</span><span class='pill'>AL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span></div>
+</div>
+</div>
+<div class='course' id='PT-639'>
+<h2>Lifespan I (PT 639)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Summarize typical prenatal development and risk factors for impaired development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.14</span><span class='pill'>7A.16</span><span class='pill'>7D1.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Identify developmental reflexes and reactions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL1</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.11</span><span class='pill'>7A.22</span><span class='pill'>7D1.05</span><span class='pill'>7D1.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Evaluate the gross motor development of infants and children.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.08</span><span class='pill'>7D2</span><span class='pill'>7D4</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Comprehend and value the unique characteristics and contributions of all individuals.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C3</span><span class='pill'>7D13</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Summarize the implication of prenatal, birth, and postnatal injuries on development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.16</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Compare and contrast the various developmental theories.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.22</span><span class='pill'>7A.27</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Differentiate, examine and evaluate normal vs. atypical gross motor development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span><span class='pill'>CL5</span><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.15</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.08</span><span class='pill'>7D2</span><span class='pill'>7D4</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Demonstrate the use of systematic observation and assessments to examine function.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.08</span><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Assess considerations including cultural, gender, race, socio-economic and religious factors.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D1.10</span><span class='pill'>7D13</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Conduct an interview/assessment with a parent and infant or young child.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D1.01</span><span class='pill'>7D1.08</span><span class='pill'>7D1.10</span></div>
+</div>
+</div>
+<div class='course' id='PT-641'>
+<h2>Examination &amp; Intervention (PT 641)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Identify when patients/clients require examination and evaluation by other healthcare professionals.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Select the elements required to perform a medical screening exam.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Use appropriate standardized evaluation tools and outcome measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Select when imaging or additional diagnostic testing is indicated.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.23</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Select, and competently administer, musculoskeletal tests and measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.06</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Apply clinical reasoning to synthesize and interpret information obtained from the examination.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Select and administer musculoskeletal interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D10.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Create a discontinuation of care plan.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D9</span></div>
+</div>
+</div>
+<div class='course' id='PT-642'>
+<h2>Examination &amp; Intervention (PT 642)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Differentiate the role of the physical therapist and physical therapist assistant.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D7.01</span><span class='pill'>7D7.02</span><span class='pill'>7D7.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Relate underlying pathophysiology to musculoskeletal impairments.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.16</span><span class='pill'>7D3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Choose and apply appropriate imaging techniques.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.23</span><span class='pill'>7D1</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Develop a comprehensive physical therapy management plan.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D5</span><span class='pill'>7D6</span><span class='pill'>7D9</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Apply appropriate therapeutic exercise and functional training.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.18</span><span class='pill'>7D10.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Evaluat the scientific evidence supporting examination and intervention for musculoskeletal disorders.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Demonstrate sound clinical decision-making.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D4</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Accurately document examination findings and intervention plans.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Discuss when to alter plan of care based upon patient/client needs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D11</span><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Demonstrate effective communication skills.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D13</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Educate patients/clients and family members.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Promote prevention of medical complications.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D21</span><span class='pill'>7D23.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Incorporate principles of cultural competency in patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D13</span><span class='pill'>7D21</span><span class='pill'>7D22</span></div>
+</div>
+</div>
+<div class='course' id='PT-643'>
+<h2>Examination &amp; Intervention (PT 643)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Demonstrate professional behaviors in all aspects of the course.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Demonstrate clinical decision-making for musculoskeletal cases.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D4</span><span class='pill'>7A.10</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Integrate knowledge of sciences (e.g., anatomy, biomechanics, kinesiology, pathophysiology) in examination and intervention.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7A.10</span><span class='pill'>7A.19</span><span class='pill'>7A.20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Develop skills in examination of body structures and functions, activity, and participation levels.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D1.06</span><span class='pill'>7D3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Interpret examination results.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Establish realistic goals and functional outcomes.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D5</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Develop skills in planning and implementing interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D10.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Provide effective culturally competent patient/family education and self-management strategies.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span><span class='pill'>PL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D13</span><span class='pill'>7C2</span><span class='pill'>7C3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Demonstrate ability to complete accurate and timely documentation.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL3</span><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Demonstrate safety in your approach to the patient/client.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL3</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Collect and analyze data from a variety of resources to inform patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D2</span><span class='pill'>7C1.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Recognize the need to modify interventions based on patient responses.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D11</span><span class='pill'>7D12</span></div>
+</div>
+</div>
+<div class='course' id='PT-644'>
+<h2>Research II (PT 644)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Produce a written manuscript reflecting critical thinking skills and advanced knowledge of the evidence for selected intervention or examination procedures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Create a draft of a PowerPoint presentation suitable for a professional conference.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.04</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Appraise another group's research project to improve ability to provide critical yet constructive criticism.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.04</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Critically evaluate group member contributions to recognize individual differences and value teamwork.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7D17</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Reflect on role and participation in collaborative research group to develop a habit of reflective practice and ongoing professional development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7C</span><span class='pill'>7D17</span></div>
+</div>
+</div>
+<div class='course' id='PT-647'>
+<h2>Clinical Experience (PT 647)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Practices according to the Code of Ethics and Standards of Practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Practices according to legal and regulatory requirements.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Accepts and is receptive to feedback.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Demonstrates professional values and behaviors.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Delivers physical therapy services with respect for patient preferences and values.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D6</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Strategically gathers, interprets, and organizes examination data to inform clinical decision making.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D1</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Performs evidence-based interventions skillfully and safely.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Establishes a physical therapy diagnosis and prognosis.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.15</span><span class='pill'>7D4</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Selects and performs appropriate outcome measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Produces quality documentation and utilizes health information technology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span><span class='pill'>7D19</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Identifies financial barriers and explores creative solutions to promote optimal health.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D22</span><span class='pill'>7D24</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Actively participates in caseload management and understands factors that affect efficiency.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D14</span><span class='pill'>7D16</span><span class='pill'>7D25</span></div>
+</div>
+</div>
+<div class='course' id='PT-651'>
+<h2>Examination &amp; Intervention (PT 651)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Evaluate clinical cases using knowledge of anatomy, physiology, pathophysiology, and kinesiology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.14</span><span class='pill'>7A.20</span><span class='pill'>7C1.03</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Design management strategies using current evidence and clinical reasoning.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Monitor and take appropriate measures to ensure patient/client safety during treatment.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D11</span><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Design, evaluate, and determine appropriate interventions to achieve patient goals and outcomes.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D5</span><span class='pill'>7D6</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D11</span><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Generate instructions for patient/client and family education and self-management programs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Construct patient intervention plans using motor learning principles.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.22</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Evaluate which components of the examination are appropriate to delegate.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D7.02</span><span class='pill'>7D7.03</span><span class='pill'>7D7.04</span></div>
+</div>
+</div>
+<div class='course' id='PT-652'>
+<h2>Examination &amp; Intervention (PT 652)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Apply knowledge of cardiovascular and pulmonary anatomy, physiology, and pathology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.12</span><span class='pill'>7A.14</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Compare and contrast classes of cardiovascular and pulmonary conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.01</span><span class='pill'>7A.12</span><span class='pill'>7A.15</span><span class='pill'>7A.16</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Examine patients/clients by obtaining a relevant medical history.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span><span class='pill'>P4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D1.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Examine patients/clients by observing and palpating cardiopulmonary structures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span><span class='pill'>P5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.03</span><span class='pill'>7D1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Assess patients/clients with cardiovascular and pulmonary conditions using appropriate tests and measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.03</span><span class='pill'>7D1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Evaluate data from a patient/client examination to establish a physical therapy diagnosis and prognosis.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7D4</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Apply principles of exercise testing and prescription for patients/clients with cardiovascular and pulmonary conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.18</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Collaborate with patients/clients in developing an individualized plan of care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A3</span><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Demonstrate the following physical therapy interventions for patients with cardiovascular and pulmonary conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span><span class='pill'>P4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Demonstrate the following physical therapy interventions for patients with cardiovascular and pulmonary conditions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span><span class='pill'>P4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Evaluate when patients/clients should be referred to other health care professionals.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Apply principles of health promotion, fitness, and wellness in management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Using available evidence, knowledge, and clinical reasoning, establish plan of care and interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Adhere to professional behaviors and consider cultural, psychosocial, and educational factors.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7C3</span><span class='pill'>7D13</span></div>
+</div>
+</div>
+<div class='course' id='PT-653'>
+<h2>Examination &amp; Intervention (PT 653)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Display skills in interacting with individuals presenting with multiple and complex problems.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7C3</span><span class='pill'>7A.27</span><span class='pill'>7D1.10</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Apply current knowledge of sciences to patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D</span><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span><span class='pill'>7A.10</span><span class='pill'>7A.11</span><span class='pill'>7A.18</span><span class='pill'>7A.20</span><span class='pill'>7A.21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Critically evaluate sources of information related to examination and intervention.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Practice skills in examination of body structures, functions, activities, and participation.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D3</span><span class='pill'>7D1.03</span><span class='pill'>7D1.04</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.07</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Interpret examination results.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7D4</span><span class='pill'>7A.15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Create realistic goals and functional outcomes.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D5</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Practice skills in planning and implementing interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Select and supervise those components of intervention that can be delegated.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D7.01</span><span class='pill'>7D7.02</span><span class='pill'>7D7.03</span><span class='pill'>7D7.04</span><span class='pill'>7D8.01</span><span class='pill'>7D8.02</span><span class='pill'>7D8.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Demonstrate safety in your approach to the patient/client.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Accurately select, use, and adjust assistive and adaptive devices.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span><span class='pill'>P3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Generate organized written documentation.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Design, evaluate, and document plans of care that reflect patient-centered care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D6</span><span class='pill'>7D11</span><span class='pill'>7D12</span><span class='pill'>7D15</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Provide effective and patient-centered discharge planning and follow-up.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D9</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Provide effective culturally competent patient-centered education and self-management instruction.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D13</span><span class='pill'>7C2</span><span class='pill'>7C3</span></div>
+</div>
+</div>
+<div class='course' id='PT-654'>
+<h2>Research III (PT 654)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Participate in assigned tasks related to data collection and/or analysis.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Revise and update literature review and refine research question as appropriate.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Develop draft of introduction and methods sections.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.04</span></div>
+</div>
+</div>
+<div class='course' id='PT-656'>
+<h2>Administrative Roles (PT 656)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Adhere to legal practice standards for the physical therapist.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Analyze and report to appropriate authorities suspected cases of abuse of vulnerable populations.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>C3</span><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Analyze and report to appropriate authorities suspected cases of fraud.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>C3</span><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Practice in a manner consistent with the code of ethics, standards of practice, and applicable laws.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Evaluate and communicate effectively with individuals at all levels of the health care system.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Delineate and evaluate common models of health care delivery and reimbursement.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D20</span><span class='pill'>7D24</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Analyze and participate in the development and implementation of reimbursement strategies.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>C6</span><span class='pill'>A2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D24</span><span class='pill'>7D20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Assess safety risks of patients, self, and others and minimize these risks.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D23.01</span><span class='pill'>7D23.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Analyze and participate in activities that promote awareness of the profession.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>A2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D25</span><span class='pill'>7B</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Assess health care policies and advocate for the physical therapy profession.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>A3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D20</span><span class='pill'>7B2.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Analyze and participate in the process for state and federal advocacy to promote access to health care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>A3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B2.01</span><span class='pill'>7B2.03</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Design and participate in practice management activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span><span class='pill'>A2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Assess how to report to appropriate stakeholders about performance improvement projects.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Assess the theoretical basis and procedures for performance improvement activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span><span class='pill'>7D25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 15</div>
+<div class='field'>Evaluate principles of sound fiscal management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D24</span><span class='pill'>7D25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 16</div>
+<div class='field'>Analyze the structure of the major third-party payers and their impact on the practice of physical therapy.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D24</span><span class='pill'>7D20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 17</div>
+<div class='field'>Assess and create an organizational plan and its components.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 18</div>
+<div class='field'>Apply fiscal management principles to patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D24</span><span class='pill'>7D25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 19</div>
+<div class='field'>Create and plan for the management of material and capital resources.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D25</span><span class='pill'>7D24</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 20</div>
+<div class='field'>In collaboration with other members of the health care team, assess outcomes of care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>A3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D12</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 21</div>
+<div class='field'>Assess and evaluate the physical therapist assistant to determine strengths and areas for growth.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D7.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 22</div>
+<div class='field'>Demonstrate knowledge of the elements of a program to educate physical therapist assistants.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D7.03</span><span class='pill'>7D13</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 23</div>
+<div class='field'>Apply business aspects of independent practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D25</span><span class='pill'>7D24</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 24</div>
+<div class='field'>Recognize components of professional development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 25</div>
+<div class='field'>Coordinate those components and participate in professional development activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>A2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 26</div>
+<div class='field'>The student will evaluate the effectiveness of his/her professional skills and professional development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7D17</span></div>
+</div>
+</div>
+<div class='course' id='PT-658'>
+<h2>IPP (PT 658)</h2>
+</div>
+<div class='course' id='PT-659'>
+<h2>Lifespan II (PT 659)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Examine and appraise credible evidence for physical therapy interventions across the lifespan.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Compare and contrast the various theories and models of aging and their application to PT management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.16</span><span class='pill'>7C1.03</span><span class='pill'>7D1.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Explain the education, credentials, licensure, and scope of practice of other healthcare providers.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D16</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Summarize relevant legislation and public policy that affects care of older adults.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B2.01</span><span class='pill'>7B3</span><span class='pill'>7D20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Analyze publicly available information sources to establish an understanding of an older adult patient.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.01</span><span class='pill'>7D2</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Appreciate the patient's/caregiver's goals, and integrate them into the plan of care.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7D5</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Explain the airbus roles of a physical therapist in the continuum of care for an older adult.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7D9</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Value the experiences with healthcare professionals, the community, and other relevant sources.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7B2.02</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Analyze signs and symptoms of common pathologies and comorbidities in the aging adult.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.14</span><span class='pill'>7A.15</span><span class='pill'>7A.16</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Identify major life transitions across the lifespan and their impact on health and wellness.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7D1.08</span><span class='pill'>7D1.10</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Identify the stages of grief and common theories associated with grief and loss.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7D1.10</span><span class='pill'>7D1.11</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Evaluate biopsychosocial, cultural, and spiritual factors that influence an individual's response to illness.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7C3</span><span class='pill'>7D13</span><span class='pill'>7D22</span></div>
+</div>
+</div>
+<div class='course' id='PT-662'>
+<h2>Examination &amp; Intervention (PT 662)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Organize clinical decision-making process for complex cases.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Select appropriate therapeutic interventions based on current evidence.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7D6</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Identify the significance of biological, psychological, and social factors on physical therapy management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.14</span><span class='pill'>7A.27</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Critique current literature for level of evidence and clinical application.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Identify, respect, and act with consideration for patients' differences, values, preferences, and expressed needs.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7C3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Use clinical judgement and reflection to evaluate outcomes of interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D11</span><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Use information technology to access resources, manage information, and support clinical decision making.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7D19</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Evaluate a complex case study to determine the physical therapy diagnosis, prognosis, plan of care, and interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D2</span><span class='pill'>7D4</span><span class='pill'>7D5</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Evaluate when patients present with signs and symptoms requiring medical screening.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.15</span><span class='pill'>7D1.12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Evaluate data from the case study to inform the physical therapy management plan.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D2</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Select appropriate outcome measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Identify classes and actions of commonly prescribed medications.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 13</div>
+<div class='field'>Participate in peer assessment by providing constructive criticism in reviewing peers' case studies.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 14</div>
+<div class='field'>Identify the role of the physical therapist as a member of the health care team.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D16</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 15</div>
+<div class='field'>Assess peers' contributions to group activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span><span class='pill'>7D18</span></div>
+</div>
+</div>
+<div class='course' id='PT-664'>
+<h2>Research IV (PT 664)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Participate in data analysis, evaluation and interpretation for the research project.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Effectively write an abstract for an oral or poster presentation.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.04</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Develop draft of results and discussion sections of manuscript.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.04</span><span class='pill'>7C2</span></div>
+</div>
+</div>
+<div class='course' id='PT-667'>
+<h2>Clinical Seminar (PT 667)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Integrate APTA resources as professional practice tools.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7B3</span><span class='pill'>7C</span><span class='pill'>7C1.01</span><span class='pill'>7D25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Analyze practice concerns using an ethical decision-making framework.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Generate appropriate professional responses to ethical dilemmas.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7C2</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Reflect on personal attributes, beliefs, and assumptions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7C3</span><span class='pill'>7D13</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Integrate learned content from didactic courses into patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A</span><span class='pill'>7C1.03</span><span class='pill'>7D</span></div>
+</div>
+</div>
+<div class='course' id='PT-677'>
+<h2>Clinical Experience (PT 677)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Practices according to the Code of Ethics and Standards of Practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Practices according to legal and regulatory requirements.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Accepts and is receptive to feedback.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7C</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Demonstrates professional values and behaviors.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Delivers physical therapy services with respect for patient preferences and values.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL4</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D6</span><span class='pill'>7D13</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Strategically gathers, interprets, and organizes examination data to inform clinical decision making.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D1</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Performs evidence-based interventions skillfully and safely.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span><span class='pill'>PL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span><span class='pill'>7D10.06</span><span class='pill'>7D10.07</span><span class='pill'>7D10.08</span><span class='pill'>7D23.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Establishes a physical therapy diagnosis and prognosis.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D4</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Selects and performs appropriate outcome measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.03</span><span class='pill'>7D1.04</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.07</span><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Produces quality documentation and utilizes health information technology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span><span class='pill'>7D19</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Identifies financial barriers and explores creative solutions to promote optimal health.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B2.03</span><span class='pill'>7D5</span><span class='pill'>7D22</span><span class='pill'>7D24</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Actively participates in caseload management and understands factors that affect efficiency.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D14</span><span class='pill'>7D16</span><span class='pill'>7D25</span></div>
+</div>
+</div>
+<div class='course' id='PT-681'>
+<h2>Interprofessional Practice (PT 681)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Design a project to promote synthesis of interprofessional learning experiences.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.04</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Create a final portfolio that provides evidence of achievement of Interprofessional Practice program competencies.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Formally present learning experiences in a manner suitable to communicate with stakeholders.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C2</span><span class='pill'>7D18</span></div>
+</div>
+</div>
+<div class='course' id='PT-683'>
+<h2>Examination &amp; Intervention (PT 683)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Evaluate sources of information to support clinical decision-making in complex cases.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.03</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Compare and contrast previous learning from didactic coursework to comprehensive patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Evaluate the evidence for assessment and intervention procedures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Select, implement and interpret appropriate outcome measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>P4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Adapt handling and intervention techniques based on patient/client needs and responses.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P6</span><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D11</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span><span class='pill'>7D10.06</span><span class='pill'>7D10.07</span><span class='pill'>7D10.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Adapt history and exam techniques for use with pediatric population.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P6</span><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.01</span><span class='pill'>7D1.08</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Collaborate with the inter-professional team in patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A4</span><span class='pill'>P5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D18</span><span class='pill'>7D16</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Distinguish the role that other health care professionals play in patient/client management.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.12</span><span class='pill'>7D18</span></div>
+</div>
+</div>
+<div class='course' id='PT-684'>
+<h2>Research V (PT 684)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Produce a written manuscript reflecting critical thinking skills and advanced knowledge of the evidence for selected intervention or examination procedures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Create a draft of a PowerPoint presentation suitable for a professional conference.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.04</span><span class='pill'>7C2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Appraise another group's research project to improve ability to provide critical yet constructive criticism.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.04</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Critically evaluate group member contributions to recognize individual differences and value teamwork.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>A3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Reflect on role and participation in collaborative research group to develop a habit of reflective practice and ongoing professional development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7B1</span></div>
+</div>
+</div>
+<div class='course' id='PT-685'>
+<h2>Health Promotion (PT 685)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Examine the role and scope of the physical therapist in health promotion and disease prevention.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7D21</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Apply aspects of behavior change theories to health and wellness interventions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.27</span><span class='pill'>7D6</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Analyze the evidence for the role of physical activity in health and wellness.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7A.18</span><span class='pill'>7C1.01</span><span class='pill'>7D21</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Identify culturally appropriate strategies for health promotion.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D13</span><span class='pill'>7D21</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Evaluate the evidence for interventions used for health promotion.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7C1.02</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Advocate for the health and wellness needs of society including access to health care services.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B2.01</span><span class='pill'>7B2.03</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Assess the effect of policies on the provision of healthcare.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span><span class='pill'>7D20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Assess, provide interventions, and educate patients/clients and communities in health promotion and wellness.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D13</span><span class='pill'>7D21</span></div>
+</div>
+</div>
+<div class='course' id='PT-687'>
+<h2>Clinical Experience (PT 687)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Practices according to the Code of Ethics and Standards of Practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Practices according to legal and regulatory requirements.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Accepts and is receptive to feedback.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Demonstrates professional values and behaviors.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A5</span><span class='pill'>P5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Delivers physical therapy services with respect for patient preferences and values.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A4</span><span class='pill'>P5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D6</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Strategically gathers, interprets, and organizes examination data to inform clinical decision making.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C4</span><span class='pill'>C5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1</span><span class='pill'>7D2</span><span class='pill'>7C1.03</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Performs evidence-based interventions skillfully and safely.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>P5</span><span class='pill'>C3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span><span class='pill'>7D10.06</span><span class='pill'>7D10.07</span><span class='pill'>7D10.08</span><span class='pill'>7D23.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Establishes a physical therapy diagnosis and prognosis.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D4</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Selects and performs appropriate outcome measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C5</span><span class='pill'>P5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Produces quality documentation and utilizes health information technology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C3</span><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span><span class='pill'>7D19</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Identifies financial barriers and explores creative solutions to promote optimal health.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>C2</span><span class='pill'>C6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D5</span><span class='pill'>7D22</span><span class='pill'>7D24</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Actively participates in caseload management and understands factors that affect efficiency.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>A2</span><span class='pill'>C2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D14</span><span class='pill'>7D16</span><span class='pill'>7D25</span></div>
+</div>
+</div>
+<div class='course' id='PT-689'>
+<h2>Professional Issues (PT 689)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Assess and evaluate current practice and health care policy and advance the profession through participation.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B2.01</span><span class='pill'>7D17</span><span class='pill'>7D20</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Critique and debate practice settings, systems, and the impact on current health care and the delivery of physical therapy services.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D20</span><span class='pill'>7D22</span><span class='pill'>7D25</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Compare and contrast physical therapist roles in a variety of settings to support the profession and health care access.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B2.03</span><span class='pill'>7D22</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Evaluate and value professional involvement, leadership and advocacy to advance the profession of physical therapy.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span><span class='pill'>7B2.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Recognize components of professional development.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL2</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7C</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Identifies and determines how to use resources to advance the physical therapist's knowledge as life-long learners.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7C1.01</span><span class='pill'>7C1.04</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Create pathways for participation in professional activities.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B2.01</span><span class='pill'>7B2.02</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>(Identify and) develop a career plan outlining goals and actions.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7C</span></div>
+</div>
+</div>
+<div class='course' id='PT-697'>
+<h2>Clinical Experience (PT 697)</h2>
+<div class='obj'>
+<div class='label'>Objective 1</div>
+<div class='field'>Practices according to the Code of Ethics and Standards of Practice.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 2</div>
+<div class='field'>Practices according to legal and regulatory requirements.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B3</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 3</div>
+<div class='field'>Accepts and is receptive to feedback.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C</span><span class='pill'>7D17</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 4</div>
+<div class='field'>Demonstrates professional values and behaviors.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B</span><span class='pill'>7B1</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 5</div>
+<div class='field'>Delivers physical therapy services with respect for patient preferences and values.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>AL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C3</span><span class='pill'>7D6</span><span class='pill'>7D18</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 6</div>
+<div class='field'>Strategically gathers, interprets, and organizes examination data to inform clinical decision making.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.03</span><span class='pill'>7D1</span><span class='pill'>7D2</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 7</div>
+<div class='field'>Performs evidence-based interventions skillfully and safely.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>PL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7C1.01</span><span class='pill'>7D10.01</span><span class='pill'>7D10.02</span><span class='pill'>7D10.03</span><span class='pill'>7D10.04</span><span class='pill'>7D10.05</span><span class='pill'>7D23.01</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 8</div>
+<div class='field'>Establishes a physical therapy diagnosis and prognosis.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D4</span><span class='pill'>7D5</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 9</div>
+<div class='field'>Selects and performs appropriate outcome measures.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL5</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D1.03</span><span class='pill'>7D1.04</span><span class='pill'>7D1.05</span><span class='pill'>7D1.06</span><span class='pill'>7D1.07</span><span class='pill'>7D12</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 10</div>
+<div class='field'>Produces quality documentation and utilizes health information technology.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL3</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D15</span><span class='pill'>7D19</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 11</div>
+<div class='field'>Identifies financial barriers and explores creative solutions to promote optimal health.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL6</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7B2.03</span><span class='pill'>7D22</span><span class='pill'>7D24</span></div>
+</div>
+<div class='obj'>
+<div class='label'>Objective 12</div>
+<div class='field'>Actively participates in caseload management and understands factors that affect efficiency.</div>
+<div class='label'>Bloom’s Level</div>
+<div class='list'><span class='pill'>CL4</span></div>
+<div class='label'>CAPTE Standards</div>
+<div class='list'><span class='pill'>7D14</span><span class='pill'>7D16</span><span class='pill'>7D25</span></div>
+</div>
+</div>
+</div>
+</body></html>

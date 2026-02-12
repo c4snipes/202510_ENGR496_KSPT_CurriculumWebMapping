@@ -1,0 +1,35 @@
+```json
+{
+  "course": "PT611-01 MOVEMENT SCIENCE",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Observe and compare age-related changes in gait and transitional movements across the lifespan."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Discuss the basic muscle actions of the lower extremity during the gait cycle."
+        }
+      ],
+      "rationale": "The course requires students to observe and analyze gait and muscle actions, which are foundational skills for evaluating examination data related to movement."
+    },
+    {
+      "code": "7D17",
+      "description": "Participate in activities for ongoing assessment and improvement of quality services.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Provide appropriate peer-evaluation of student presentations."
+        }
+      ],
+      "rationale": "The course objective explicitly requires students to participate in peer evaluation, which is an activity for assessing and improving the quality of student work."
+    }
+  ]
+}
+```

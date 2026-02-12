@@ -1,0 +1,139 @@
+```json
+{
+  "course": "PT617 – Clinical Seminar I",
+  "matched_standards": [
+    {
+      "code": "7D7D",
+      "description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. ",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c010",
+          "quote": "Laws and Regulations • Types of Law • Local vs Federal • Medicare vs Medicaid • Supervision"
+        },
+        {
+          "chunk_id": "c010",
+          "quote": "Asynchronous IN State Practice Act"
+        }
+      ],
+      "rationale": "The course schedule explicitly lists \"Supervision\" as a topic covered under \"Laws and Regulations\" and the \"IN State Practice Act,\" which govern PTA supervision."
+    },
+    {
+      "code": "7D8C",
+      "description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. ",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c010",
+          "quote": "Laws and Regulations • Types of Law • Local vs Federal • Medicare vs Medicaid • Supervision"
+        },
+        {
+          "chunk_id": "c010",
+          "quote": "Asynchronous IN State Practice Act"
+        }
+      ],
+      "rationale": "The course covers \"Supervision\" within the context of the Indiana Practice Act and state/federal laws, which includes the supervision of unlicensed personnel."
+    },
+    {
+      "code": "7D18",
+      "description": "Participate in patient-centered interprofessional collaborative practice.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...required to function in the role of physical therapist and as a member of the interprofessional team."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Communicate in a culturally sensitive manner with patients/clients, family members, caregivers, practitioners, interprofessional team members, and consumers."
+        }
+      ],
+      "rationale": "The course description and objectives explicitly state that students will develop behaviors required to function as a member of the interprofessional team."
+    },
+    {
+      "code": "7D20",
+      "description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Explain legal issues in physical therapy pertaining to state and federal laws and regulations."
+        },
+        {
+          "chunk_id": "c010",
+          "quote": "Laws and Regulations... • Local vs Federal • Medicare vs Medicaid"
+        }
+      ],
+      "rationale": "The course requires students to learn about and explain state and federal laws, regulations, and payment systems like Medicare/Medicaid, which are key healthcare policies."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "All students will attend the following experiences: ... • Baxter YMCA: Health Promotion and Fitness"
+        }
+      ],
+      "rationale": "Students are required to attend a clinical experience at a YMCA that is explicitly focused on health promotion and fitness."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...explore concepts of cultural diversity in healthcare service delivery."
+        },
+        {
+          "chunk_id": "c010",
+          "quote": "Cultural Competence • Stereotypes • Oppression in HC • Microaggressions"
+        }
+      ],
+      "rationale": "The course includes lessons on cultural diversity and specifically covers \"Oppression in HC\" (healthcare), which directly relates to understanding and addressing healthcare disparities."
+    },
+    {
+      "code": "7D23B",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c004",
+          "quote": "When at a clinical site, students must follow all protocols and guidelines set forth by the clinical site."
+        }
+      ],
+      "rationale": "The syllabus explicitly states that students are required to follow all safety protocols and guidelines established by the clinical sites they attend."
+    },
+    {
+      "code": "7D24",
+      "description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered.",
+      "confidence": "low",
+      "evidence": [
+        {
+          "chunk_id": "c010",
+          "quote": "Laws and Regulations... • Medicare vs Medicaid"
+        }
+      ],
+      "rationale": "The course schedule includes a lesson on Medicare and Medicaid, which provides foundational knowledge related to payment for services, a component of financial management."
+    },
+    {
+      "code": "7D25",
+      "description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Explain legal issues in physical therapy pertaining to state and federal laws and regulations."
+        },
+        {
+          "chunk_id": "c008",
+          "quote": "IN Practice Act and Legal Regulations Worksheets"
+        }
+      ],
+      "rationale": "The course covers the \"regulatory and legal requirements\" component of practice management through lessons and assignments on the Indiana Practice Act and other laws."
+    }
+  ]
+}
+```

@@ -1,0 +1,179 @@
+{
+  "course": "PT_635_Gahimer_202403 5.18.241.pdf",
+  "standards": {
+    "7D2": {
+      "Description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments."
+    },
+    "7D3": {
+      "Description": "Describe a patient\u2019s or client\u2019s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF)."
+    },
+    "7D4": {
+      "Description": "Determine a diagnosis that guides future patient and client management."
+    },
+    "7D5": {
+      "Description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes."
+    },
+    "7D6": {
+      "Description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals."
+    },
+    "7D7A": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on team-based care. "
+    },
+    "7D7B": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. "
+    },
+    "7D7C": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the education, training, and competence of the PTA. "
+    },
+    "7D7D": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. "
+    },
+    "7D7E": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on facility policies."
+    },
+    "7D8A": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client."
+    },
+    "7D8B": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the education, training, and competence of the unlicensed personnel. "
+    },
+    "7D8C": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. "
+    },
+    "7D8D": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on facility policies."
+    },
+    "7D9": {
+      "Description": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care."
+    },
+    "7D10A": {
+      "Description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10B": {
+      "Description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10C": {
+      "Description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10D": {
+      "Description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10E": {
+      "Description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10F": {
+      "Description": "Select and perform physical therapy interventions for metabolic conditions to achieve patient and client goals and outcomes."
+    },
+    "7D10G": {
+      "Description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes."
+    },
+    "7D10H": {
+      "Description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes."
+    },
+    "7D11": {
+      "Description": "Monitor and adjust the plan of care to optimize patient or client health outcomes."
+    },
+    "7D12": {
+      "Description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions."
+    },
+    "7D13": {
+      "Description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education."
+    },
+    "7D14": {
+      "Description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*"
+    },
+    "7D15": {
+      "Description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction\u2019s practice act, the practice setting, and other regulatory agencies."
+    },
+    "7D16": {
+      "Description": "Participate in the case management process."
+    },
+    "7D17": {
+      "Description": "Participate in activities for ongoing assessment and improvement of quality services."
+    },
+    "7D18": {
+      "Description": "Participate in patient-centered interprofessional collaborative practice."
+    },
+    "7D19": {
+      "Description": "Use health informatics* in the health care environment."
+    },
+    "7D20": {
+      "Description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice."
+    },
+    "7D21": {
+      "Description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities."
+    },
+    "7D22": {
+      "Description": "Provide physical therapy services that address health care disparities* and social determinants of health."
+    },
+    "7D23A": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team."
+    },
+    "7D23B": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility."
+    },
+    "7D24": {
+      "Description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered."
+    },
+    "7D25": {
+      "Description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement."
+    }
+  },
+  "chunks": [
+    {
+      "chunk_id": "c001",
+      "page": 1,
+      "text": "UNIVERSITY OF INDIANAPOLIS KRANNERT SCHOOL OF PHYSICAL THERAPY DOCTOR OF PHYSICAL THERAPY PROGRAM PT 635 \u2013 SERVICE LEARNING PROJECT SUMMER SESSION YEAR I, 2024 \u2013 SUMMER SESSION YEAR II, 2025 Course Description: Students develop, implement and evaluate individualized or small group service learning projects. Projects may take on a variety of formats, but must have a common goal of promoting health for a group who otherwise would not have access to that service. Students contract with service learning coordinators for specific requirements. Credit Hours: 1 Contact Hours: 36.5 Classroom: 1.5 Lab: 5 Other: 30 hours service learning Description of Teaching Methods and Learning Experiences: The method of delivery for this course is hybrid. Students will complete an individual service learning experience, and reflect upon these experiences. Class Times and Location: \u25cf Service Learning Introduction Lecture \u2013 May 21, 2024 8:30 am \u2013 10:00 am - HP 380 \u25cf DPT Service Learning Fair \u2013 May 21, 2024 10:00 am-11:30am, UIndy Hall \u25cf DPT Afternoon of Service \u2013 May 21, 2024 1:00 pm-4:00 pm, \u2013 Various locations \u25cf DPT Service Learning Experience - Sign up on Google Doc \u25cf DPT Service Learning Fair \u2013 May 2025 TBD Course Prerequisites: Successful completion of all prior DPT courses. Course Faculty: Name Role Credentials Contact information Julie Gahimer Course Coordinator PT, HSD jgahimer@uindy.edu Office Hours: By appointment Required Resources: Healthy People 2030: Available to read or download: https://health.gov/healthypeople World Health Report 2013. Available to read or download at https://www.who.int/publications/i/item/9789240690837 (Most appropriate for international service experiences) Any additional readings for the course will be on Brightspace under the appropriate service learning modules. 1"
+    },
+    {
+      "chunk_id": "c002",
+      "page": 2,
+      "text": "UIndy Brightspace: All course materials, forms, and other documents are on the PT635 Service Learning Project course website. Course Learning Objectives: University Learning Goals: This course strives to meet the following university outcomes. \u25cf Critical Thinking - Students will be able to employ the use of reason or criteria in order to make a judgment. \u25cf Creativity - Students will be able to develop or apply something new, innovative, imaginative or divergent. \u25cf Social Responsibility - Students will develop the self, moral consciousness, and responsiveness to others. \u25cf Performance - Students will be able to convey the expression, demonstration, exhibition, or enactment of meaning. Professional and Behavioral Objectives: Consistent with all Program Courses, students will\u2026 1. Demonstrate active listening skills and a positive attitude when receiving constructive feedback on performance. 7D5, 7D38, Blooms AL3 2. Identify own strengths and weaknesses in professional behavior. 7D4, 7D5, 7D6, 7D38, Blooms AL4 3. Modify behavior based on self-evaluation and feedback from others. 7D5, 7D38, Blooms AL4 4. Demonstrate active listening, neutral body language, and sensitivity to differences in age, gender, and culture. 7D4, 7D8, Blooms AL3 5. Demonstrate flexibility and timely completion of tasks. 7D8, Blooms AL3, Blooms PL3 6. Write legibly, using correct grammar, terminology, and spelling. 7D7, 7D8, 7D32, Blooms PL3 7. Arrive punctually and dress appropriately for all learning activities. 7D5, Blooms AL3, Blooms PL3 Course Learning Objectives: Upon completion of this course, students will: 1. Participate in a service learning project with a community partner to promote health in the underserved (7D5, 7D13, AL5, PL4). 2. Recognize and challenge any biases and/or stereotypes about individuals from differing groups, moving toward development of appreciation for individual differences (7B Ethics and Values, 7D8, AL5). 3. Adapt communication and behaviors to reflect respect for and sensitivity to individual differences (7B Communication, 7D7, AL5) 4. Relate service project experiences to a future career as a physical therapist and health care provider (7D15, CL3). 5. Demonstrate an awareness of personal strengths and areas for development through provision of a service learning project (7D15, AL1). 6. Expand a sense of professional and social responsibility beyond those defined by work or job expectations through provision of a service learning project (7D13, 7D14, AL5). 2"
+    },
+    {
+      "chunk_id": "c003",
+      "page": 3,
+      "text": "Instructor/Course Communication: Messages to the instructor, whether posted in a Discussion Forum or via an email, will be answered by the end of the next business day during the normal, non-holiday workweek. Messages to the instructor that are posed by noon Eastern on Friday (or the day prior to a holiday in which the University is closed) will be answered by 11:55 p.m. Eastern that day. Messages sent after noon Eastern on a Friday (or the day prior to a holiday in which the University is closed) may not be answered until the next non-holiday business day (e.g., the Monday after a weekend or the next business day following a holiday break). It is the instructor's prerogative to respond on weekends or holidays, but students should not expect this of the instructor. If an instructor is not going to be available for a given period of time during the normal work week, students will be notified of the instructor's departure and return dates and alternative means of communication, if appropriate. Specific times through the course may be designated as a time for synchronous communication among students and the instructor(s). However, this will be based on a time that is available for most or all students in the course. Students should initiate all communication with their course instructor(s) using the instructor's UIndy email. Course communication will be made via the cohort Google email and/or Brightspace Announcements. All students are encouraged to download the Brightspace app \u201cBrightspace Pulse\u201d in order to receive notifications when announcements are made. Updates, check-ins, and any changes in the class will frequently be posted in Announcements on or sent via an Email. It is your responsibility to monitor and pay attention to the announcements and check your UIndy email regularly. Classroom and Laboratory Safety and Expectations: Students should be mindful of safe practices in classroom and laboratory settings, including all interactions with instructors, patient/clients, caregivers, and other students. It is the responsibility of the student to disclose to the instructor any physical, mental/emotional or medical conditions that might make receiving or performing certain techniques inadvisable. Students should follow policies outlined in the KSPT Student Handbook, including \u201cLaboratory Experience\u201d and \u201cHealth Risks Associated with Being a PT or PTA Student.\u201d Clinical attire is expected to be worn when guest speakers or guest patients from the Community Patient Resource Group are scheduled to be in class. When the course syllabus indicates that there are laboratory sessions, students should come to class with a change of clothes appropriate for the scheduled lab session (shorts, t-shirt, sport bra, appropriate shoes, clinical attire, etc.). Food and beverages (besides water) should NOT be consumed when a guest speaker or individuals from the Community Patient Resource Groups are present. Students can use electronic course materials provided within the curriculum (e.g. lectures handouts, pictures, videos, video conference recordings, etc.) for personal educational use only. For any future use of such materials, students must obtain express written permission from the copyright holder. Students must obtain informed consent to make images, videos and/or voice recordings or the course instructor(s) and/or course materials 3"
+    },
+    {
+      "chunk_id": "c004",
+      "page": 4,
+      "text": "Infection Control and Prevention[MOU1] : Consistent with Centers for Disease Control and Prevention Guidelines on Basic Infection and Prevention Control, students are expected to wash hands and/or use hand sanitizer, as well as clean mats and tables in the classrooms before and after use. Consistent with Centers for Disease Control and Prevention Guideline on Infection Control in Healthcare Personnel, students who know or believe they are sick with something contagious are encouraged to stay home to prevent spreading their illness. Students are expected to contact the primary course instructor as soon as possible for unavoidable absences. UIndy Mask Policy: Please carefully review the UIndy Face Mask Policy on the UIndy Website. The COVID-19 pandemic is a fluid situation. The UIndy face mask policy and other UIndy COVID-19 policies are subject to change at any time in UIndy's sole discretion and/or consistent with updates and changes in recommendations and requirements from the CDC and governmental authorities. CHS COVID-19 Policy for Safety with Integrated Community-Based Education: Within the College of Health Sciences, many courses include teaching and learning activities that involve interaction with members of the outside community at an outside third party location. For example, a course focused on motor development might have students visit a daycare setting, or a course focused on health/wellness might conduct a health fair at a community center. The organizations that host these activities may have very specific safety requirements in place for individuals who are on their premises or working with their employees or customers/patients/clients including requirements for mask-wearing or proof of immunization against the COVID-19 virus. When visiting these facilities, students are expected to adhere to these requirements. In the situation when a student is unable to meet the organization's requirements, students will be provided with a reasonable alternative learning activity (virtual, simulated, limited contact activities, etc). The course instructor may implement additional safety requirements beyond those that are required by the organization. Please note that courses designated as internships, practicums, clinical experiences or fieldwork are not addressed in this policy. Given these requirements, all students have the option to take this course at a later date. Students taking this course as elective may withdraw per University guidelines. For courses that are required as a component of a major or program, a delay in taking the course may result in a delay in internship opportunities, progression within the curriculum and/or graduation. Students for whom this is a required course should discuss the option to drop this course with their program director / chair or faculty advisor. The COVID-19 pandemic is a fluid situation. This policy and other UIndy COVID-19 policies are subject to change at any time in UIndy's sole discretion and/or to be consistent with updates and changes in recommendations and requirements from the CDC and other governmental authorities. 4"
+    },
+    {
+      "chunk_id": "c005",
+      "page": 5,
+      "text": "Non-Discrimination Policies (6/2022) The University of Indianapolis does not discriminate on the basis of race, color, national origin, religion, sex, disability, sexual orientation (or gender identity or expression) or age in its programs and activities. The University complies with the Rehabilitation Act of 1973 and the Americans with Disabilities Act. The University is committed to the prohibition of sex discrimination, sexual harassment and sexual violence and complies with all requirements of Title IX of the Education Amendments of 1972 (\u201cTitle IX\u201d), which forbids discrimination on the basis of sex in education programs or activities (https://www.uindy.edu/campus-life/titleIX). Questions about the University's policies and procedures and any complaint about sex discrimination should be directed to the Title IX Coordinator: Jessica Ward, PhD, Title IX Coordinator, Office of Student Affairs (317) 788-2139 Email: wardjl@uindy.edu. All forms of harassment will not be tolerated and will result in an immediate dismissal from the classroom. Further consequences may apply depending on the situation. The student must meet with the instructor after class has concluded to initiate the process of returning to class. Academic Integrity and Academic Misconduct: The students, faculty, and administrators of the University of Indianapolis commit themselves to the highest level of ethical conduct in academic affairs. The University of Indianapolis, therefore, adopts regulations concerning Academic Misconduct to safeguard the academic integrity of the institution. Academic Misconduct includes, but is not limited to, the following circumstances: Copyright Violation, File Sharing, Cheating, Fabrication, Plagiarism, Interference, Violation of Course Rules, Facilitating Academic Dishonesty, and Abuse of Confidentiality. For a full statement of the policy refer to the UIndy Student Handbook, Academic Misconduct Section and the KSPT Student Handbook, Academic Integrity Policy. ADA/Disabilities Statement (6/2022): Students with a disability or who think they have a disability (e.g. attention, health, hearing, learning, mobility, physical, psychiatric, vision) that may require accommodations for classroom and/or clinical experiences must register with Services for Students with Disabilities (SSD) for disability verification and for determination of reasonable academic accommodations. Students must contact SSD (Schwitzer Center 206, Mon-Fri, 8:00 AM - 4:30 PM / 317-788-2140 / www.uindy.edu/ssd) to disclose the disability and complete the necessary documentation (http://www.uindy.edu/ssd/forms-resources). It is the student's responsibility to distribute copies for their Memorandum for Accommodations each semester to their course instructors as appropriate. Course instructors cannot make accommodations until official documentation from SSD has been provided by the student. Students must initiate arrangements for accommodations for tests, labs, clinical experiences and other assignments at least one week prior to the activity or due date in order to allow adequate time for the course instructor to meet the needs for the accommodation. Otherwise, it is not guaranteed that the accommodation can be provided in a timely manner. Students are encouraged to discuss their concerns and needs with course faculty at their earliest opportunity. Technology (6/2021): If you need assistance with course technology, first contact the University of Indianapolis Help Desk at 317-788-3318 or help@uindy.edu. You may also contact Brightspace Help directly by 5"
+    },
+    {
+      "chunk_id": "c006",
+      "page": 6,
+      "text": "clicking on the \u201cHelp\u201d button in any of your Brightspace course sites. If your problem is not resolved, then contact the course instructor(s). Extreme Weather Planning: In case of campus closure due to extreme weather, the instructor will email the class and/or post an announcement in Brightspace outlining the plan for that day. This may involve pivoting to remote instruction. Policy on Absences and Tardiness (Updated 7/2020) Regular and prompt attendance is expected of all students for class and clinical experiences. Unexcused absences for any of the required course meetings will result in failure of the course. Students are to notify the instructor(s) in advance for a planned absence, or in the case of an emergency or illness to notify the instructor(s) prior to the scheduled class period or as soon as possible after the missed class. Absences will be determined excused or unexcused by the individual course instructors. Students should \u201ccall-in\u201d as they would for a job when they will be unavoidably absent or late. Ideally, students should email all instructors who will be affected by the absence. If unable to send an email, then students should call each instructor's office phone and leave a voicemail message. The main Krannert School of Physical Therapy phone number, 317-788-3500, may be used if students do not have faculty phone numbers, but this voicemail may not get forwarded to the proper person before the start of class. It is up to Instructor discretion as to what make up assignments might be required for any absences. Learning Responsibilities: Learners are expected to\u2026. 1. Check UIndy email and Brightspace on a consistent basis, outside of scheduled class times. 2. Arrive promptly for and actively participate in all classroom lectures, labs, activities, and discussions. 3. Successfully complete all assignments according to stated instructions. 4. Successfully submit all assignments by the course deadlines indicated in the course schedule below. Failure to submit assignments by the deadline will result in a 15% deduction from the overall score per day late. 5. Work cooperatively with other students. 6. Communicate with the course coordinator if you have course-related concerns. 7. Assist the instructor in providing a safe classroom environment that is conducive to learning. 8. Place food and drink within designated space. 9. Behave professionally and follow the policies and procedures outlined in the KSPT student handbook and UIndy student handbook https://my.uindy.edu/#_48_INSTANCE_9s7p3PqCZOcz_=https%3A%2F%2Fmy.uindy.e du%2Fc%2Fiframe%2Fproxy%3Fp_l_id%3D1235152%26p_p_id%3D48_INSTANCE_9 s7p3PqCZOcz%26 Instructor Responsibilities: Instructors are expected to\u2026 1. Start and end class on time. 2. Communicate changes to the course outline (if any) as soon as changes are made. 3. Respond to email within 5 business days (during off-contract time July \u2013 September). 4. Provide appropriate learning experiences. 5. Provided opportunity for additional assistance as appropriate. 6. Provide timely feedback on assignments. 6"
+    },
+    {
+      "chunk_id": "c007",
+      "page": 7,
+      "text": "Site Supervisor Responsibilities: 1. Collaborate with students to define a health-related need. 2. Review and approve the student's service proposal. 3. Serve as a resource for information about the community and for implementing the service activity. 4. Provide ongoing feedback and guidance about the student's performance at the community site. 5. Formally assess student performance at the community site at the end of the student's service experience using the assessment form. Grading Scale: 93-100% = A 87-89% = B+ 80-82% = B- 73-76% = C 90-92% = A- 83-86% = B 77-79% = C+ < 73% = F The cumulative final percentage for the course will be calculated to 1/100th of a point. Cumulative percentages 0.5 and above will be rounded up. Cumulative percentages 0.49 and below will be rounded down. Evaluation Methods: Method Points/Percentage Due Date Professional Behavior S/NS Participation in Service-Learning Fair S/NS 5/21/2024 and Afternoon of Service Service-Learning Day Reflection 5 5/28/2024 11:59pm Service Activity Proposal (can be 20 \u25cf 2 weeks prior to starting submitted as a group) learning activity No later than 9/6/2024 11:59 pm Acknowledgement Agreement (submit S/NS \u25cf 2 weeks prior to starting individually) learning activity \u25cf No later than 9/6/2024 11:59 pm Completion of the Service-Learning S/NS \u25cf No later than 3/21/25 Activity Site Supervisor Assessment S/NS \u25cf Within 2 weeks of completion of the activity No later than 3/21/25 11:59 pm Student Self-Assessment S/NS \u25cf Within 2 weeks of completion of the activity \u25cf No later than 3/21/2025 11:59 pm Final Written Reflection 20 \u25cf Within 2 weeks of completion of the activity No later than 3/21/2025 11:59 pm Service-Learning Fair Presentation 20 May/June 2025 7"
+    },
+    {
+      "chunk_id": "c008",
+      "page": 8,
+      "text": "Professional Behaviors: Satisfactory/Unsatisfactory Professional behavior expectations are outlined under the professional behavior course objectives and on the community site supervisor's assessment form. Both the course instructor and the community site supervisor will assess professional behavior. Satisfactory performance will be determined by demonstration of these professional behaviors both in the classroom and the community setting. If a student demonstrates unsatisfactory professional behavior at the service site, the course instructor will schedule an appointment with the student. The situation will be discussed, and at the discretion of the instructor, the student will earn an unsatisfactory grade for professional behavior for the course. The student must receive a satisfactory grade in professional behavior to pass the course. Completion of the Service-Learning Activity: 1. Students must spend a minimum of 30 hours providing service to the community. If the student's project involves development of educational resources for the community, such as program planning, up to 10 hours of the 30 hours can be used for these activities, assuming the remaining 20 hours involves direct contact with the community to be served. 2. Any scheduled orientation/training required by the organization can be included in the required 30 hours. Make sure to have the proposal completed 2 weeks prior to this orientation. 3. Students will discuss the taking of photographs with their community organization. Written permission may be required, especially if there are images of children. Students are expected to follow the policies of the community partner related to photographs. 4. The final date for completion of service-learning hours is Friday, March 21, 2025. Identify a community partner for completion of the project: \u25cf Students may learn of possible community partners at the fair, additionally instructors will provide a google sheet of community partners that have been used by prior students. \u25cf Students will reach out and independently find and schedule their own service- learning project with the resources given, or with a community partner that is not on the google list. \u25cf Students will fill out their names and planned community partner on a google spreadsheet located in Lesson 3 on Brightspace \u25cf Students may work individually or in a small group (no more than 5 students in the cohort are allowed to work with the same community partner organization); however, each member of the group will submit their final reflection individually. Groups may submit 1 proposal for all group members. \u25cf Community partners must serve a community of individuals who are \u201cdifferent\u201d from the student (differences may be related to race/ethnicity, age, disability, socioeconomic class, education level, and/or religion). \u25cf Service activities provided must allow for direct interaction with the community being served. \u25cf Service activities provided must be different than the provision of physical therapy services. \u25cf Service activities must be health-related in some way (connected to Healthy People 2030 or the World Health Organization Goals). 8"
+    },
+    {
+      "chunk_id": "c009",
+      "page": 9,
+      "text": "Site Supervisor Assessment; \u25cf Evaluation of performance o Each Student should receive informal feedback from the site supervisor regarding implementation of the service activity throughout the project. o At the conclusion, the site supervisor should complete the Site Supervisor Assessment, grading the student's performance as \u201csatisfactory\u201d or \u201cnot satisfactory\u201d. Remember that the site supervisor must sign this evaluation sheet. Digital signatures are acceptable. Student Self-Assessment: \u25cf Each student should complete the \u201cStudent Self-Assessment\u201d individually, assessing personal performance. Service Learning Post-Lecture Reflection: \u25cf See Brightspace assignment for information Service Activity Proposal: \u25cf Students must decide on, reach out to their community partners, and complete their Service Activity Proposal by 9/6/2024 \u25cf Define the project by completion of the Service Activity Proposal o The proposal must be completed and signed 2 WEEKS PRIOR TO implementation of the project. Service hours completed prior to signing of the service proposal will not apply toward the required hours for this course. o The Proposal Form may be completed as a group o The proposal must be submitted electronically to Brightspace. Submissions must be professional (grammar, spelling, & language) Digital signatures are acceptable for all parties. o The SAMPLE PROPOSAL provides specific instructions for completing the form and the grading criteria. o The final deadline for submitting service activity proposals on Brightspace is 9/6/2024, 2023 by 11:59 pm Acknowledgement Agreement (submit individually) \u25cf All students must individually submit the Acknowledgement agreement to Brightspace prior to starting their service projects. This document needs to be signed by the site supervisor, Digital signatures are acceptable Final Written Reflection: 1. Written reflections must be completed individually; however, students who complete their project in groups may find discussion among group members related to the course objectives helpful in broadening personal perspectives. 2. Content related to each reflection topic must be included in the written reflection and should be organized by topic. Refer to Grading Criteria on Brightspace for more details. 3. Electronic submission on the Brightspace site is required. Please electronically attach the \u201cReflection Grading Rubric\u201d to the beginning of your reflection. Service Learning Fair Presentation (2025) \u25cf See Brightspace for more details in April 2025 Assignments: Failure to submit assignments by the due date will result in a 15% deduction from the overall score per day late. Re-do assignments will not be permitted 9"
+    },
+    {
+      "chunk_id": "c010",
+      "page": 10,
+      "text": "PT 635 COURSE SCHEDULE: Lesson on Topic Assignments Brightspace / Date Lesson 1 Syllabus Overview + What Service-Learning Day Reflection (Due Tuesday May 21, is Service-Learning on Brightspace 5/28/2024, 11:59pm) 2024 8:30 \u2013 10:00 Lecture HP 380 Lesson 2 Service-Learning Fair & Tuesday May 21, Afternoon of Service 2024 10:00 \u2013 11:30 UIndy Hall & 1:00 \u2013 4:00 service site Deadline to reach out to community partner (9/6/2024) Lesson 3 Service-Learning Service Activity Proposal and Proposal Acknowledgement Agreement (Due on Brightspace 9/6/2024) Fill out the google doc indicating your service-learning community partner Deadline for Completion of Service Projects (3/7/2025) Lesson 4 Completion of Service- Final written reflection (Due within 2 Learning Project weeks of the completion of the activity, no later than 3/21/2025 11:59 pm) Student Self-Assessment (Due within 2 weeks of the completion of the activity, no later than 3/21/2025 11:59 pm) Site Supervisor Assessment (Due within 2 weeks of the completion of the activity, no later than 3/21/2025 11:59 pm) Lesson 5 Service-Learning Fair Service-Learning Fair Presentation (May 2025) 2025 (date TBD) 10"
+    },
+    {
+      "chunk_id": "c011",
+      "page": 11,
+      "text": "11"
+    }
+  ]
+}

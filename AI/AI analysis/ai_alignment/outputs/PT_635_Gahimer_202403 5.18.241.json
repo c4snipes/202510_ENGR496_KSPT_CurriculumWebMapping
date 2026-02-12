@@ -1,0 +1,55 @@
+```json
+{
+  "course": "PT 635 – SERVICE LEARNING PROJECT",
+  "matched_standards": [
+    {
+      "code": "7D13",
+      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Participate in a service learning project with a community partner to promote health in the underserved..."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "Adapt communication and behaviors to reflect respect for and sensitivity to individual differences..."
+        }
+      ],
+      "rationale": "The course requires students to participate in a service learning project to promote health, which is a form of education. It also emphasizes adapting communication to reflect sensitivity to individual differences."
+    },
+    {
+      "code": "7D21",
+      "description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...must have a common goal of promoting health for a group who otherwise would not have access to that service."
+        },
+        {
+          "chunk_id": "c008",
+          "quote": "Service activities must be health-related in some way (connected to Healthy People 2030 or the World Health Organization Goals)."
+        }
+      ],
+      "rationale": "The course's central goal is for students to develop and implement service projects that promote health and wellness for a community group, aligning directly with this standard."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...promoting health for a group who otherwise would not have access to that service."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "Participate in a service learning project with a community partner to promote health in the underserved..."
+        }
+      ],
+      "rationale": "The course explicitly requires students to work with underserved populations and groups that would not otherwise have access to the service, directly addressing healthcare disparities."
+    }
+  ]
+}
+```

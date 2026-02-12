@@ -1,0 +1,123 @@
+```json
+{
+  "course": "CLINICAL SKILLS III PT636",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Evaluate relevant aspects of patient history, examination, assessment, planning, prognosis, and treatment as it relates to the delivery of biophysical agents."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Demonstrate clinical decision-making skills including, but not limited to, the interpretation of published studies, clinical reasoning, clinical practice, and reflective practice..."
+        }
+      ],
+      "rationale": "The course objectives explicitly require students to evaluate patient examination data and demonstrate clinical decision-making skills related to the use of biophysical agents."
+    },
+    {
+      "code": "7D5",
+      "description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Evaluate relevant aspects of patient history, examination, assessment, planning, prognosis, and treatment as it relates to the delivery of biophysical agents."
+        }
+      ],
+      "rationale": "The syllabus includes an objective for students to evaluate prognosis as part of the overall patient assessment, which is a key component of determining a prognosis."
+    },
+    {
+      "code": "7D6",
+      "description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...integrating these interventions into a comprehensive plan of care for patients across diagnoses and the lifespan."
+        }
+      ],
+      "rationale": "The course description explicitly states that students will develop skills in integrating interventions into a comprehensive plan of care."
+    },
+    {
+      "code": "7D10C",
+      "description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Select and administer biophysical agents in a manner to achieve patient goals."
+        }
+      ],
+      "rationale": "The course requires students to select and administer interventions for patients \"across diagnoses\" (c001), which would include neurological conditions commonly treated with biophysical agents."
+    },
+    {
+      "code": "7D10D",
+      "description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Select and administer biophysical agents in a manner to achieve patient goals."
+        }
+      ],
+      "rationale": "The course requires students to select and administer interventions for patients \"across diagnoses\" (c001), which would include musculoskeletal conditions commonly treated with biophysical agents."
+    },
+    {
+      "code": "7D10E",
+      "description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Select and administer biophysical agents in a manner to achieve patient goals."
+        }
+      ],
+      "rationale": "The course requires students to select and administer interventions for patients \"across diagnoses\" (c001), which would include integumentary conditions commonly treated with biophysical agents."
+    },
+    {
+      "code": "7D10G",
+      "description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...interventions into a comprehensive plan of care for patients across diagnoses and the lifespan."
+        }
+      ],
+      "rationale": "The course description specifies that interventions will be applied to patients across the lifespan, which directly relates to human development."
+    },
+    {
+      "code": "7D10H",
+      "description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Select and administer biophysical agents in a manner to achieve patient goals."
+        }
+      ],
+      "rationale": "The course focuses on therapeutic modalities and electrotherapy, which are primary physical therapy interventions for managing pain and pain experiences."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Identify precautions and contraindications for utilization of biophysical agents."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "Demonstrate safe practice in the application of biophysical agents."
+        }
+      ],
+      "rationale": "Course objectives explicitly require students to identify safety risks (precautions and contraindications) and demonstrate safe practice when applying interventions."
+    }
+  ]
+}
+```

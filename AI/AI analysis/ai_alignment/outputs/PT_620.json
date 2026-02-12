@@ -1,0 +1,59 @@
+```json
+{
+  "course": "PT 620 NEUROSCIENCE",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Evaluate neurologic disease processes and the role of the therapist on the interprofessional team through case studies"
+        }
+      ],
+      "rationale": "The course requires students to evaluate neurologic disease processes using case studies, which involves making clinical judgments based on presented information."
+    },
+    {
+      "code": "7D3",
+      "description": "Describe a patient’s or client’s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF).",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "...including functional consequences of illness, injury, or disease"
+        }
+      ],
+      "rationale": "The objective to analyze the \"functional consequences\" of disease directly relates to identifying impairments, activity limitations, and participation restrictions, which are core components of the ICF model."
+    },
+    {
+      "code": "7D4",
+      "description": "Determine a diagnosis that guides future patient and client management.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c001",
+          "quote": "...identify normal and abnormal neurological conditions that affect human performance."
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Evaluate neurologic disease processes... through case studies"
+        }
+      ],
+      "rationale": "The course requires students to identify abnormal neurological conditions and evaluate disease processes, which are foundational steps in determining a physical therapy diagnosis."
+    },
+    {
+      "code": "7D18",
+      "description": "Participate in patient-centered interprofessional collaborative practice.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "...the role of the therapist on the interprofessional team through case studies"
+        }
+      ],
+      "rationale": "A course objective explicitly requires students to evaluate the therapist's role on the interprofessional team, which is a key component of interprofessional practice."
+    }
+  ]
+}
+```

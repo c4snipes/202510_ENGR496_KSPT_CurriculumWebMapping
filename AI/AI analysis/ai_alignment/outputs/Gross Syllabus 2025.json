@@ -1,0 +1,79 @@
+```json
+{
+  "course": "Gross Anatomy",
+  "matched_standards": [
+    {
+      "code": "7D4",
+      "description": "Determine a diagnosis that guides future patient and client management.",
+      "confidence": "low",
+      "evidence": [
+        {
+          "chunk_id": "c010",
+          "quote": "...when you work with a client, you will use this internal image to ‘see' what lies below their skin and to diagnose what ails them."
+        }
+      ],
+      "rationale": "The course provides the foundational anatomical knowledge that will be used for future diagnosis, but it does not teach the process of determining a diagnosis itself."
+    },
+    {
+      "code": "7D13",
+      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c009",
+          "quote": "Your graduate TAs (also called “GAs”) are 2nd- or 3rd-year OT, PT, and Biology students who have already taken the course..."
+        }
+      ],
+      "rationale": "The course structure provides opportunities for more advanced students to participate in the education of other students by serving as teaching assistants."
+    },
+    {
+      "code": "7D18",
+      "description": "Participate in patient-centered interprofessional collaborative practice.",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "chunk_id": "c009",
+          "quote": "Five to seven students will be assigned to each donor, and these individuals will constitute a lab team for the entire semester."
+        }
+      ],
+      "rationale": "The course is for both OT and PT students who are required to work together in lab teams, fostering early interprofessional collaboration."
+    },
+    {
+      "code": "7D22",
+      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Watch the “Empathy & Bias in Anatomy” p. 13 This week (on your own) Week 0 Video Lecture..."
+        }
+      ],
+      "rationale": "The syllabus requires students to complete a video lecture on empathy and bias, which is foundational knowledge for addressing health care disparities."
+    },
+    {
+      "code": "7D23A",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c014",
+          "quote": "Handle scalpels, scissors, probes, pins, and other sharp tools with extreme care."
+        }
+      ],
+      "rationale": "The syllabus details numerous safety risks present in the lab, such as sharp tools and chemical fumes, and outlines strategies for individuals to mitigate them."
+    },
+    {
+      "code": "7D23B",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c014",
+          "quote": "Disposable masks and gloves as well as some form of eye protection are required of all students... while working in the lab."
+        }
+      ],
+      "rationale": "The syllabus contains extensive sections detailing specific facility safety policies and procedures, such as required PPE and cleanup protocols, that students must follow."
+    }
+  ]
+}
+```

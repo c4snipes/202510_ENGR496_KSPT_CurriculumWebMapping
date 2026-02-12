@@ -1,0 +1,39 @@
+```json
+{
+  "course": "PT621-01 Functional Anatomy",
+  "matched_standards": [
+    {
+      "code": "7D2",
+      "description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments.",
+      "confidence": "high",
+      "evidence": [
+        {
+          "chunk_id": "c002",
+          "quote": "Evaluate functional movements and positions, such as gait and posture, in both normal and pathological conditions"
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Relate knowledge of arthrokinematics and osteokinematics at all peripheral and spinal segments to theories of pathological dysfunction"
+        },
+        {
+          "chunk_id": "c003",
+          "quote": "Integrate and apply surface anatomy with concepts of normal and abnormal movement"
+        }
+      ],
+      "rationale": "The syllabus explicitly states that students will evaluate functional movements and positions in normal and pathological conditions, which is a core component of examination."
+    },
+    {
+      "code": "7D23B",
+      "description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility.",
+      "confidence": "low",
+      "evidence": [
+        {
+          "chunk_id": "c003",
+          "quote": "Students should follow policies outlined in the KSPT Student Handbook, including “Laboratory Experience” and “Health Risks Associated with Being a PT or PTA Student.”"
+        }
+      ],
+      "rationale": "The syllabus requires students to follow safety policies outlined in the student handbook for laboratory settings, which is a foundational aspect of this standard."
+    }
+  ]
+}
+```
