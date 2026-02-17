@@ -1,6 +1,6 @@
 // webpage/src/lib/firebase.ts
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, type Auth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
 import { env } from '$env/dynamic/public';
 
 // Firebase configuration from environment variables
@@ -19,8 +19,13 @@ if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.proj
 if (import.meta.env.DEV) {
 	console.log('[Firebase] Project ID:', firebaseConfig.projectId);
 }
+
 //
 // Initialize Firebase
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 export const auth: Auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+if (import.meta.env.DEV) {
+	connectAuthEmulator(auth, 'https://ubiquitous-fishstick-wjg6pxr679xc56jw-9099.app.github.dev/', { disableWarnings: true });
+}

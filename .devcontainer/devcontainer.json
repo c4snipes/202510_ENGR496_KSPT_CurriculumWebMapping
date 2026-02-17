@@ -1,0 +1,25 @@
+{
+  "forwardPorts": [5173, 9099, 8080, 5001, 4000],
+  "portsAttributes": {
+    "5173": {
+      "label": "Vite Dev Server",
+      "visibility": "public"
+    },
+    "9099": {
+      "label": "Auth Emulator",
+      "visibility": "public"
+    },
+    "8080": {
+      "label": "Firestore Emulator",
+      "visibility": "public"
+    },
+    "5001": {
+      "label": "Functions Emulator",
+      "visibility": "public"
+    },
+    "4000": {
+      "label": "Emulator UI",
+      "visibility": "public"
+    }
+  }
+}
