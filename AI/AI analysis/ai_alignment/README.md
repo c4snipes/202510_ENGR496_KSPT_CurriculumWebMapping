@@ -23,6 +23,50 @@ python3 ai_alignment/run_gemini.py
 Outputs are written to:
 - `ai_alignment/outputs/*.json`
 
+## Docker (for Google Cloud hosting)
+This folder includes a Docker setup focused on the analysis pipeline.
+
+Build image from this folder:
+```bash
+cd "AI/AI analysis/ai_alignment"
+docker build -t kspt-ai-alignment:latest .
+```
+
+Run Gemini analysis in Docker:
+```bash
+docker run --rm \
+  --env-file "../.env" \
+  -v "$(pwd):/app/ai_alignment" \
+  kspt-ai-alignment:latest
+```
+
+Notes:
+- Default container command runs `python /app/ai_alignment/run_gemini.py`.
+- If you need prompt generation first, run:
+```bash
+docker run --rm -v "$(pwd):/app/ai_alignment" kspt-ai-alignment:latest python /app/ai_alignment/generate_prompts.py
+```
+
+Example Cloud Run Job flow:
+```bash
+gcloud builds submit --tag us-central1-docker.pkg.dev/PROJECT_ID/REPO/kspt-ai-alignment:latest "AI/AI analysis/ai_alignment"
+
+gcloud run jobs create kspt-ai-alignment \
+  --image us-central1-docker.pkg.dev/PROJECT_ID/REPO/kspt-ai-alignment:latest \
+  --region us-central1 \
+  --set-env-vars GEMINI_MODEL=gemini-2.5-pro \
+  --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
+
+gcloud run jobs execute kspt-ai-alignment --region us-central1
+```
+
+Build with `cloudbuild.yaml` (recommended):
+```bash
+gcloud builds submit "AI/AI analysis/ai_alignment" \
+  --config "AI/AI analysis/ai_alignment/cloudbuild.yaml" \
+  --substitutions=_REGION=us-central1,_REPOSITORY=kspt-containers,_IMAGE=kspt-ai-alignment,_TAG=latest
+```
+
 ## Review reports (CSV/Markdown)
 ```bash
 python3 ai_alignment/build_review_report.py
