@@ -4,7 +4,6 @@
 	import MiniChart from '$lib/components/MiniChart.svelte';
 	import {
 		computeMetrics,
-		courseLinkedCount,
 		loadCustomThresholds,
 		type MetricResult
 	} from '$lib/utils/metricsEngine';
@@ -31,6 +30,9 @@
 	// Build Client_Mappings lookup for authoritative mapping data
 	let clientMappingByCourse: Map<string, any> = new Map();
 
+	// Courses enriched with Client_Mappings objectives — single source of truth
+	let coursesForMetrics: Course[] = [];
+
 	function getCourseLabel(c: Course) {
 		return c.CourseID ?? '—';
 	}
@@ -43,23 +45,30 @@
 		return course.Objectives ?? [];
 	}
 
+	// Get linked standard count using enriched objectives
+	function getMappedLinkedCount(course: Course): number {
+		const objs = getMappedObjectives(course);
+		const linked = new Set<string>();
+		for (const obj of objs) {
+			for (const std of obj.CAPTEStandards ?? []) {
+				if (std) linked.add(String(std));
+			}
+		}
+		return linked.size;
+	}
+
 	function buildRows(m: MetricResult, courses: Course[], standards: CAPTEStandard[]) {
-		// Build drawer rows based on metric key
 		if (m.key === 'm1' || m.key === 'm2' || m.key === 'm3') {
 			return courses
 				.filter((c) => {
-					const count = courseLinkedCount(c);
+					const count = getMappedLinkedCount(c); // use mapped count
 					if (m.key === 'm1') return count === 0;
 					if (m.key === 'm2') {
-						const threshold = Math.ceil(
-							(metrics.length ? parseThreshold(m.subtitle, standards.length) : 999)
-						);
+						const threshold = Math.ceil(parseThreshold(m.subtitle, standards.length));
 						return count > threshold;
 					}
 					if (m.key === 'm3') {
-						const threshold = Math.ceil(
-							parseThreshold(m.subtitle, standards.length)
-						);
+						const threshold = Math.ceil(parseThreshold(m.subtitle, standards.length));
 						return count > 0 && count < threshold;
 					}
 					return false;
@@ -68,7 +77,7 @@
 					course: getCourseLabel(c),
 					name: c.CourseName ?? '—',
 					semester: c.Timeline ?? '—',
-					linkedStandardsCount: courseLinkedCount(c)
+					linkedStandardsCount: getMappedLinkedCount(c) // use mapped count
 				}));
 		}
 		if (m.key === 'm4') {
@@ -98,10 +107,8 @@
 	function buildUsageMap(courses: Course[]) {
 		const map = new Map<string, number>();
 		for (const c of courses) {
-			const objs = getMappedObjectives(c);
-			const linked = new Set(
-				objs.flatMap((o: any) => o.CAPTEStandards ?? [])
-			);
+			const objs = getMappedObjectives(c); // use mapped objectives
+			const linked = new Set(objs.flatMap((o: any) => o.CAPTEStandards ?? []));
 			for (const sid of linked) {
 				map.set(String(sid), (map.get(String(sid)) ?? 0) + 1);
 			}
@@ -157,21 +164,31 @@
 				? (Array.isArray(cm.Objectives) ? cm.Objectives : Object.values(cm.Objectives))
 				: []
 		}));
-		// Build the lookup map
+
+		// Build lookup map
 		clientMappingByCourse = new Map();
 		for (const cm of clientMappings) {
 			const code = cm.CourseID ?? cm.id;
 			clientMappingByCourse.set(code, cm);
 		}
-		const result = computeMetrics(courses, standards, loadCustomThresholds());
+
+		// Build enriched courses — merge Client_Mappings objectives over raw course objectives
+		coursesForMetrics = courses.map((c) => {
+			const cm = clientMappingByCourse.get(c.CourseID);
+			const objs = cm?.Objectives?.length ? cm.Objectives : (c.Objectives ?? []);
+			return { ...c, Objectives: objs };
+		});
+
+		// Use coursesForMetrics for consistent metric computation
+		const result = computeMetrics(coursesForMetrics, standards, loadCustomThresholds());
 		metrics = result.metrics;
 	});
 </script>
 
 <section class="metricsGrid">
 	{#each metrics as m (m.key)}
-		{@const rows = buildRows(m, courses, standards)}
-		{@const total = m.key.startsWith('m4') || m.key.startsWith('m5') ? standards.length : courses.length}
+		{@const rows = buildRows(m, coursesForMetrics, standards)}
+		{@const total = m.key.startsWith('m4') || m.key.startsWith('m5') ? standards.length : coursesForMetrics.length}
 		<div class="metric-cell">
 			<KeyMetrics
 				title={m.label}
