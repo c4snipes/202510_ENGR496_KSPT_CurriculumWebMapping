@@ -36,13 +36,14 @@
     type AlertTone,
   } from "$lib/utils/metricsEngine";
 
-  type DataType = "curriculum" | "standards" | "csvUpload";
+  type DataType = "curriculum" | "standards" | "csvUpload" | "aiMappings";
 
   let activeDataType: DataType = $state("curriculum");
   let courses: any[] = $state([]);
   let objectives: any[] = $state([]);
   let standards: any[] = $state([]);
   let clientMappings: any[] = $state([]);
+  let aiMappings: any[] = $state([]);
   let loading = $state(false);
   let error = $state<string | null>(null);
   let successMessage = $state<string | null>(null);
@@ -57,6 +58,8 @@
   let coursesPerPage = $state(10);
   let standardsPage = $state(1);
   let standardsPerPage = $state(25);
+  let aiMappingsPage = $state(1);
+  let aiMappingsPerPage = $state(25);
 
   // Search/filter
   let searchQuery = $state("");
@@ -90,11 +93,27 @@
       : standards,
   );
 
+  const filteredAiMappings = $derived(
+    searchQuery.trim()
+      ? aiMappings.filter((m) => {
+          const q = searchQuery.toLowerCase();
+          return (
+            (m.course_id || "").toLowerCase().includes(q) ||
+            (m.course_name || "").toLowerCase().includes(q) ||
+            (m.objective_text || "").toLowerCase().includes(q) ||
+            (m.standard_code || "").toLowerCase().includes(q) ||
+            (m.standard_text || "").toLowerCase().includes(q)
+          );
+        })
+      : aiMappings,
+  );
+
   // Reset to page 1 when search changes
   $effect(() => {
     searchQuery;
     coursesPage = 1;
     standardsPage = 1;
+    aiMappingsPage = 1;
   });
 
   // Paginated data (from filtered results)
@@ -110,6 +129,12 @@
       standardsPage * standardsPerPage,
     ),
   );
+  const paginatedAiMappings = $derived(
+    filteredAiMappings.slice(
+      (aiMappingsPage - 1) * aiMappingsPerPage,
+      aiMappingsPage * aiMappingsPerPage,
+    ),
+  );
   // Alert coloring state
   let showRowColoring = $state(true);
   let customThresholds = $state<Thresholds | null>(null);
@@ -117,7 +142,8 @@
   // Modal state
   let showModal = $state(false);
   let modalMode: "create" | "edit" = $state("create");
-  let modalType: "course" | "objective" | "standard" = $state("course");
+  let modalType: "course" | "objective" | "standard" | "aiMapping" =
+    $state("course");
   let editingItem: any = $state(null);
   let saving = $state(false);
   let showKeyAlerts = $state(false);
@@ -129,7 +155,8 @@
   // Delete confirmation
   let showDeleteConfirm = $state(false);
   let itemToDelete: any = $state(null);
-  let deleteType: "course" | "objective" | "standard" = $state("course");
+  let deleteType: "course" | "objective" | "standard" | "aiMapping" =
+    $state("course");
   let deleting = $state(false);
 
   const resolvedThresholds = $derived(
@@ -258,6 +285,15 @@
         standards = Array.isArray(result) ? result : [];
         lastLoadTimestamp = Date.now();
         logger.info(`Loaded ${standards.length} standards`);
+      } else if (type === "aiMappings") {
+        const [mappingsResult, standardsResult] = await Promise.all([
+          fetchFromAPI("/ai_mappings"),
+          fetchFromAPI("/capte_standards_v2"),
+        ]);
+        aiMappings = Array.isArray(mappingsResult) ? mappingsResult : [];
+        standards = Array.isArray(standardsResult) ? standardsResult : [];
+        lastLoadTimestamp = Date.now();
+        logger.info(`Loaded ${aiMappings.length} AI mappings`);
       }
     } catch (err: any) {
       if (err.message?.includes("network") || err.message?.includes("fetch")) {
@@ -423,10 +459,9 @@
 
     const courses = Array.from(courseMap.values()).map((course: any) => {
       
-      const objectives: Record<number, { BloomsLevel: string[]; Description: string }> = {};
+      const objectives: Record<number, { Description: string }> = {};
       for (let i = 0; i < course._objectiveList.length; i += 1) {
         objectives[i + 1] = {
-          BloomsLevel: [],
           Description: course._objectiveList[i],
         };
       }
@@ -524,7 +559,8 @@
       successMessage =
         `CSV import complete. Created ${summary.courses_created ?? 0} ` +
         `course(s), updated ${summary.courses_updated ?? 0}, ` +
-        `objectives imported ${summary.objectives_imported ?? 0}.`;
+        `objectives imported ${summary.objectives_imported ?? 0}, ` +
+        `AI mappings generated ${summary.ai_mappings_generated ?? 0}.`;
 
       await loadData("curriculum");
     } catch (err: any) {
@@ -539,7 +575,9 @@
   // CRUD OPERATIONS
   // =====================================================
 
-  function openCreateModal(type: "course" | "objective" | "standard") {
+  function openCreateModal(
+    type: "course" | "objective" | "standard" | "aiMapping",
+  ) {
     modalMode = "create";
     modalType = type;
     editingItem = null;
@@ -564,7 +602,10 @@
     showModal = true;
   }
 
-  function openEditModal(item: any, type: "course" | "objective" | "standard") {
+  function openEditModal(
+    item: any,
+    type: "course" | "objective" | "standard" | "aiMapping",
+  ) {
     modalMode = "edit";
     modalType = type;
     editingItem = item;
@@ -579,7 +620,7 @@
   }
 
   function getEmptyFormData(
-    type: "course" | "objective" | "standard",
+    type: "course" | "objective" | "standard" | "aiMapping",
   ): Record<string, any> {
     switch (type) {
       case "course":
@@ -592,12 +633,28 @@
           objective_text: "",
           year: "2024",
         };
+      case "aiMapping":
+        return {
+          course_id: "",
+          course_name: "",
+          timeline: "",
+          year: "",
+          objective_number: "",
+          objective_text: "",
+          standard_id: "",
+          standard_code: "",
+          standard_text: "",
+          confidence: 0.8,
+          rationale: "",
+        };
       default:
         return {};
     }
   }
 
-  function getEndpoint(type: "course" | "objective" | "standard"): string {
+  function getEndpoint(
+    type: "course" | "objective" | "standard" | "aiMapping",
+  ): string {
     switch (type) {
       case "course":
         return "/courses";
@@ -605,6 +662,8 @@
         return "/objectives";
       case "standard":
         return "/capte_standards_v2";
+      case "aiMapping":
+        return "/ai_mappings";
     }
   }
 
@@ -683,7 +742,10 @@
     }
   }
 
-  function confirmDelete(item: any, type: "course" | "objective" | "standard") {
+  function confirmDelete(
+    item: any,
+    type: "course" | "objective" | "standard" | "aiMapping",
+  ) {
     itemToDelete = item;
     deleteType = type;
     showDeleteConfirm = true;
@@ -728,6 +790,36 @@
       logger.error(`Error deleting ${deleteType}:`, err);
     } finally {
       deleting = false;
+    }
+  }
+
+  async function approveAiMapping(mapping: any) {
+    const token = $authStore.token;
+    if (!token) {
+      error = "Authentication token expired. Please refresh the page.";
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE}/ai_mappings/${mapping.id}/approve`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to approve mapping");
+      }
+
+      successMessage =
+        "Mapping approved and moved to Finalized_Mappings successfully.";
+      await loadData("aiMappings");
+    } catch (err: any) {
+      error = err.message;
+      logger.error("Error approving AI mapping:", err);
     }
   }
 
@@ -796,6 +888,13 @@
     >
       CSV Upload
     </button>
+    <button
+      class="tab"
+      class:active={activeDataType === "aiMappings"}
+      onclick={() => (activeDataType = "aiMappings")}
+    >
+      AI Mappings Review
+    </button>
   </div>
 
   <!-- Actions Bar -->
@@ -842,6 +941,10 @@
           <button class="add-btn" onclick={() => openCreateModal("standard")}
             >+ Add Standard</button
           >
+        {:else if activeDataType === "aiMappings"}
+          <button class="add-btn" onclick={() => openCreateModal("aiMapping")}
+            >+ Add Mapping</button
+          >
         {/if}
       </div>
     </div>
@@ -855,7 +958,9 @@
         class="search-input"
         placeholder={activeDataType === "curriculum"
           ? "Search courses by code or name..."
-          : "Search standards by code or description..."}
+          : activeDataType === "standards"
+            ? "Search standards by code or description..."
+            : "Search AI mappings by course, objective, or CAPTE standard..."}
         bind:value={searchQuery}
       />
       {#if searchQuery}
@@ -1183,6 +1288,97 @@
           <div class="empty-state">
             <p>No CSV loaded yet.</p>
           </div>
+        {/if}
+      </div>
+    {:else if activeDataType === "aiMappings"}
+      <div class="section">
+        <h3 class="admin-section-title">
+          AI Mappings Pending Review ({filteredAiMappings.length}{searchQuery
+            ? ` of ${aiMappings.length}`
+            : ""})
+        </h3>
+        <p class="section-hint">
+          Review generated mappings, edit if needed, and approve to move into Finalized_Mappings.
+        </p>
+        {#if aiMappings.length === 0}
+          <div class="empty-state">
+            <p>No AI mappings pending review</p>
+            <button
+              class="add-btn small"
+              onclick={() => openCreateModal("aiMapping")}
+            >
+              Add Mapping Manually
+            </button>
+          </div>
+        {:else}
+          <div class="data-table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Course</th>
+                  <th>Objective</th>
+                  <th>Mapped Standard</th>
+                  <th>Confidence</th>
+                  <th>Source</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each paginatedAiMappings as mapping}
+                  <tr>
+                    <td>
+                      <div class="code-cell">{mapping.course_id || "—"}</div>
+                      <div class="section-hint" style="padding: 0; margin: 0;">
+                        {mapping.course_name || "—"}
+                      </div>
+                    </td>
+                    <td class="description-cell">
+                      {mapping.objective_number ? `#${mapping.objective_number} ` : ""}
+                      {mapping.objective_text || "—"}
+                    </td>
+                    <td>
+                      <div class="code-cell">{mapping.standard_code || "—"}</div>
+                      <div class="section-hint" style="padding: 0; margin: 0;">
+                        {mapping.standard_text || "No matched CAPTE text"}
+                      </div>
+                    </td>
+                    <td>{Math.round((mapping.confidence || 0) * 100)}%</td>
+                    <td>{mapping.source || "ai"}</td>
+                    <td class="actions-cell">
+                      <button
+                        class="action-btn save"
+                        onclick={() => approveAiMapping(mapping)}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        class="action-btn edit"
+                        onclick={() => openEditModal(mapping, "aiMapping")}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        class="action-btn delete"
+                        onclick={() => confirmDelete(mapping, "aiMapping")}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+          <Pagination
+            totalItems={filteredAiMappings.length}
+            currentPage={aiMappingsPage}
+            itemsPerPage={aiMappingsPerPage}
+            onPageChange={(page) => (aiMappingsPage = page)}
+            onItemsPerPageChange={(size) => {
+              aiMappingsPerPage = size;
+              aiMappingsPage = 1;
+            }}
+          />
         {/if}
       </div>
     {/if}
