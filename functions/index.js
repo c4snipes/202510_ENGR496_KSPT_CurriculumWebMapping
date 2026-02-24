@@ -688,6 +688,12 @@ app.post(
             message: `CourseID and CourseName are required at course index ${index}`,
           });
         }
+        if (courseId.includes("/")) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: `CourseID cannot contain "/" at course index ${index}`,
+          });
+        }
 
         const rawObjectives = rawCourse?.Objectives;
         const objectiveList = Array.isArray(rawObjectives) ?
@@ -736,11 +742,10 @@ app.post(
       for (const course of normalizedCourses) {
         totalObjectives += Object.keys(course.Objectives || {}).length;
 
-        const existing = await getDb()
+        const docRef = getDb()
           .collection("Courses_Objectives")
-          .where("CourseID", "==", course.CourseID)
-          .limit(1)
-          .get();
+          .doc(course.CourseID);
+        const existing = await docRef.get();
 
         const nowData = {
           ...course,
@@ -750,12 +755,11 @@ app.post(
           updated_by: req.user.email,
         };
 
-        if (!existing.empty) {
-          batch.set(existing.docs[0].ref, nowData, { merge: true });
+        if (existing.exists) {
+          batch.set(docRef, nowData, { merge: true });
           updatedCount += 1;
         } else {
-          const newRef = getDb().collection("Courses_Objectives").doc();
-          batch.set(newRef, {
+          batch.set(docRef, {
             ...nowData,
             created_at: admin.firestore.FieldValue.serverTimestamp(),
             created_by: req.user.email,
