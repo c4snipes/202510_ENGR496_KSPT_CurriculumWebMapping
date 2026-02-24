@@ -2,6 +2,7 @@ import * as functions from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
+import { createHash } from "crypto";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { defineSecret } from "firebase-functions/params";
 
@@ -69,6 +70,7 @@ const STANDARD_TTL_MS = 10 * 60 * 1000;
 
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
+const GEMINI = defineSecret("GEMINI");
 
 // Bulk fetch objectives with caching
 async function getObjectivesBulkCached(objIds) {
@@ -778,6 +780,11 @@ app.post(
         await batch.commit();
       }
 
+      const aiMappingSummary = await generateAiMappingsForCourses(
+        normalizedCourses,
+        req.user.email,
+      );
+
       objectiveCache.clear();
 
       res.json({
@@ -788,6 +795,9 @@ app.post(
           courses_created: createdCount,
           courses_updated: updatedCount,
           objectives_imported: totalObjectives,
+          ai_mappings_generated: aiMappingSummary.generated,
+          ai_mappings_failed: aiMappingSummary.failed,
+          ai_mapping_skipped: aiMappingSummary.skipped,
         },
       });
     } catch (err) {
@@ -965,104 +975,452 @@ app.get("/course_objectives", optionalAuth, async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
-const GEMINI = defineSecret("GEMINI");
 
+function sanitizeJsonResponse(rawText) {
+  if (typeof rawText !== "string") return "{}";
+  const trimmed = rawText.trim();
+  const fenced = trimmed.match(/```json\s*([\s\S]*?)\s*```/i);
+  if (fenced && fenced[1]) return fenced[1].trim();
+  return trimmed.replace(/^```[\w-]*\s*/i, "").replace(/\s*```$/i, "").trim();
+}
 
-// Callable Cloud Function
-export const runAiMapping = functions.runWith({ secrets: [GEMINI] }).https.onCall(async (data, context) => {
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        "unauthenticated",
-        "Authentication required"
-      );
-    }
+function normalizeConfidence(value) {
+  const parsed = Number.parseFloat(String(value));
+  if (Number.isNaN(parsed)) return 0;
+  return Math.max(0, Math.min(1, parsed));
+}
 
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI);
+async function getCapteStandardsForMapping() {
+  const snapshot = await getDb().collection("Capte_Standards").get();
+  return snapshot.docs.map((doc) => ({
+    id: doc.id,
+    objective_code: String(doc.data().objective_code || "").trim(),
+    objective_text: String(doc.data().objective_text || "").trim(),
+  }));
+}
 
-
-  const { objectiveId } = data;
-  if (!objectiveId) {
-    throw new functions.https.HttpsError(
-      "invalid-argument",
-      "objectiveId is required",
-    );
+async function runGeminiMapping(objectiveText, standards) {
+  const apiKey = process.env.GEMINI;
+  if (!apiKey) {
+    throw new Error("GEMINI secret is not configured");
+  }
+  if (!Array.isArray(standards) || standards.length === 0) {
+    throw new Error("No CAPTE standards available for AI mapping");
   }
 
-  // Fetch the objective
-  const objSnap = await getDb()
-    .collection("Courses_Objectives")
-    .doc(objectiveId)
-    .get();
-  if (!objSnap.exists) {
-    throw new functions.https.HttpsError("not-found", "Objective not found");
-  }
-  const objective = objSnap.data();
-
-  // Guard: do not overwrite human-finalized mappings
-  const finalSnap = await getDb()
-    .collection("Finalized_Mappings")
-    .doc(objectiveId)
-    .get();
-  if (finalSnap.exists && finalSnap.data().source === "human") {
-    return { skipped: true };
-  }
-
-  // Run Gemini AI mapping
-  const aiResult = await runGeminiMapping(objective.text);
-
-  // Save AI output to Firestore
-  await getDb()
-    .collection("AI_Mappings")
-    .doc(objectiveId)
-    .set({
-      ...aiResult,
-      generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-
-  return { success: true };
-});
-
-// Helper function: Gemini call
-async function runGeminiMapping(objectiveText) {
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.5-pro",
-  });
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+  const standardsContext = standards
+    .map(
+      (s) =>
+        `- id: ${s.id}\n  code: ${s.objective_code}\n  text: ${s.objective_text}`,
+    )
+    .join("\n");
 
   const prompt = `
-You are an expert in accreditation mapping.
+You map course objectives to CAPTE standards.
 
-Map the following course objective to the most relevant CAPTE standard.
-
-Return ONLY valid JSON:
+Choose the best single standard from the list below.
+Return ONLY valid JSON with this shape:
 {
-  "standardId": "CAPTE_7D",
-  "confidence": 0.0-1.0,
+  "standard_id": "firestore-document-id",
+  "standard_code": "objective_code",
+  "confidence": 0.0,
   "rationale": "short explanation"
 }
 
-Objective:
-"${objectiveText}"
+CAPTE standards:
+${standardsContext}
+
+Course objective:
+${objectiveText}
 `;
 
   const result = await model.generateContent(prompt);
   const responseText = result.response.text();
+  const jsonText = sanitizeJsonResponse(responseText);
 
   let parsed;
   try {
-    parsed = JSON.parse(responseText);
-  } catch (e) {
+    parsed = JSON.parse(jsonText);
+  } catch (err) {
     console.error("Gemini raw output:", responseText);
     throw new Error("Gemini returned invalid JSON");
   }
 
   return {
-    standardId: parsed.standardId,
-    confidence: parsed.confidence,
-    rationale: parsed.rationale,
-    model: "gemini-2.5-pro",
-    promptVersion: "v1",
+    standard_id: String(parsed.standard_id || "").trim(),
+    standard_code: String(parsed.standard_code || "").trim(),
+    confidence: normalizeConfidence(parsed.confidence),
+    rationale: String(parsed.rationale || "").trim(),
+    model: "gemini-2.5-flash",
+    prompt_version: "v2",
   };
 }
+
+function resolveMappedStandard(aiResult, standards) {
+  const byId = standards.find((s) => s.id === aiResult.standard_id);
+  if (byId) return byId;
+
+  const targetCode = aiResult.standard_code.toLowerCase();
+  if (!targetCode) return null;
+
+  return (
+    standards.find((s) => s.objective_code.toLowerCase() === targetCode) || null
+  );
+}
+
+function buildAiMappingId(courseId, objectiveNumber, objectiveText) {
+  const signature = `${courseId}::${objectiveNumber}::${objectiveText}`;
+  const digest = createHash("sha256").update(signature).digest("hex").slice(0, 24);
+  return `ai_${digest}`;
+}
+
+async function upsertAiMapping(mappingInput, actorEmail) {
+  const mappingId = buildAiMappingId(
+    mappingInput.CourseID,
+    mappingInput.objective_number,
+    mappingInput.objective_text,
+  );
+  const mappingRef = getDb().collection("AI_Mappings").doc(mappingId);
+
+  const payload = {
+    course_id: mappingInput.CourseID,
+    course_name: mappingInput.CourseName || null,
+    timeline: mappingInput.Timeline || null,
+    year: mappingInput.Year ?? null,
+    objective_number: mappingInput.objective_number,
+    objective_text: mappingInput.objective_text,
+    standard_id: mappingInput.standard_id || null,
+    standard_code: mappingInput.standard_code || null,
+    standard_text: mappingInput.standard_text || null,
+    confidence: normalizeConfidence(mappingInput.confidence),
+    rationale: mappingInput.rationale || "",
+    source: mappingInput.source || "ai",
+    status: "pending_review",
+    model: mappingInput.model || null,
+    prompt_version: mappingInput.prompt_version || null,
+    generated_at: admin.firestore.FieldValue.serverTimestamp(),
+    updated_at: admin.firestore.FieldValue.serverTimestamp(),
+    updated_by: actorEmail,
+  };
+
+  const existing = await mappingRef.get();
+  if (existing.exists) {
+    await mappingRef.set(payload, { merge: true });
+  } else {
+    await mappingRef.set({
+      ...payload,
+      created_at: admin.firestore.FieldValue.serverTimestamp(),
+      created_by: actorEmail,
+    });
+  }
+}
+
+async function generateAiMappingsForCourses(courses, actorEmail) {
+  const result = { generated: 0, failed: 0, skipped: 0 };
+  if (!Array.isArray(courses) || courses.length === 0) return result;
+
+  const standards = await getCapteStandardsForMapping();
+  if (standards.length === 0) {
+    result.skipped = courses.reduce(
+      (acc, c) => acc + Object.keys(c.Objectives || {}).length,
+      0,
+    );
+    return result;
+  }
+
+  for (const course of courses) {
+    const objectiveEntries = Object.entries(course.Objectives || {});
+    for (const [objectiveNumber, objectiveData] of objectiveEntries) {
+      const objectiveText = String(objectiveData?.Description || "").trim();
+      if (!objectiveText) {
+        result.skipped += 1;
+        continue;
+      }
+
+      try {
+        const aiResult = await runGeminiMapping(objectiveText, standards);
+        const standard = resolveMappedStandard(aiResult, standards);
+
+        await upsertAiMapping(
+          {
+            ...course,
+            objective_number: Number.parseInt(String(objectiveNumber), 10) || 0,
+            objective_text: objectiveText,
+            standard_id: standard?.id || null,
+            standard_code: standard?.objective_code || aiResult.standard_code || null,
+            standard_text: standard?.objective_text || null,
+            confidence: aiResult.confidence,
+            rationale: aiResult.rationale,
+            source: "ai",
+            model: aiResult.model,
+            prompt_version: aiResult.prompt_version,
+          },
+          actorEmail,
+        );
+        result.generated += 1;
+      } catch (err) {
+        console.error(
+          `AI mapping failed for ${course.CourseID} objective ${objectiveNumber}:`,
+          err.message,
+        );
+        result.failed += 1;
+      }
+    }
+  }
+
+  return result;
+}
+
+app.get("/ai_mappings", verifyToken, requireRole("admin"), async (req, res) => {
+  try {
+    const snapshot = await getDb().collection("AI_Mappings").get();
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    res.json(data);
+  } catch (err) {
+    console.error("Error loading AI mappings:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post(
+  "/ai_mappings",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const {
+        course_id,
+        course_name,
+        timeline,
+        year,
+        objective_number,
+        objective_text,
+        standard_id,
+        standard_code,
+        standard_text,
+        confidence,
+        rationale,
+      } = req.body;
+
+      if (!objective_text) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "objective_text is required",
+        });
+      }
+
+      const numericObjectiveNumber = Number.parseInt(String(objective_number), 10);
+
+      const data = {
+        CourseID: String(course_id || "").trim(),
+        CourseName: String(course_name || "").trim(),
+        Timeline: String(timeline || "").trim(),
+        Year: year ?? null,
+        objective_number: Number.isNaN(numericObjectiveNumber) ?
+          0 :
+          numericObjectiveNumber,
+        objective_text: String(objective_text || "").trim(),
+        standard_id: standard_id || null,
+        standard_code: standard_code || null,
+        standard_text: standard_text || null,
+        confidence: normalizeConfidence(confidence),
+        rationale: String(rationale || "").trim(),
+        source: "admin",
+      };
+
+      await upsertAiMapping(data, req.user.email);
+
+      res.status(201).json({
+        success: true,
+        message: "AI mapping added successfully",
+      });
+    } catch (err) {
+      console.error("Error creating AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+app.put(
+  "/ai_mappings/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("update", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const {
+        course_id,
+        course_name,
+        timeline,
+        year,
+        objective_number,
+        objective_text,
+        standard_id,
+        standard_code,
+        standard_text,
+        confidence,
+        rationale,
+      } = req.body;
+
+      const docRef = getDb().collection("AI_Mappings").doc(id);
+      const existing = await docRef.get();
+
+      if (!existing.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "AI mapping not found",
+        });
+      }
+
+      const updateData = {
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+        source: "admin",
+      };
+
+      if (course_id !== undefined) updateData.course_id = String(course_id).trim();
+      if (course_name !== undefined)
+        updateData.course_name = String(course_name).trim();
+      if (timeline !== undefined) updateData.timeline = String(timeline).trim();
+      if (year !== undefined) updateData.year = year;
+      if (objective_number !== undefined) {
+        const parsed = Number.parseInt(String(objective_number), 10);
+        updateData.objective_number = Number.isNaN(parsed) ? 0 : parsed;
+      }
+      if (objective_text !== undefined)
+        updateData.objective_text = String(objective_text).trim();
+      if (standard_id !== undefined) updateData.standard_id = standard_id || null;
+      if (standard_code !== undefined)
+        updateData.standard_code = standard_code || null;
+      if (standard_text !== undefined)
+        updateData.standard_text = standard_text || null;
+      if (confidence !== undefined)
+        updateData.confidence = normalizeConfidence(confidence);
+      if (rationale !== undefined) updateData.rationale = String(rationale || "");
+
+      await docRef.update(updateData);
+
+      res.json({
+        success: true,
+        message: "AI mapping updated successfully",
+      });
+    } catch (err) {
+      console.error("Error updating AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+app.delete(
+  "/ai_mappings/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("delete", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const docRef = getDb().collection("AI_Mappings").doc(id);
+      const existing = await docRef.get();
+
+      if (!existing.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "AI mapping not found",
+        });
+      }
+
+      await docRef.delete();
+      res.json({ success: true, message: "AI mapping deleted successfully" });
+    } catch (err) {
+      console.error("Error deleting AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+app.post(
+  "/ai_mappings/:id/approve",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("approve", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const aiRef = getDb().collection("AI_Mappings").doc(id);
+      const aiSnap = await aiRef.get();
+
+      if (!aiSnap.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "AI mapping not found",
+        });
+      }
+
+      const data = aiSnap.data();
+      const finalizedRef = getDb().collection("Finalized_Mappings").doc(id);
+      await finalizedRef.set({
+        ...data,
+        status: "finalized",
+        finalized_at: admin.firestore.FieldValue.serverTimestamp(),
+        finalized_by: req.user.email,
+      });
+
+      await aiRef.delete();
+
+      res.json({
+        success: true,
+        message: "Mapping approved and moved to Finalized_Mappings",
+      });
+    } catch (err) {
+      console.error("Error approving AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+// Callable Cloud Function
+export const runAiMapping = functions
+  .runWith({ secrets: [GEMINI] })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        "unauthenticated",
+        "Authentication required",
+      );
+    }
+
+    const objectiveText = String(data?.objectiveText || "").trim();
+    if (!objectiveText) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "objectiveText is required",
+      );
+    }
+
+    const standards = await getCapteStandardsForMapping();
+    const aiResult = await runGeminiMapping(objectiveText, standards);
+    const standard = resolveMappedStandard(aiResult, standards);
+
+    return {
+      standard_id: standard?.id || aiResult.standard_id || null,
+      standard_code: standard?.objective_code || aiResult.standard_code || null,
+      standard_text: standard?.objective_text || null,
+      confidence: aiResult.confidence,
+      rationale: aiResult.rationale,
+      model: aiResult.model,
+      prompt_version: aiResult.prompt_version,
+    };
+  });
 // Cache management endpoint
 app.post("/cache/clear", async (req, res) => {
   objectiveCache.clear();
