@@ -422,7 +422,8 @@
     }
 
     const courses = Array.from(courseMap.values()).map((course: any) => {
-      const objectives = {};
+      
+      const objectives: Record<number, { BloomsLevel: string[]; Description: string }> = {};
       for (let i = 0; i < course._objectiveList.length; i += 1) {
         objectives[i + 1] = {
           BloomsLevel: [],
