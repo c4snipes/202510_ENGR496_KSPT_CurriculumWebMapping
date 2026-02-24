@@ -36,7 +36,7 @@
     type AlertTone,
   } from "$lib/utils/metricsEngine";
 
-  type DataType = "curriculum" | "standards";
+  type DataType = "curriculum" | "standards" | "csvUpload";
 
   let activeDataType: DataType = $state("curriculum");
   let courses: any[] = $state([]);
@@ -60,6 +60,11 @@
 
   // Search/filter
   let searchQuery = $state("");
+  let csvFileName = $state("");
+  let csvPreviewCourses: any[] = $state([]);
+  let csvParseIssues: string[] = $state([]);
+  let csvUploading = $state(false);
+  let csvRowsParsed = $state(0);
 
   const filteredCourses = $derived(
     searchQuery.trim()
@@ -189,6 +194,7 @@
 
   // Load data when component mounts or data type changes
   $effect(() => {
+    if (activeDataType === "csvUpload") return;
     loadData(activeDataType);
   });
 
@@ -288,6 +294,245 @@
   // Get objectives for a course (using Objectives from API)
   function getCourseObjectives(course: any): any[] {
     return course.Objectives || [];
+  }
+
+  function normalizeHeader(value: string): string {
+    return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+  }
+
+  function parseCsvRows(text: string): string[][] {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let cell = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i += 1) {
+      const char = text[i];
+      const nextChar = text[i + 1];
+
+      if (char === '"') {
+        if (inQuotes && nextChar === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+        continue;
+      }
+
+      if (char === "," && !inQuotes) {
+        row.push(cell);
+        cell = "";
+        continue;
+      }
+
+      if ((char === "\n" || char === "\r") && !inQuotes) {
+        if (char === "\r" && nextChar === "\n") i += 1;
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = "";
+        continue;
+      }
+
+      cell += char;
+    }
+
+    if (cell.length > 0 || row.length > 0) {
+      row.push(cell);
+      rows.push(row);
+    }
+
+    return rows;
+  }
+
+  function buildCoursesFromCsv(text: string): {
+    courses: any[];
+    issues: string[];
+    parsedRows: number;
+  } {
+    const rows = parseCsvRows(text).filter((row) =>
+      row.some((cell) => String(cell ?? "").trim() !== ""),
+    );
+    const issues: string[] = [];
+
+    if (rows.length < 2) {
+      return { courses: [], issues: ["CSV must include a header and at least one data row."], parsedRows: 0 };
+    }
+
+    const headers = rows[0].map((h) => normalizeHeader(String(h ?? "")));
+    const getIndex = (header: string) => headers.indexOf(header);
+
+    const yearIdx = getIndex("year");
+    const semesterIdx = getIndex("semester");
+    const codeIdx = getIndex("coursecode");
+    const nameIdx = getIndex("coursename");
+    const objectiveIdx = getIndex("courseobjective");
+
+    if (
+      yearIdx === -1 ||
+      semesterIdx === -1 ||
+      codeIdx === -1 ||
+      nameIdx === -1 ||
+      objectiveIdx === -1
+    ) {
+      return {
+        courses: [],
+        issues: [
+          'Missing required headers. Expected: "Year, Semester, Course Code, Course Name, Course Objective".',
+        ],
+        parsedRows: rows.length - 1,
+      };
+    }
+
+    const courseMap = new Map<string, any>();
+
+    for (let i = 1; i < rows.length; i += 1) {
+      const row = rows[i];
+      const lineNumber = i + 1;
+      const yearRaw = String(row[yearIdx] ?? "").trim();
+      const semester = String(row[semesterIdx] ?? "").trim();
+      const courseCode = String(row[codeIdx] ?? "").trim();
+      const courseName = String(row[nameIdx] ?? "").trim();
+      const objectiveText = String(row[objectiveIdx] ?? "").trim();
+
+      if (!yearRaw || !semester || !courseCode || !courseName || !objectiveText) {
+        issues.push(`Line ${lineNumber}: one or more required fields are empty.`);
+        continue;
+      }
+
+      const parsedYear = Number.parseInt(yearRaw, 10);
+      if (Number.isNaN(parsedYear)) {
+        issues.push(`Line ${lineNumber}: Year "${yearRaw}" is not a valid integer.`);
+        continue;
+      }
+
+      if (!courseMap.has(courseCode)) {
+        courseMap.set(courseCode, {
+          CourseID: courseCode,
+          CourseName: courseName,
+          Timeline: semester,
+          Year: parsedYear,
+          _objectiveList: [],
+        });
+      }
+
+      const course = courseMap.get(courseCode);
+      course._objectiveList.push(objectiveText);
+    }
+
+    const courses = Array.from(courseMap.values()).map((course: any) => {
+      
+      const objectives: Record<number, { BloomsLevel: string[]; Description: string }> = {};
+      for (let i = 0; i < course._objectiveList.length; i += 1) {
+        objectives[i + 1] = {
+          BloomsLevel: [],
+          Description: course._objectiveList[i],
+        };
+      }
+
+      return {
+        CourseID: course.CourseID,
+        CourseName: course.CourseName,
+        Timeline: course.Timeline,
+        Year: course.Year,
+        Objectives: objectives,
+      };
+    });
+
+    return { courses, issues, parsedRows: rows.length - 1 };
+  }
+
+  async function handleCsvFileSelected(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+
+    csvParseIssues = [];
+    csvPreviewCourses = [];
+    csvRowsParsed = 0;
+    error = null;
+    successMessage = null;
+
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      error = "Please select a .csv file.";
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = buildCoursesFromCsv(text);
+
+      csvFileName = file.name;
+      csvRowsParsed = parsed.parsedRows;
+      csvPreviewCourses = parsed.courses;
+      csvParseIssues = parsed.issues;
+
+      if (parsed.courses.length === 0) {
+        error = "No valid course rows were found in the CSV.";
+      }
+    } catch (err: any) {
+      error = `Failed to read CSV file: ${err.message}`;
+    }
+  }
+
+  function clearCsvPreview() {
+    csvFileName = "";
+    csvPreviewCourses = [];
+    csvParseIssues = [];
+    csvRowsParsed = 0;
+    error = null;
+  }
+
+  async function uploadCsvPreview() {
+    if (csvPreviewCourses.length === 0) {
+      error = "Upload a valid CSV and review data before importing.";
+      return;
+    }
+
+    const token = $authStore.token;
+    if (!token) {
+      error = "Authentication token expired. Please refresh the page.";
+      return;
+    }
+
+    csvUploading = true;
+    error = null;
+    successMessage = null;
+
+    try {
+      console.log("token preview", token?.slice(0, 20), "parts", token?.split(".").length);
+      const response = await fetch(`${API_BASE}/courses/import-csv`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ courses: csvPreviewCourses }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.message || errorData.error || "CSV upload failed",
+        );
+      }
+
+      const result = await response.json();
+      const summary = result.summary || {};
+      successMessage =
+        `CSV import complete. Created ${summary.courses_created ?? 0} ` +
+        `course(s), updated ${summary.courses_updated ?? 0}, ` +
+        `objectives imported ${summary.objectives_imported ?? 0}.`;
+
+      await loadData("curriculum");
+    } catch (err: any) {
+      error = err.message;
+      logger.error("CSV upload failed:", err);
+    } finally {
+      csvUploading = false;
+    }
   }
 
   // =====================================================
@@ -544,71 +789,82 @@
     >
       CAPTE Standards
     </button>
+    <button
+      class="tab"
+      class:active={activeDataType === "csvUpload"}
+      onclick={() => (activeDataType = "csvUpload")}
+    >
+      CSV Upload
+    </button>
   </div>
 
   <!-- Actions Bar -->
-  <div class="actions-bar">
-    <div class="left-actions">
-      <button
-        class="refresh-btn"
-        onclick={() => loadData(activeDataType)}
-        disabled={loading}
-      >
-        {loading ? "Loading..." : "Refresh Data"}
-      </button>
-      <button class="cache-btn" onclick={clearCache} disabled={loading}
-        >Clear Cache</button
-      >
-      <button
-        class="toggle-colors-btn"
-        class:active={showRowColoring}
-        onclick={() => (showRowColoring = !showRowColoring)}
-        title={showRowColoring
-          ? "Hide alert row colors"
-          : "Show alert row colors"}
-      >
-        {showRowColoring ? "Hide Colors" : "Show Colors"}
-      </button>
-      <button
-        class="refresh-btn"
-        onclick={() => showKeyAlerts = !showKeyAlerts}
-        class:active={showKeyAlerts}
-      >
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-        </svg>
-        {showKeyAlerts ? "Hide" : "Show"} Alerts
-      </button>
-    </div>
-    <div class="right-actions">
-      {#if activeDataType === "curriculum"}
-        <button class="add-btn" onclick={() => openCreateModal("course")}
-          >+ Add Course</button
+  {#if activeDataType !== "csvUpload"}
+    <div class="actions-bar">
+      <div class="left-actions">
+        <button
+          class="refresh-btn"
+          onclick={() => loadData(activeDataType)}
+          disabled={loading}
         >
-      {:else if activeDataType === "standards"}
-        <button class="add-btn" onclick={() => openCreateModal("standard")}
-          >+ Add Standard</button
+          {loading ? "Loading..." : "Refresh Data"}
+        </button>
+        <button class="cache-btn" onclick={clearCache} disabled={loading}
+          >Clear Cache</button
+        >
+        <button
+          class="toggle-colors-btn"
+          class:active={showRowColoring}
+          onclick={() => (showRowColoring = !showRowColoring)}
+          title={showRowColoring
+            ? "Hide alert row colors"
+            : "Show alert row colors"}
+        >
+          {showRowColoring ? "Hide Colors" : "Show Colors"}
+        </button>
+        <button
+          class="refresh-btn"
+          onclick={() => showKeyAlerts = !showKeyAlerts}
+          class:active={showKeyAlerts}
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          {showKeyAlerts ? "Hide" : "Show"} Alerts
+        </button>
+      </div>
+      <div class="right-actions">
+        {#if activeDataType === "curriculum"}
+          <button class="add-btn" onclick={() => openCreateModal("course")}
+            >+ Add Course</button
+          >
+        {:else if activeDataType === "standards"}
+          <button class="add-btn" onclick={() => openCreateModal("standard")}
+            >+ Add Standard</button
+          >
+        {/if}
+      </div>
+    </div>
+  {/if}
+
+  <!-- Search -->
+  {#if activeDataType !== "csvUpload"}
+    <div class="search-bar">
+      <input
+        type="text"
+        class="search-input"
+        placeholder={activeDataType === "curriculum"
+          ? "Search courses by code or name..."
+          : "Search standards by code or description..."}
+        bind:value={searchQuery}
+      />
+      {#if searchQuery}
+        <button class="search-clear" onclick={() => (searchQuery = "")}
+          >Clear</button
         >
       {/if}
     </div>
-  </div>
-
-  <!-- Search -->
-  <div class="search-bar">
-    <input
-      type="text"
-      class="search-input"
-      placeholder={activeDataType === "curriculum"
-        ? "Search courses by code or name..."
-        : "Search standards by code or description..."}
-      bind:value={searchQuery}
-    />
-    {#if searchQuery}
-      <button class="search-clear" onclick={() => (searchQuery = "")}
-        >Clear</button
-      >
-    {/if}
-  </div>
+  {/if}
 
   <!-- Messages -->
   {#if error}
@@ -619,7 +875,7 @@
     <div class="message success">{successMessage}</div>
   {/if}
 
-  {#if dataStaleWarning && !loading}
+  {#if dataStaleWarning && !loading && activeDataType !== "csvUpload"}
     <div class="message warning">
       ⚠️ Data loaded over 5 minutes ago.
       <button
@@ -853,6 +1109,80 @@
               standardsPage = 1;
             }}
           />
+        {/if}
+      </div>
+    {:else if activeDataType === "csvUpload"}
+      <div class="section">
+        <h3 class="admin-section-title">Courses & Objectives CSV Upload</h3>
+        <p class="section-hint">
+          Upload a CSV with columns: <strong>Year</strong>, <strong>Semester</strong>, <strong>Course Code</strong>, <strong>Course Name</strong>, <strong>Course Objective</strong>.
+        </p>
+
+        <div class="csv-upload-controls">
+          <input
+            id="csv-upload-input"
+            type="file"
+            accept=".csv,text/csv"
+            onchange={handleCsvFileSelected}
+          />
+          {#if csvPreviewCourses.length > 0}
+            <button class="clear-btn" onclick={clearCsvPreview}>Clear</button>
+            <button
+              class="add-btn"
+              onclick={uploadCsvPreview}
+              disabled={csvUploading}
+            >
+              {csvUploading ? "Uploading..." : "Upload to Firestore"}
+            </button>
+          {/if}
+        </div>
+
+        {#if csvFileName}
+          <p class="csv-meta">
+            File: <strong>{csvFileName}</strong> | Parsed rows: {csvRowsParsed} | Courses: {csvPreviewCourses.length}
+          </p>
+        {/if}
+
+        {#if csvParseIssues.length > 0}
+          <div class="csv-issues">
+            <h4>Validation Issues</h4>
+            <ul>
+              {#each csvParseIssues as issue}
+                <li>{issue}</li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+
+        {#if csvPreviewCourses.length > 0}
+          <div class="data-table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Course ID</th>
+                  <th>Course Name</th>
+                  <th>Timeline</th>
+                  <th>Year</th>
+                  <th>Objectives</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each csvPreviewCourses as course}
+                  <tr>
+                    <td class="code-cell">{course.CourseID}</td>
+                    <td>{course.CourseName}</td>
+                    <td>{course.Timeline || "—"}</td>
+                    <td>{course.Year || "—"}</td>
+                    <td>{Object.keys(course.Objectives || {}).length}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {:else}
+          <div class="empty-state">
+            <p>No CSV loaded yet.</p>
+          </div>
         {/if}
       </div>
     {/if}
@@ -1370,6 +1700,42 @@
 
   .refresh-inline-btn:hover {
     background: #d97706;
+  }
+
+  .csv-upload-controls {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0 1.5rem 1rem;
+    flex-wrap: wrap;
+  }
+
+  .csv-meta {
+    padding: 0 1.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: #374151;
+    margin: 0;
+  }
+
+  .csv-issues {
+    margin: 0 1.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #f59e0b;
+    background: #fffbeb;
+    border-radius: 0.375rem;
+  }
+
+  .csv-issues h4 {
+    margin: 0 0 0.5rem;
+    color: #92400e;
+    font-size: 0.875rem;
+  }
+
+  .csv-issues ul {
+    margin: 0;
+    padding-left: 1rem;
+    color: #92400e;
+    font-size: 0.8125rem;
   }
 
   /* Responsive */

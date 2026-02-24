@@ -27,5 +27,5 @@ export const auth: Auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
 if (import.meta.env.DEV) {
-	connectAuthEmulator(auth, 'https://ubiquitous-fishstick-wjg6pxr679xc56jw-9099.app.github.dev/', { disableWarnings: true });
+	connectAuthEmulator(auth, 'https://psychic-space-invention-qjp6jp775639qwr-9099.app.github.dev', { disableWarnings: true });
 }
