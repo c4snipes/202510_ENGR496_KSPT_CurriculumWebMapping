@@ -716,12 +716,10 @@ app.post(
           if (!description) continue;
 
           objectives[objectiveNumber] = {
-            // BloomsLevel: Array.isArray(rawObjective?.BloomsLevel) ?
-              // rawObjective.BloomsLevel :
-              // [],
             Description: description,
           };
           objectiveNumber += 1;
+    
         }
 
         normalizedCourses.push({
