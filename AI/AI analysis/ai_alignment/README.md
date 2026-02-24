@@ -14,6 +14,9 @@ python3 ai_alignment/generate_prompts.py
 ## Gemini batch runner
 Requirements:
 - `.env` with `GEMINI_API_KEY` and `GEMINI_MODEL`
+- Optional for cloud persistence:
+  - `GCS_OUTPUT_BUCKET` (bucket name)
+  - `GCS_OUTPUT_PREFIX` (defaults to `ai_alignment/outputs`)
 
 Run:
 ```bash
@@ -22,6 +25,8 @@ python3 ai_alignment/run_gemini.py
 
 Outputs are written to:
 - `ai_alignment/outputs/*.json`
+- If `GCS_OUTPUT_BUCKET` is set, outputs are also uploaded to:
+  - `gs://<GCS_OUTPUT_BUCKET>/<GCS_OUTPUT_PREFIX>/<timestamp>/*.json`
 
 ## Docker (for Google Cloud hosting)
 This folder includes a Docker setup focused on the analysis pipeline.
@@ -54,7 +59,7 @@ gcloud builds submit --tag us-central1-docker.pkg.dev/PROJECT_ID/REPO/kspt-ai-al
 gcloud run jobs create kspt-ai-alignment \
   --image us-central1-docker.pkg.dev/PROJECT_ID/REPO/kspt-ai-alignment:latest \
   --region us-central1 \
-  --set-env-vars GEMINI_MODEL=gemini-2.5-pro \
+  --set-env-vars GEMINI_MODEL=gemini-2.5-pro,GCS_OUTPUT_BUCKET=YOUR_BUCKET,GCS_OUTPUT_PREFIX=ai_alignment/outputs \
   --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
 
 gcloud run jobs execute kspt-ai-alignment --region us-central1
@@ -65,6 +70,58 @@ Build with `cloudbuild.yaml` (recommended):
 gcloud builds submit "AI/AI analysis/ai_alignment" \
   --config "AI/AI analysis/ai_alignment/cloudbuild.yaml" \
   --substitutions=_REGION=us-central1,_REPOSITORY=kspt-containers,_IMAGE=kspt-ai-alignment,_TAG=latest
+```
+
+One-command deploy script:
+```bash
+cd "AI/AI analysis/ai_alignment"
+bash deploy.sh --bucket YOUR_BUCKET --create-bucket --grant-bucket-iam
+```
+
+Script behavior:
+- Syncs `GEMINI_API_KEY` from `../.env` to Secret Manager
+- Builds/pushes image with Cloud Build
+- Creates or updates Cloud Run Job
+- Executes the job
+
+Useful variants:
+```bash
+# Deploy without executing:
+bash deploy.sh --bucket YOUR_BUCKET --no-execute
+
+# Deploy without GCS upload:
+bash deploy.sh
+
+# Show all options:
+bash deploy.sh --help
+```
+
+Future redeploy workflow (build -> update -> execute -> logs):
+```bash
+# From repo root:
+gcloud builds submit "AI/AI analysis/ai_alignment" \
+  --config "AI/AI analysis/ai_alignment/cloudbuild.yaml" \
+  --substitutions=_REGION=us-central1,_REPOSITORY=kspt-containers,_IMAGE=kspt-ai-alignment,_TAG=latest
+
+gcloud run jobs update kspt-ai-alignment \
+  --image us-central1-docker.pkg.dev/engr49x-kspt/kspt-containers/kspt-ai-alignment:latest \
+  --region us-central1 \
+  --set-env-vars GEMINI_MODEL=gemini-2.5-pro,GCS_OUTPUT_BUCKET=YOUR_BUCKET,GCS_OUTPUT_PREFIX=ai_alignment/outputs \
+  --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
+
+gcloud run jobs execute kspt-ai-alignment --region us-central1
+gcloud run jobs executions list --job kspt-ai-alignment --region us-central1
+gcloud run jobs executions describe EXECUTION_NAME --region us-central1
+gcloud run jobs executions logs read EXECUTION_NAME --region us-central1
+```
+
+Cloud Run service account permissions for GCS upload:
+```bash
+gcloud storage buckets create gs://YOUR_BUCKET --location=us-central1
+
+gcloud storage buckets add-iam-policy-binding gs://YOUR_BUCKET \
+  --member="serviceAccount:893327148641-compute@developer.gserviceaccount.com" \
+  --role="roles/storage.objectCreator"
 ```
 
 ## Review reports (CSV/Markdown)

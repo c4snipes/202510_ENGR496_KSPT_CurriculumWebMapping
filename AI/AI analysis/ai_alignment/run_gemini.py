@@ -14,6 +14,7 @@ import sys
 import time
 import urllib.request
 import ssl
+from datetime import datetime, timezone
 
 import certifi
 
@@ -81,10 +82,43 @@ def extract_text(response: dict) -> str:
         return ""
 
 
+def upload_outputs_to_gcs(
+    out_files: list[pathlib.Path],
+    bucket_name: str,
+    prefix: str,
+) -> None:
+    try:
+        from google.cloud import storage  # type: ignore
+    except Exception as exc:
+        print("GCS upload skipped: google-cloud-storage is not installed.", exc)
+        return
+
+    client = storage.Client()
+    bucket = client.bucket(bucket_name)
+    run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    base_prefix = prefix.strip().strip("/")
+    if base_prefix:
+        base_prefix = f"{base_prefix}/{run_stamp}"
+    else:
+        base_prefix = run_stamp
+
+    uploaded = 0
+    for path in out_files:
+        blob_path = f"{base_prefix}/{path.name}"
+        blob = bucket.blob(blob_path)
+        blob.upload_from_filename(str(path), content_type="application/json")
+        uploaded += 1
+        print(f"Uploaded gs://{bucket_name}/{blob_path}")
+
+    print(f"GCS upload complete: {uploaded} file(s) to gs://{bucket_name}/{base_prefix}/")
+
+
 def main() -> None:
     env = load_env(ENV_PATH)
     api_key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY")
     model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-pro"
+    gcs_bucket = env.get("GCS_OUTPUT_BUCKET") or os.getenv("GCS_OUTPUT_BUCKET", "")
+    gcs_prefix = env.get("GCS_OUTPUT_PREFIX") or os.getenv("GCS_OUTPUT_PREFIX") or "ai_alignment/outputs"
 
     if not api_key:
         print("Missing GEMINI_API_KEY in .env or environment.")
@@ -97,6 +131,7 @@ def main() -> None:
         print("No prompts found in", PROMPT_DIR)
         sys.exit(1)
 
+    out_files: list[pathlib.Path] = []
     for path in prompt_files:
         system_prompt, user_prompt = split_prompt(path.read_text())
         print("Running", path.name)
@@ -110,8 +145,12 @@ def main() -> None:
             out_path.write_text(json.dumps(parsed, indent=2))
         except Exception:
             out_path.write_text(text or json.dumps(response, indent=2))
+        out_files.append(out_path)
 
         time.sleep(0.5)  # light rate-limit buffer
+
+    if gcs_bucket:
+        upload_outputs_to_gcs(out_files, gcs_bucket, gcs_prefix)
 
     print("Done. Outputs in", OUT_DIR)
 
