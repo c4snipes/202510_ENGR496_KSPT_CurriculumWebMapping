@@ -634,6 +634,167 @@ app.delete(
   },
 );
 
+/**
+ * Bulk import courses and objectives from CSV-transformed payload
+ * @route POST /courses/import-csv
+ * @access Private - requires admin role
+ */
+app.post(
+  "/courses/import-csv",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { courses } = req.body;
+
+      if (!Array.isArray(courses) || courses.length === 0) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "courses array is required and must not be empty",
+        });
+      }
+
+      const normalizedCourses = [];
+
+      for (const [index, rawCourse] of courses.entries()) {
+        const courseId = String(
+          rawCourse?.CourseID ?? rawCourse?.courseId ?? rawCourse?.code ?? "",
+        ).trim();
+        const courseName = String(
+          rawCourse?.CourseName ?? rawCourse?.courseName ?? rawCourse?.name ?? "",
+        ).trim();
+        const timeline = String(
+          rawCourse?.Timeline ?? rawCourse?.semester ?? "",
+        ).trim();
+        const yearRaw = rawCourse?.Year ?? rawCourse?.year ?? "";
+        let year = null;
+
+        if (yearRaw !== null && yearRaw !== undefined && String(yearRaw).trim() !== "") {
+          const parsedYear = Number.parseInt(String(yearRaw), 10);
+          if (Number.isNaN(parsedYear)) {
+            return res.status(400).json({
+              error: "Validation error",
+              message: `Invalid Year at course index ${index}: ${yearRaw}`,
+            });
+          }
+          year = parsedYear;
+        }
+
+        if (!courseId || !courseName) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: `CourseID and CourseName are required at course index ${index}`,
+          });
+        }
+
+        const rawObjectives = rawCourse?.Objectives;
+        const objectiveList = Array.isArray(rawObjectives) ?
+          rawObjectives :
+          (rawObjectives && typeof rawObjectives === "object" ?
+            Object.values(rawObjectives) :
+            []);
+
+        const objectives = {};
+        let objectiveNumber = 1;
+
+        for (const rawObjective of objectiveList) {
+          const description = String(
+            rawObjective?.Description ??
+              rawObjective?.description ??
+              rawObjective?.objective_text ??
+              "",
+          ).trim();
+
+          if (!description) continue;
+
+          objectives[objectiveNumber] = {
+            BloomsLevel: Array.isArray(rawObjective?.BloomsLevel) ?
+              rawObjective.BloomsLevel :
+              [],
+            Description: description,
+          };
+          objectiveNumber += 1;
+        }
+
+        normalizedCourses.push({
+          CourseID: courseId,
+          CourseName: courseName,
+          Timeline: timeline || null,
+          Year: year,
+          Objectives: objectives,
+        });
+      }
+
+      let batch = getDb().batch();
+      let opsInBatch = 0;
+      let createdCount = 0;
+      let updatedCount = 0;
+      let totalObjectives = 0;
+
+      for (const course of normalizedCourses) {
+        totalObjectives += Object.keys(course.Objectives || {}).length;
+
+        const existing = await getDb()
+          .collection("Courses_Objectives")
+          .where("CourseID", "==", course.CourseID)
+          .limit(1)
+          .get();
+
+        const nowData = {
+          ...course,
+          imported_at: admin.firestore.FieldValue.serverTimestamp(),
+          imported_by: req.user.email,
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_by: req.user.email,
+        };
+
+        if (!existing.empty) {
+          batch.set(existing.docs[0].ref, nowData, { merge: true });
+          updatedCount += 1;
+        } else {
+          const newRef = getDb().collection("Courses_Objectives").doc();
+          batch.set(newRef, {
+            ...nowData,
+            created_at: admin.firestore.FieldValue.serverTimestamp(),
+            created_by: req.user.email,
+          });
+          createdCount += 1;
+        }
+
+        opsInBatch += 1;
+
+        if (opsInBatch >= 400) {
+          await batch.commit();
+          batch = getDb().batch();
+          opsInBatch = 0;
+        }
+      }
+
+      if (opsInBatch > 0) {
+        await batch.commit();
+      }
+
+      objectiveCache.clear();
+
+      res.json({
+        success: true,
+        message: "CSV import completed successfully",
+        summary: {
+          courses_received: normalizedCourses.length,
+          courses_created: createdCount,
+          courses_updated: updatedCount,
+          objectives_imported: totalObjectives,
+        },
+      });
+    } catch (err) {
+      console.error("Error importing CSV courses:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
 // =====================================================
 // CAPTE STANDARDS CRUD OPERATIONS
 // =====================================================
@@ -1282,4 +1443,3 @@ app.get(
 );
 
 export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);
-
