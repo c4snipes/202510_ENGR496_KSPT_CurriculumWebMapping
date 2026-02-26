@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import random
 import re
 import ssl
 import subprocess
@@ -12,6 +13,7 @@ import sys
 import tempfile
 import textwrap
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from datetime import datetime, timezone
@@ -20,11 +22,12 @@ from xml.etree import ElementTree as ET
 import certifi
 import pdfplumber
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-PROMPT_DIR = ROOT / "ai_alignment" / "prompts"
-OUT_DIR = ROOT / "ai_alignment" / "outputs"
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+ROOT = SCRIPT_DIR.parent
+PROMPT_DIR = SCRIPT_DIR / "prompts"
+OUT_DIR = SCRIPT_DIR / "outputs"
 ENV_PATH = ROOT / ".env"
-STANDARDS_PATH = ROOT / "CAPTE Standards 7- Clay - Sheet1 (1).json"
+STANDARDS_FILENAME = "CAPTE Standards 7- Clay - Sheet1 (1).json"
 
 CHUNK_WORDS = 700
 
@@ -85,8 +88,30 @@ def load_env(path: pathlib.Path) -> dict:
     return data
 
 
+def resolve_standards_path() -> pathlib.Path:
+    override = os.getenv("CAPTE_STANDARDS_PATH", "").strip()
+    candidates: list[pathlib.Path] = []
+    if override:
+        candidates.append(pathlib.Path(override))
+    candidates.extend(
+        [
+            SCRIPT_DIR / STANDARDS_FILENAME,
+            ROOT / STANDARDS_FILENAME,
+            ROOT / "ai_alignment" / STANDARDS_FILENAME,
+        ]
+    )
+    for path in candidates:
+        if path.exists():
+            return path
+    candidate_text = ", ".join(str(p) for p in candidates)
+    raise FileNotFoundError(
+        f"CAPTE standards file not found. Checked: {candidate_text}. "
+        "Set CAPTE_STANDARDS_PATH if needed."
+    )
+
+
 def load_standards() -> dict:
-    raw = STANDARDS_PATH.read_text()
+    raw = resolve_standards_path().read_text()
     if not raw.strip().startswith("{"):
         raw = "{" + raw
     return json.loads(raw)
@@ -210,8 +235,61 @@ def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) 
     )
 
     ssl_context = ssl.create_default_context(cafile=certifi.where())
-    with urllib.request.urlopen(req, timeout=120, context=ssl_context) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    max_attempts = 10
+
+    def parse_error_message(exc: urllib.error.HTTPError) -> str:
+        try:
+            raw = exc.read().decode("utf-8", errors="replace")
+        except Exception:
+            raw = ""
+        if not raw:
+            return str(exc)
+        try:
+            payload = json.loads(raw)
+            if isinstance(payload, dict):
+                error_obj = payload.get("error")
+                if isinstance(error_obj, dict):
+                    detail = error_obj.get("message")
+                    if detail:
+                        return str(detail)
+        except Exception:
+            pass
+        return raw[:800]
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=120, context=ssl_context) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            message = parse_error_message(exc)
+            # Retry on transient/rate-limit errors.
+            if exc.code in {429, 500, 502, 503, 504} and attempt < max_attempts:
+                retry_after = exc.headers.get("Retry-After")
+                if retry_after and retry_after.isdigit():
+                    delay = int(retry_after)
+                else:
+                    base_delay = min(300, 2 ** attempt)
+                    jitter = random.uniform(0, 1)
+                    delay = int(base_delay + jitter)
+                print(
+                    f"Gemini request hit HTTP {exc.code} ({message}); retrying in {delay}s "
+                    f"(attempt {attempt}/{max_attempts})"
+                )
+                time.sleep(delay)
+                continue
+            raise RuntimeError(f"Gemini API HTTP {exc.code}: {message}") from exc
+        except urllib.error.URLError as exc:
+            if attempt < max_attempts:
+                delay = min(120, 2 ** attempt)
+                print(
+                    f"Gemini request network error ({exc.reason}); retrying in {delay}s "
+                    f"(attempt {attempt}/{max_attempts})"
+                )
+                time.sleep(delay)
+                continue
+            raise RuntimeError(f"Gemini API network error: {exc.reason}") from exc
+
+    raise RuntimeError("Gemini API failed after all retry attempts.")
 
 
 def extract_text(response: dict) -> str:
@@ -310,18 +388,34 @@ def run_prompt_mode(api_key: str, model: str, gcs_bucket: str, gcs_prefix: str) 
         sys.exit(1)
 
     out_files: list[pathlib.Path] = []
+    failures = 0
     for path in prompt_files:
         system_prompt, user_prompt = split_prompt(path.read_text())
         print("Running", path.name)
-        response = call_gemini(api_key, model, system_prompt, user_prompt)
-        text = extract_text(response)
         out_path = OUT_DIR / f"{path.stem}.json"
-
         try:
-            parsed = json.loads(text)
-            out_path.write_text(json.dumps(parsed, indent=2))
-        except Exception:
-            out_path.write_text(text or json.dumps(response, indent=2))
+            response = call_gemini(api_key, model, system_prompt, user_prompt)
+            text = extract_text(response)
+            try:
+                parsed = json.loads(text)
+                out_path.write_text(json.dumps(parsed, indent=2))
+            except Exception:
+                out_path.write_text(text or json.dumps(response, indent=2))
+        except Exception as exc:
+            failures += 1
+            out_path.write_text(
+                json.dumps(
+                    {
+                        "status": "error",
+                        "error": str(exc),
+                        "source_prompt": path.name,
+                        "model": model,
+                        "generated_at": datetime.now(timezone.utc).isoformat(),
+                    },
+                    indent=2,
+                )
+            )
+            print(f"Failed {path.name}: {exc}")
         out_files.append(out_path)
 
         time.sleep(0.5)
@@ -329,6 +423,8 @@ def run_prompt_mode(api_key: str, model: str, gcs_bucket: str, gcs_prefix: str) 
     if gcs_bucket:
         upload_outputs_to_gcs(out_files, gcs_bucket, gcs_prefix)
 
+    if failures:
+        print(f"Completed with {failures} failed prompt(s).")
     print("Done. Outputs in", OUT_DIR)
 
 
@@ -356,6 +452,7 @@ def run_admin_upload_mode(
     standards_json = json.dumps(load_standards(), indent=2)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_files: list[pathlib.Path] = []
+    failures = 0
     run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
     for blob_name in blob_names:
@@ -372,17 +469,32 @@ def run_admin_upload_mode(
             standards_json=standards_json,
         )
 
-        print("Running upload", blob_name)
-        response = call_gemini(api_key, model, system_prompt, user_prompt)
-        text = extract_text(response)
-
         safe_stem = sanitize_blob_stem(pathlib.Path(blob_name).stem)
         out_path = OUT_DIR / f"{safe_stem}.json"
         try:
-            parsed = json.loads(text)
-            out_path.write_text(json.dumps(parsed, indent=2))
-        except Exception:
-            out_path.write_text(text or json.dumps(response, indent=2))
+            print("Running upload", blob_name)
+            response = call_gemini(api_key, model, system_prompt, user_prompt)
+            text = extract_text(response)
+            try:
+                parsed = json.loads(text)
+                out_path.write_text(json.dumps(parsed, indent=2))
+            except Exception:
+                out_path.write_text(text or json.dumps(response, indent=2))
+        except Exception as exc:
+            failures += 1
+            out_path.write_text(
+                json.dumps(
+                    {
+                        "status": "error",
+                        "error": str(exc),
+                        "source_blob": blob_name,
+                        "model": model,
+                        "generated_at": datetime.now(timezone.utc).isoformat(),
+                    },
+                    indent=2,
+                )
+            )
+            print(f"Failed upload {blob_name}: {exc}")
         out_files.append(out_path)
         time.sleep(0.5)
 
@@ -391,6 +503,8 @@ def run_admin_upload_mode(
         return
 
     upload_outputs_to_gcs(out_files, output_bucket, output_prefix, run_stamp=run_stamp)
+    if failures:
+        print(f"Completed with {failures} failed upload(s).")
     print(f"Processed {len(out_files)} uploaded file(s).")
 
 
