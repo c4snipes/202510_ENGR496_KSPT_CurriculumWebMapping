@@ -3,6 +3,11 @@ import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
 import { createHash } from "crypto";
+import fs from "fs/promises";
+import path from "path";
+import os from "os";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { defineSecret } from "firebase-functions/params";
 
@@ -71,6 +76,7 @@ const STANDARD_TTL_MS = 10 * 60 * 1000;
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
 const GEMINI = defineSecret("GEMINI");
+const execFileAsync = promisify(execFile);
 
 // Bulk fetch objectives with caching
 async function getObjectivesBulkCached(objIds) {
@@ -147,6 +153,78 @@ app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+async function runCaptePdfToJson(inputPdfPath, outputJsonPath) {
+  const scriptPath = path.resolve(process.cwd(), "captejson.py");
+  const pythonCode = [
+    "from captejson import extract_capte_standards_v2",
+    "import sys",
+    "extract_capte_standards_v2(sys.argv[1], sys.argv[2])",
+  ].join(";");
+
+  try {
+    await execFileAsync(
+      "python3",
+      ["-c", pythonCode, inputPdfPath, outputJsonPath],
+      {
+        cwd: path.dirname(scriptPath),
+        timeout: 120000,
+      },
+    );
+  } catch (err) {
+    if (err?.code === "ENOENT") {
+      throw new Error("python3 is not available in the functions runtime");
+    }
+    throw new Error(
+      `CAPTE PDF parsing failed. Ensure python dependencies are installed (pdfplumber): ${err.message}`,
+    );
+  }
+}
+
+function normalizeCapteJson(parsedJson) {
+  if (!parsedJson || typeof parsedJson !== "object" || Array.isArray(parsedJson)) {
+    return [];
+  }
+
+  const rows = [];
+  for (const [code, entry] of Object.entries(parsedJson)) {
+    const objectiveCode = String(
+      entry?.objective_code ?? code ?? "",
+    ).trim();
+    const objectiveText = String(entry?.objective_text ?? "").trim();
+
+    if (!objectiveCode || !objectiveText) continue;
+
+    rows.push({
+      objective_code: objectiveCode,
+      objective_text: objectiveText,
+    });
+  }
+  return rows;
+}
+
+async function clearCollection(collectionName) {
+  const snapshot = await getDb().collection(collectionName).get();
+  if (snapshot.empty) return;
+
+  let batch = getDb().batch();
+  let ops = 0;
+
+  for (const doc of snapshot.docs) {
+    batch.delete(doc.ref);
+    ops += 1;
+
+    if (ops >= 400) {
+      await batch.commit();
+      batch = getDb().batch();
+      ops = 0;
+    }
+  }
+
+  if (ops > 0) {
+    await batch.commit();
+  }
+}
 
 app.get("/client_mappings", optionalAuth, async (req, res) => {
   try {
@@ -810,6 +888,152 @@ app.post(
 // =====================================================
 // CAPTE STANDARDS CRUD OPERATIONS
 // =====================================================
+
+/**
+ * Convert an uploaded CAPTE PDF to JSON and import to Test_Capte
+ * @route POST /capte/import-pdf
+ * @access Private - requires admin role
+ * @body { storagePath: string, bucket?: string, clearExisting?: boolean }
+ */
+app.post(
+  "/capte/import-pdf",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Test_Capte"),
+  async (req, res) => {
+    const {
+      storagePath,
+      fileName,
+      pdfBase64,
+      bucket,
+      clearExisting = false,
+    } = req.body || {};
+
+    const hasStoragePath = typeof storagePath === "string" && storagePath.trim() !== "";
+    const hasInlinePdf = typeof pdfBase64 === "string" && pdfBase64.trim() !== "";
+
+    if (!hasStoragePath && !hasInlinePdf) {
+      return res.status(400).json({
+        error: "Validation error",
+        message: "Provide either storagePath or pdfBase64",
+      });
+    }
+
+    if (hasStoragePath && !storagePath.toLowerCase().endsWith(".pdf")) {
+      return res.status(400).json({
+        error: "Validation error",
+        message: "storagePath must point to a .pdf file",
+      });
+    }
+
+    if (hasInlinePdf) {
+      const inferredName = String(fileName || "uploaded-capte.pdf");
+      if (!inferredName.toLowerCase().endsWith(".pdf")) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "fileName must end with .pdf when using pdfBase64",
+        });
+      }
+    }
+
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "capte-import-"));
+    const inputName = hasStoragePath ?
+      path.basename(storagePath) :
+      path.basename(String(fileName || "uploaded-capte.pdf"));
+    const inputPdfPath = path.join(tempDir, inputName);
+    const outputJsonPath = path.join(tempDir, "capte-output.json");
+
+    try {
+      if (hasStoragePath) {
+        const storage = admin.storage();
+        const activeBucket = bucket ?
+          storage.bucket(bucket) :
+          storage.bucket();
+        await activeBucket.file(storagePath).download({ destination: inputPdfPath });
+      } else {
+        const sanitizedBase64 = String(pdfBase64)
+          .replace(/^data:application\/pdf;base64,/, "")
+          .trim();
+        const pdfBuffer = Buffer.from(sanitizedBase64, "base64");
+        if (!pdfBuffer.length) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: "pdfBase64 is empty or invalid",
+          });
+        }
+        await fs.writeFile(inputPdfPath, pdfBuffer);
+      }
+
+      await runCaptePdfToJson(inputPdfPath, outputJsonPath);
+
+      const rawJson = await fs.readFile(outputJsonPath, "utf8");
+      const parsed = JSON.parse(rawJson);
+      const standards = normalizeCapteJson(parsed);
+
+      if (standards.length === 0) {
+        return res.status(422).json({
+          error: "No data extracted",
+          message: "The PDF was processed but no CAPTE standards were extracted.",
+        });
+      }
+
+      if (clearExisting) {
+        await clearCollection("Test_Capte");
+      }
+
+      let batch = getDb().batch();
+      let ops = 0;
+
+      for (const standard of standards) {
+        const safeId = standard.objective_code.replaceAll("/", "_");
+        const ref = getDb().collection("Test_Capte").doc(safeId);
+
+        batch.set(ref, {
+          ...standard,
+          source_pdf: hasStoragePath ?
+            storagePath :
+            String(fileName || "uploaded-capte.pdf"),
+          imported_by: req.user.email,
+          imported_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+        ops += 1;
+
+        if (ops >= 400) {
+          await batch.commit();
+          batch = getDb().batch();
+          ops = 0;
+        }
+      }
+
+      if (ops > 0) {
+        await batch.commit();
+      }
+
+      return res.json({
+        success: true,
+        message: "CAPTE PDF converted and imported successfully",
+        summary: {
+          source: hasStoragePath ?
+            storagePath :
+            String(fileName || "uploaded-capte.pdf"),
+          imported_count: standards.length,
+          clear_existing: Boolean(clearExisting),
+          target_collection: "Test_Capte",
+        },
+      });
+    } catch (err) {
+      console.error("Error converting/importing CAPTE PDF:", err);
+      return res.status(500).json({
+        error: "Import failed",
+        message: err.message,
+      });
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
+  },
+);
 
 /**
  * Create a new CAPTE standard
