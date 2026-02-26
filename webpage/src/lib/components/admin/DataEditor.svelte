@@ -36,7 +36,12 @@
     type AlertTone,
   } from "$lib/utils/metricsEngine";
 
-  type DataType = "curriculum" | "standards" | "csvUpload" | "aiMappings";
+  type DataType =
+    | "curriculum"
+    | "standards"
+    | "csvUpload"
+    | "capteUpload"
+    | "aiMappings";
 
   let activeDataType: DataType = $state("curriculum");
   let courses: any[] = $state([]);
@@ -68,6 +73,10 @@
   let csvParseIssues: string[] = $state([]);
   let csvUploading = $state(false);
   let csvRowsParsed = $state(0);
+  let captePdfFile: File | null = $state(null);
+  let captePdfFileName = $state("");
+  let capteUploading = $state(false);
+  let capteClearExisting = $state(false);
 
   const filteredCourses = $derived(
     searchQuery.trim()
@@ -221,7 +230,7 @@
 
   // Load data when component mounts or data type changes
   $effect(() => {
-    if (activeDataType === "csvUpload") return;
+    if (activeDataType === "csvUpload" || activeDataType === "capteUpload") return;
     loadData(activeDataType);
   });
 
@@ -571,6 +580,103 @@
     }
   }
 
+  async function handleCaptePdfSelected(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    captePdfFile = null;
+    captePdfFileName = "";
+    error = null;
+    successMessage = null;
+
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      error = "Please select a .pdf file.";
+      return;
+    }
+
+    captePdfFile = file;
+    captePdfFileName = file.name;
+  }
+
+  function clearCaptePdfSelection() {
+    captePdfFile = null;
+    captePdfFileName = "";
+    capteClearExisting = false;
+    error = null;
+  }
+
+  function fileToBase64(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = String(reader.result || "");
+        const base64 = raw.includes(",") ? raw.split(",")[1] : raw;
+        if (!base64) {
+          reject(new Error("Failed to encode PDF file"));
+          return;
+        }
+        resolve(base64);
+      };
+      reader.onerror = () => reject(new Error("Failed to read PDF file"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadCaptePdf() {
+    if (!captePdfFile) {
+      error = "Please choose a PDF file first.";
+      return;
+    }
+
+    const token = $authStore.token;
+    if (!token) {
+      error = "Authentication token expired. Please refresh the page.";
+      return;
+    }
+
+    capteUploading = true;
+    error = null;
+    successMessage = null;
+
+    try {
+      const pdfBase64 = await fileToBase64(captePdfFile);
+
+      const response = await fetch(`${API_BASE}/capte/import-pdf`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fileName: captePdfFile.name,
+          pdfBase64,
+          clearExisting: capteClearExisting,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.message || errorData.error || "CAPTE standards upload failed",
+        );
+      }
+
+      const result = await response.json();
+      const summary = result.summary || {};
+
+      successMessage =
+        `CAPTE import complete. Imported ${summary.imported_count ?? 0} standards into Test_Capte.`;
+      await loadData("standards");
+    } catch (err: any) {
+      error = err.message;
+      logger.error("CAPTE PDF upload failed:", err);
+    } finally {
+      capteUploading = false;
+    }
+  }
+
   // =====================================================
   // CRUD OPERATIONS
   // =====================================================
@@ -890,6 +996,13 @@
     </button>
     <button
       class="tab"
+      class:active={activeDataType === "capteUpload"}
+      onclick={() => (activeDataType = "capteUpload")}
+    >
+      CAPTE Standards Upload
+    </button>
+    <button
+      class="tab"
       class:active={activeDataType === "aiMappings"}
       onclick={() => (activeDataType = "aiMappings")}
     >
@@ -898,7 +1011,7 @@
   </div>
 
   <!-- Actions Bar -->
-  {#if activeDataType !== "csvUpload"}
+  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload"}
     <div class="actions-bar">
       <div class="left-actions">
         <button
@@ -951,7 +1064,7 @@
   {/if}
 
   <!-- Search -->
-  {#if activeDataType !== "csvUpload"}
+  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload"}
     <div class="search-bar">
       <input
         type="text"
@@ -980,7 +1093,7 @@
     <div class="message success">{successMessage}</div>
   {/if}
 
-  {#if dataStaleWarning && !loading && activeDataType !== "csvUpload"}
+  {#if dataStaleWarning && !loading && activeDataType !== "csvUpload" && activeDataType !== "capteUpload"}
     <div class="message warning">
       ⚠️ Data loaded over 5 minutes ago.
       <button
@@ -1287,6 +1400,46 @@
         {:else}
           <div class="empty-state">
             <p>No CSV loaded yet.</p>
+          </div>
+        {/if}
+      </div>
+    {:else if activeDataType === "capteUpload"}
+      <div class="section">
+        <h3 class="admin-section-title">CAPTE Standards Upload</h3>
+        <p class="section-hint">
+          Upload a CAPTE standards PDF. The file is parsed into JSON and imported into Firestore collection <strong>Test_Capte</strong>.
+        </p>
+
+        <div class="csv-upload-controls">
+          <input
+            id="capte-upload-input"
+            type="file"
+            accept=".pdf,application/pdf"
+            onchange={handleCaptePdfSelected}
+          />
+          {#if captePdfFile}
+            <button class="clear-btn" onclick={clearCaptePdfSelection}>Clear</button>
+            <button
+              class="add-btn"
+              onclick={uploadCaptePdf}
+              disabled={capteUploading}
+            >
+              {capteUploading ? "Uploading..." : "Upload & Import"}
+            </button>
+          {/if}
+        </div>
+
+        {#if captePdfFileName}
+          <p class="csv-meta">File: <strong>{captePdfFileName}</strong></p>
+          <div class="csv-upload-controls" style="padding-top: 0;">
+            <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #374151;">
+              <input type="checkbox" bind:checked={capteClearExisting} />
+              Clear existing documents in <strong>Test_Capte</strong> before import
+            </label>
+          </div>
+        {:else}
+          <div class="empty-state">
+            <p>No PDF selected yet.</p>
           </div>
         {/if}
       </div>
