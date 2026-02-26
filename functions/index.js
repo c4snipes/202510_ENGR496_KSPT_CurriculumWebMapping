@@ -9,6 +9,7 @@ import os from "os";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { fileURLToPath } from "url";
 import { defineSecret } from "firebase-functions/params";
 
 
@@ -78,6 +79,7 @@ const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
 const GEMINI = defineSecret("GEMINI");
 const execFileAsync = promisify(execFile);
+const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
 // Bulk fetch objectives with caching
 async function getObjectivesBulkCached(objIds) {
@@ -156,7 +158,8 @@ app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
 });
 
 async function runCaptePdfToJson(inputPdfPath, outputJsonPath) {
-  const scriptPath = path.resolve(process.cwd(), "captejson.py");
+    const scriptPath = path.join(moduleDir, "captejson.py");
+  //const scriptPath = path.resolve(process.cwd(), "captejson.py");
   /* const pythonCode = [
     "from captejson import extract_capte_standards_v2",
     "import sys",
