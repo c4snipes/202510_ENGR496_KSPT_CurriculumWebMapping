@@ -305,7 +305,15 @@
         logger.info(`Loaded ${aiMappings.length} AI mappings`);
       }
     } catch (err: any) {
-      if (err.message?.includes("network") || err.message?.includes("fetch")) {
+      const message = String(err?.message || "");
+      const isRateLimited = message.includes("HTTP 429");
+      const isNetworkLike =
+        message.toLowerCase().includes("network") ||
+        message.toLowerCase().includes("fetch");
+
+      if (isRateLimited) {
+        error = `Rate limited while loading ${type}. ${message}`;
+      } else if (isNetworkLike) {
         if (retryCount < 2) {
           logger.warn(
             `Network error, retrying... (attempt ${retryCount + 1}/2)`,
@@ -317,7 +325,7 @@
         }
         error = `Network error after ${retryCount + 1} attempts. Please check your connection.`;
       } else {
-        error = `Failed to load ${type}: ${err.message}`;
+        error = `Failed to load ${type}: ${message}`;
       }
       logger.error(`Error loading ${type}:`, err);
     } finally {

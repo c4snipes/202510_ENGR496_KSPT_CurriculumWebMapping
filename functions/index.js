@@ -38,6 +38,7 @@ function getDb() {
 }
 
 const app = express();
+app.set("trust proxy", true);
 app.use(cors({ origin: true }));
 app.use(express.json()); // Parse JSON request bodies
 
@@ -156,16 +157,17 @@ app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
 
 async function runCaptePdfToJson(inputPdfPath, outputJsonPath) {
   const scriptPath = path.resolve(process.cwd(), "captejson.py");
-  const pythonCode = [
+  /* const pythonCode = [
     "from captejson import extract_capte_standards_v2",
     "import sys",
     "extract_capte_standards_v2(sys.argv[1], sys.argv[2])",
   ].join(";");
+  */
 
   try {
     await execFileAsync(
       "python3",
-      ["-c", pythonCode, inputPdfPath, outputJsonPath],
+      [scriptPath, inputPdfPath, outputJsonPath],
       {
         cwd: path.dirname(scriptPath),
         timeout: 120000,
@@ -247,7 +249,7 @@ app.get("/client_mappings", optionalAuth, async (req, res) => {
  */
 app.post(
   "/client_mappings",
-  strictRateLimit,
+  //strictRateLimit,
   verifyToken,
   requireRole("admin"),
   auditLog("create", "Client_Mappings"),

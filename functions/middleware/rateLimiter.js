@@ -35,7 +35,7 @@ function createRateLimiter({ points, duration, keyPrefix }) {
  * Applied to all endpoints
  */
 export const apiRateLimiter = createRateLimiter({
-  points: 100,
+  points: 300,
   duration: 15 * 60, // 15 minutes in seconds
   keyPrefix: "api_",
 });
@@ -115,7 +115,7 @@ export const apiRateLimit = createRateLimitMiddleware(apiRateLimiter, {
  * Express middleware for strict rate limiting (admin/auth endpoints)
  */
 export const strictRateLimit = createRateLimitMiddleware(strictRateLimiter, {
-  message: "Too many authentication attempts. Please try again after 1 hour.",
+  message: "Too many sensitive admin operations. Please try again after 1 hour.",
 });
 
 /**
