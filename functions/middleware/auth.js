@@ -1,37 +1,31 @@
-/**
- * Authentication Middleware for KSPT API
- *
- * Provides JWT token verification and role-based authorization for Express routes.
- */
+// functions/src/middleware/auth.js
 
 import admin from "firebase-admin";
 
-// Re-export audit middleware
 export { auditLog, captureOriginal } from "./auditLog.js";
 
-// Admin allowlist - permanent admins who cannot be demoted
-export const ADMIN_ALLOWLIST = ["portert@uindy.edu", "snipesc@uindy.edu", "lkim@uindy.edu", "daltonam@uindy.edu"];
+function getDb() {
+  return admin.firestore();
+}
+async function getRoleFromUsersByEmail(email) {
+  if (!email) return null;
 
-/**
- * Check if a user is an allowlisted admin
- * @param {string} email - User email to check
- * @returns {boolean} true if user is in the admin allowlist
- */
-export function isAllowlistedAdmin(email) {
-  if (!email) return false;
-  return ADMIN_ALLOWLIST.includes(email.toLowerCase());
+  const emailLower = String(email).toLowerCase();
+
+const snap = await getDb()
+    .collection("Users")
+    .where("email", "==", emailLower)
+    .limit(1)
+    .get();
+
+  if (snap.empty) return null;
+
+  const data = snap.docs[0].data();
+  if (data && (data.role === "admin" || data.role === "viewer")) return data.role;
+
+  return null;
 }
 
-/**
- * Verify Firebase ID token from Authorization header
- * Attaches decoded token with user info to req.user
- *
- * Usage:
- *   app.get("/protected", verifyToken, (req, res) => {
- *     const { uid, email, role } = req.user;
- *     // ... handle request
- *   });
- */
 export async function verifyToken(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
@@ -39,13 +33,11 @@ export async function verifyToken(req, res, next) {
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         error: "Unauthorized",
-        message:
-          'No authentication token provided. Include "Authorization: Bearer <token>" header.',
+        message: 'No authentication token provided. Include "Authorization: Bearer <token>" header.',
       });
     }
 
     const token = authHeader.split("Bearer ")[1];
-
     if (!token) {
       return res.status(401).json({
         error: "Unauthorized",
@@ -53,36 +45,28 @@ export async function verifyToken(req, res, next) {
       });
     }
 
-    // Verify the ID token
     const decodedToken = await admin.auth().verifyIdToken(token);
 
-    // Determine user role:
-    // 1. Allowlisted admins always get admin role
-    // 2. Otherwise use custom claim role
-    // 3. Default to viewer if no role set
-    let userRole = decodedToken.role || "viewer";
+    const email = decodedToken.email || null;
+    const role = await getRoleFromUsersByEmail(email);
 
-    if (isAllowlistedAdmin(decodedToken.email)) {
-      userRole = "admin";
-      console.log(`🔑 Allowlisted admin detected: ${decodedToken.email}`);
+    // Closed system: user must exist in Firestore Users collection
+    if (!role) {
+      return res.status(403).json({
+        error: "Forbidden",
+        message: "Access not permitted.",
+      });
     }
 
-    // Attach user info to request object
     req.user = {
       uid: decodedToken.uid,
-      email: decodedToken.email,
-      role: userRole,
+      email,
+      role,
       emailVerified: decodedToken.email_verified,
     };
 
-    // Log authentication for debugging (remove in production if needed)
-    console.log(`✅ Authenticated: ${req.user.email} (${req.user.role})`);
-
     next();
   } catch (error) {
-    console.error("❌ Token verification failed:", error.message);
-
-    // Provide specific error messages for common issues
     if (error.code === "auth/id-token-expired") {
       return res.status(401).json({
         error: "Unauthorized",
@@ -104,22 +88,8 @@ export async function verifyToken(req, res, next) {
   }
 }
 
-/**
- * Require specific role(s) to access endpoint
- * Must be used AFTER verifyToken middleware
- *
- * Usage:
- *   // Single role
- *   app.delete("/courses/:id", verifyToken, requireRole('admin'), (req, res) => { ... });
- *
- *   // Multiple roles (any of them)
- *   app.post("/courses", verifyToken, requireRole('admin'), (req, res) => { ... });
- *
- * @param {...string} allowedRoles - One or more roles that are allowed
- */
 export function requireRole(...allowedRoles) {
   return (req, res, next) => {
-    // Ensure verifyToken was called first
     if (!req.user) {
       return res.status(401).json({
         error: "Unauthorized",
@@ -127,102 +97,56 @@ export function requireRole(...allowedRoles) {
       });
     }
 
-    const userRole = req.user.role;
-
-    // Check if user's role is in the allowed roles
-    if (!allowedRoles.includes(userRole)) {
-      console.log(
-        `⛔ Access denied: ${req.user.email} (${userRole}) attempted to access ${req.method} ${req.path}`,
-      );
-
+    if (!allowedRoles.includes(req.user.role)) {
       return res.status(403).json({
         error: "Forbidden",
-        message: `Insufficient permissions. Required role: ${allowedRoles.join(" or ")}. Your role: ${userRole}.`,
+        message: `Insufficient permissions. Required role: ${allowedRoles.join(" or ")}. Your role: ${req.user.role}.`,
       });
     }
-
-    // Log successful authorization
-    console.log(
-      `✅ Authorized: ${req.user.email} (${userRole}) accessing ${req.method} ${req.path}`,
-    );
 
     next();
   };
 }
 
-/**
- * Optional authentication - verifies token if provided, but allows anonymous access
- * Useful for endpoints that have different behavior for authenticated users
- *
- * Usage:
- *   app.get("/public", optionalAuth, (req, res) => {
- *     if (req.user) {
- *       // Authenticated user
- *     } else {
- *       // Anonymous user
- *     }
- *   });
- */
 export async function optionalAuth(req, res, next) {
   const authHeader = req.headers.authorization;
 
-  // If no token provided, continue without authentication
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     req.user = null;
     return next();
   }
 
-  // If token is provided, verify it
   try {
     const token = authHeader.split("Bearer ")[1];
     const decodedToken = await admin.auth().verifyIdToken(token);
 
+    const email = decodedToken.email || null;
+    const role = await getRoleFromUsersByEmail(email);
+
+    // If not in Users, treat as anonymous
+    if (!role) {
+      req.user = null;
+      return next();
+    }
+
     req.user = {
       uid: decodedToken.uid,
-      email: decodedToken.email,
-      role: decodedToken.role || "viewer",
+      email,
+      role,
       emailVerified: decodedToken.email_verified,
     };
-
-    console.log(`✅ Optional auth: ${req.user.email} (${req.user.role})`);
-  } catch (error) {
-    // Invalid token - treat as anonymous
-    console.log(
-      `⚠️  Optional auth failed, continuing as anonymous: ${error.message}`,
-    );
+  } catch {
     req.user = null;
   }
 
   next();
 }
 
-/**
- * Role hierarchy helper
- * Checks if a user's role meets or exceeds a required permission level
- *
- * Hierarchy: admin > viewer
- */
 export function hasRoleLevel(userRole, requiredRole) {
-  const hierarchy = {
-    admin: 2,
-    viewer: 1,
-  };
-
-  const userLevel = hierarchy[userRole] || 0;
-  const requiredLevel = hierarchy[requiredRole] || 0;
-
-  return userLevel >= requiredLevel;
+  const hierarchy = { admin: 2, viewer: 1 };
+  return (hierarchy[userRole] || 0) >= (hierarchy[requiredRole] || 0);
 }
 
-/**
- * Require minimum role level (hierarchical)
- * Allows roles at or above the specified level
- *
- * Usage:
- *   app.put("/courses/:id", verifyToken, requireMinRole('viewer'), (req, res) => {
- *     // Both 'viewer' and 'admin' can access
- *   });
- */
 export function requireMinRole(minRole) {
   return (req, res, next) => {
     if (!req.user) {

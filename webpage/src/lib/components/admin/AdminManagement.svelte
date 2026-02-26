@@ -11,7 +11,7 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { authStore, isAllowlistedAdmin } from '$lib/stores/auth';
+	import { authStore } from '$lib/stores/auth';
 	import { getAdmins, getAllUsers, promoteToAdmin, demoteToViewer } from '$lib/services/adminService';
 	import type { AdminUser } from '$lib/services/adminService';
 	import { logger } from '$lib/utils/logger';
@@ -108,11 +108,11 @@
 			return;
 		}
 
-		// Check if user is allowlisted
-		if (isAllowlistedAdmin(user.email)) {
-			toast.warning(`${user.email} is a permanent admin and cannot be demoted`);
-			return;
-		}
+		// // Check if user is allowlisted
+		// if (isAllowlistedAdmin(user.email)) {
+		// 	toast.warning(`${user.email} is a permanent admin and cannot be demoted`);
+		// 	return;
+		// } (DO IT L8tr)
 
 		if (!confirm(`Are you sure you want to demote ${user.email} from admin to viewer?`)) {
 			return;
@@ -194,7 +194,6 @@
 			</Table.Header>
 			<Table.Body>
 				{#each admins as admin (admin.uid)}
-					{@const isAllowlisted = isAllowlistedAdmin(admin.email)}
 					{@const isCurrentUser = admin.uid === $authStore.user?.uid}
 					<Table.Row>
 						<Table.Cell class="font-medium">
@@ -205,26 +204,13 @@
 						</Table.Cell>
 						<Table.Cell>{admin.displayName || 'No name'}</Table.Cell>
 						<Table.Cell>
-							{#if isAllowlisted}
-								<Badge variant="destructive">Permanent Admin</Badge>
-							{:else}
-								<Badge variant="secondary">Promoted Admin</Badge>
-							{/if}
+							<Badge variant="secondary"> Admin</Badge>
 						</Table.Cell>
 						<Table.Cell class="text-muted-foreground">
 							{formatDate(admin.lastSignIn)}
 						</Table.Cell>
 						<Table.Cell>
-							{#if isAllowlisted}
-								<Button
-									variant="ghost"
-									size="sm"
-									disabled
-									title="Permanent admins cannot be demoted"
-								>
-									Protected
-								</Button>
-							{:else if isCurrentUser}
+							{#if isCurrentUser}
 								<Button
 									variant="ghost"
 									size="sm"
@@ -253,10 +239,7 @@
 		<div class="stats">
 			<span>Total Admins: <strong>{admins.length}</strong></span>
 			<span>
-				Permanent: <strong>{admins.filter((a) => isAllowlistedAdmin(a.email)).length}</strong>
-			</span>
-			<span>
-				Promoted: <strong>{admins.filter((a) => !isAllowlistedAdmin(a.email)).length}</strong>
+				<strong>{admins.filter((a) => (a.email)).length}</strong>
 			</span>
 		</div>
 	{/if}
