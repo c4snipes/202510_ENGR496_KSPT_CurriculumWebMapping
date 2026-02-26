@@ -28,6 +28,30 @@ Outputs are written to:
 - If `GCS_OUTPUT_BUCKET` is set, outputs are also uploaded to:
   - `gs://<GCS_OUTPUT_BUCKET>/<GCS_OUTPUT_PREFIX>/<timestamp>/*.json`
 
+## Automated upload-to-analysis flow (admin uploads)
+The admin UI upload button posts files to `/admin/uploads`, which now:
+- Stores the file in Cloud Storage (`admin_uploads/...`)
+- Creates an `Admin_Uploads` Firestore document
+- Triggers Cloud Run Job `kspt-ai-alignment` automatically
+
+The job runs `run_gemini.py` in "admin upload mode" when these env vars are set:
+- `ADMIN_UPLOAD_BUCKET`
+- `ADMIN_UPLOAD_TARGET_PATH` (specific uploaded file path)
+
+In this mode, the runner:
+- Downloads the uploaded file from GCS
+- Generates chunks/prompt in memory
+- Calls Gemini
+- Uploads output JSON to `gs://<GCS_OUTPUT_BUCKET>/<GCS_OUTPUT_PREFIX>/<timestamp>/`
+
+Notes:
+- Automated mode supports `.pdf`, `.docx`, and `.doc`.
+- `.doc` parsing uses `antiword` (included in the Docker image).
+
+Required IAM:
+- Cloud Functions runtime service account needs permission to run Cloud Run jobs (`run.jobs.run`).
+- Cloud Run job runtime service account needs both read and write access on the bucket (for example: `roles/storage.objectViewer` and `roles/storage.objectCreator`).
+
 ## Docker (for Google Cloud hosting)
 This folder includes a Docker setup focused on the analysis pipeline.
 

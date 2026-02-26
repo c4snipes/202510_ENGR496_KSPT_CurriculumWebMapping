@@ -1,29 +1,75 @@
 #!/usr/bin/env python3
-"""Batch-run Gemini alignment over prepared prompts.
-
-Reads prompts from ai_alignment/prompts/*.txt and writes JSON outputs to
-ai_alignment/outputs/*.json. Requires GEMINI_API_KEY and GEMINI_MODEL in .env.
-"""
+"""Batch-run Gemini alignment over prepared prompts or uploaded admin docs."""
 from __future__ import annotations
 
 import json
 import os
 import pathlib
 import re
+import ssl
+import subprocess
 import sys
+import tempfile
+import textwrap
 import time
 import urllib.request
-import ssl
+import zipfile
 from datetime import datetime, timezone
+from xml.etree import ElementTree as ET
 
 import certifi
+import pdfplumber
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PROMPT_DIR = ROOT / "ai_alignment" / "prompts"
 OUT_DIR = ROOT / "ai_alignment" / "outputs"
 ENV_PATH = ROOT / ".env"
+STANDARDS_PATH = ROOT / "CAPTE Standards 7- Clay - Sheet1 (1).json"
+
+CHUNK_WORDS = 700
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+
+SYSTEM_PROMPT = (
+    "You are an accreditation analyst. Use ONLY the provided syllabus text chunks. "
+    "Do not infer beyond the text."
+)
+
+USER_PROMPT_TEMPLATE = """\
+Task: Map CAPTE Standard 7 codes to this course syllabus.
+
+Rules:
+- Use ONLY the provided chunks as evidence.
+- If the syllabus mentions a standard or objective by code (e.g., "7D2"), ignore the code itself and map based on the surrounding text meaning.
+- For each matched standard, provide at least one evidence quote (<=25 words) and the chunk_id.
+- Chunk headers include page numbers; use chunk_id as the evidence locator.
+- If no evidence exists, omit the standard.
+- Output JSON ONLY using the schema below.
+
+Schema:
+{{
+  "course": "<course name>",
+  "matched_standards": [
+    {{
+      "code": "7D#",
+      "description": "<standard description>",
+      "confidence": "low|medium|high",
+      "evidence": [
+        {{"chunk_id": "<id>", "quote": "<verbatim quote>"}}
+      ],
+      "rationale": "<1-2 sentences>"
+    }}
+  ]
+}}
+
+CAPTE Standards (code -> description):
+{standards_json}
+
+Course: {course_name}
+
+Syllabus chunks:
+{chunks_block}
+"""
 
 
 def load_env(path: pathlib.Path) -> dict:
@@ -39,11 +85,105 @@ def load_env(path: pathlib.Path) -> dict:
     return data
 
 
+def load_standards() -> dict:
+    raw = STANDARDS_PATH.read_text()
+    if not raw.strip().startswith("{"):
+        raw = "{" + raw
+    return json.loads(raw)
+
+
 def split_prompt(text: str) -> tuple[str, str]:
     parts = re.split(r"\n\n+", text.strip(), maxsplit=1)
     if len(parts) == 1:
         return "", parts[0]
     return parts[0], parts[1]
+
+
+def pages_from_pdf(path: pathlib.Path) -> list[tuple[int | None, str]]:
+    pages: list[tuple[int | None, str]] = []
+    with pdfplumber.open(str(path)) as pdf:
+        for idx, page in enumerate(pdf.pages, start=1):
+            t = page.extract_text() or ""
+            pages.append((idx, t))
+    return pages
+
+
+def text_from_docx(path: pathlib.Path) -> str:
+    texts: list[str] = []
+    with zipfile.ZipFile(path) as z:
+        xml = z.read("word/document.xml")
+    root_xml = ET.fromstring(xml)
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    for para in root_xml.findall(".//w:p", ns):
+        runs = [t.text for t in para.findall(".//w:t", ns) if t.text]
+        if runs:
+            texts.append("".join(runs))
+    return "\n".join(texts)
+
+
+def text_from_doc(path: pathlib.Path) -> str:
+    result = subprocess.run(
+        ["antiword", str(path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise ValueError(
+            f"antiword failed (exit {result.returncode}): {result.stderr.strip()}"
+        )
+    text = (result.stdout or "").strip()
+    if not text:
+        raise ValueError("antiword returned empty text.")
+    return text
+
+
+def clean_text(s: str) -> str:
+    s = s.replace("\u2019", "'")
+    s = re.sub(r"\s+", " ", s)
+    return s.strip()
+
+
+def chunk_text(s: str, chunk_words: int) -> list[str]:
+    words = s.split()
+    chunks = []
+    for i in range(0, len(words), chunk_words):
+        chunk = " ".join(words[i : i + chunk_words])
+        if chunk:
+            chunks.append(chunk)
+    return chunks
+
+
+def build_prompt_from_pages(
+    course_name: str,
+    pages: list[tuple[int | None, str]],
+    standards_json: str,
+) -> tuple[str, str]:
+    chunk_lines: list[str] = []
+    chunk_index = 1
+
+    for page_num, page_text in pages:
+        page_text = clean_text(page_text)
+        if not page_text:
+            continue
+        chunks = chunk_text(page_text, CHUNK_WORDS)
+        for ch in chunks:
+            chunk_id = f"c{chunk_index:03d}"
+            chunk_index += 1
+            wrapped = textwrap.fill(ch, width=100)
+            page_label = "N/A" if page_num is None else str(page_num)
+            chunk_lines.append(f"[{chunk_id} | page {page_label}] {wrapped}")
+
+    chunks_block = "\n\n".join(chunk_lines)
+    if not chunks_block:
+        chunks_block = "[c000 | page N/A] No extractable text."
+
+    user_prompt = USER_PROMPT_TEMPLATE.format(
+        standards_json=standards_json,
+        course_name=course_name,
+        chunks_block=chunks_block,
+    )
+    return SYSTEM_PROMPT, user_prompt
 
 
 def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) -> dict:
@@ -75,7 +215,6 @@ def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) 
 
 
 def extract_text(response: dict) -> str:
-    # Gemini returns candidates[0].content.parts[0].text
     try:
         return response["candidates"][0]["content"]["parts"][0]["text"]
     except Exception:
@@ -86,6 +225,7 @@ def upload_outputs_to_gcs(
     out_files: list[pathlib.Path],
     bucket_name: str,
     prefix: str,
+    run_stamp: str | None = None,
 ) -> None:
     try:
         from google.cloud import storage  # type: ignore
@@ -95,12 +235,12 @@ def upload_outputs_to_gcs(
 
     client = storage.Client()
     bucket = client.bucket(bucket_name)
-    run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    use_stamp = run_stamp or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     base_prefix = prefix.strip().strip("/")
     if base_prefix:
-        base_prefix = f"{base_prefix}/{run_stamp}"
+        base_prefix = f"{base_prefix}/{use_stamp}"
     else:
-        base_prefix = run_stamp
+        base_prefix = use_stamp
 
     uploaded = 0
     for path in out_files:
@@ -113,17 +253,55 @@ def upload_outputs_to_gcs(
     print(f"GCS upload complete: {uploaded} file(s) to gs://{bucket_name}/{base_prefix}/")
 
 
-def main() -> None:
-    env = load_env(ENV_PATH)
-    api_key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY")
-    model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-pro"
-    gcs_bucket = env.get("GCS_OUTPUT_BUCKET") or os.getenv("GCS_OUTPUT_BUCKET", "")
-    gcs_prefix = env.get("GCS_OUTPUT_PREFIX") or os.getenv("GCS_OUTPUT_PREFIX") or "ai_alignment/outputs"
+def sanitize_blob_stem(blob_name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", blob_name).strip("_")
 
-    if not api_key:
-        print("Missing GEMINI_API_KEY in .env or environment.")
-        sys.exit(1)
 
+def discover_admin_blob_names(
+    client,
+    bucket_name: str,
+    prefix: str,
+    target_blob: str,
+) -> list[str]:
+    if target_blob:
+        return [target_blob]
+
+    normalized = prefix.strip().strip("/")
+    if normalized:
+        normalized = f"{normalized}/"
+
+    names: list[str] = []
+    for blob in client.list_blobs(bucket_name, prefix=normalized):
+        name = blob.name or ""
+        if not name or name.endswith("/"):
+            continue
+        ext = pathlib.Path(name).suffix.lower()
+        if ext in {".pdf", ".docx", ".doc"}:
+            names.append(name)
+    return sorted(set(names))
+
+
+def load_blob_pages(client, bucket_name: str, blob_name: str) -> list[tuple[int | None, str]]:
+    ext = pathlib.Path(blob_name).suffix.lower()
+    if ext not in {".pdf", ".docx", ".doc"}:
+        raise ValueError(f"Unsupported extension for automated mode: {ext}")
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
+        tmp_path = pathlib.Path(tmp.name)
+
+    client.bucket(bucket_name).blob(blob_name).download_to_filename(str(tmp_path))
+
+    try:
+        if ext == ".pdf":
+            return pages_from_pdf(tmp_path)
+        if ext == ".docx":
+            return [(None, text_from_docx(tmp_path))]
+        return [(None, text_from_doc(tmp_path))]
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+def run_prompt_mode(api_key: str, model: str, gcs_bucket: str, gcs_prefix: str) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     prompt_files = sorted(PROMPT_DIR.glob("*.txt"))
@@ -139,7 +317,6 @@ def main() -> None:
         text = extract_text(response)
         out_path = OUT_DIR / f"{path.stem}.json"
 
-        # Best effort: save parsed JSON if model returns JSON; otherwise save raw text
         try:
             parsed = json.loads(text)
             out_path.write_text(json.dumps(parsed, indent=2))
@@ -147,12 +324,109 @@ def main() -> None:
             out_path.write_text(text or json.dumps(response, indent=2))
         out_files.append(out_path)
 
-        time.sleep(0.5)  # light rate-limit buffer
+        time.sleep(0.5)
 
     if gcs_bucket:
         upload_outputs_to_gcs(out_files, gcs_bucket, gcs_prefix)
 
     print("Done. Outputs in", OUT_DIR)
+
+
+def run_admin_upload_mode(
+    api_key: str,
+    model: str,
+    source_bucket: str,
+    source_prefix: str,
+    target_blob: str,
+    output_bucket: str,
+    output_prefix: str,
+) -> None:
+    try:
+        from google.cloud import storage  # type: ignore
+    except Exception as exc:
+        print("Admin-upload mode requires google-cloud-storage.", exc)
+        sys.exit(1)
+
+    client = storage.Client()
+    blob_names = discover_admin_blob_names(client, source_bucket, source_prefix, target_blob)
+    if not blob_names:
+        print("No admin uploads found to process.")
+        return
+
+    standards_json = json.dumps(load_standards(), indent=2)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_files: list[pathlib.Path] = []
+    run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+    for blob_name in blob_names:
+        try:
+            pages = load_blob_pages(client, source_bucket, blob_name)
+        except Exception as exc:
+            print(f"Skipping {blob_name}: {exc}")
+            continue
+
+        course_name = pathlib.Path(blob_name).name
+        system_prompt, user_prompt = build_prompt_from_pages(
+            course_name=course_name,
+            pages=pages,
+            standards_json=standards_json,
+        )
+
+        print("Running upload", blob_name)
+        response = call_gemini(api_key, model, system_prompt, user_prompt)
+        text = extract_text(response)
+
+        safe_stem = sanitize_blob_stem(pathlib.Path(blob_name).stem)
+        out_path = OUT_DIR / f"{safe_stem}.json"
+        try:
+            parsed = json.loads(text)
+            out_path.write_text(json.dumps(parsed, indent=2))
+        except Exception:
+            out_path.write_text(text or json.dumps(response, indent=2))
+        out_files.append(out_path)
+        time.sleep(0.5)
+
+    if not out_files:
+        print("No upload files were processed successfully.")
+        return
+
+    upload_outputs_to_gcs(out_files, output_bucket, output_prefix, run_stamp=run_stamp)
+    print(f"Processed {len(out_files)} uploaded file(s).")
+
+
+def main() -> None:
+    env = load_env(ENV_PATH)
+    api_key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY")
+    model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-pro"
+    gcs_bucket = env.get("GCS_OUTPUT_BUCKET") or os.getenv("GCS_OUTPUT_BUCKET", "")
+    gcs_prefix = env.get("GCS_OUTPUT_PREFIX") or os.getenv("GCS_OUTPUT_PREFIX") or "ai_alignment/outputs"
+
+    admin_bucket = env.get("ADMIN_UPLOAD_BUCKET") or os.getenv("ADMIN_UPLOAD_BUCKET", "")
+    admin_prefix = env.get("ADMIN_UPLOAD_PREFIX") or os.getenv("ADMIN_UPLOAD_PREFIX") or "admin_uploads/"
+    admin_target = env.get("ADMIN_UPLOAD_TARGET_PATH") or os.getenv("ADMIN_UPLOAD_TARGET_PATH", "")
+
+    if not api_key:
+        print("Missing GEMINI_API_KEY in .env or environment.")
+        sys.exit(1)
+
+    if admin_bucket or admin_target:
+        source_bucket = admin_bucket or gcs_bucket
+        if not source_bucket:
+            print("Admin-upload mode requested but ADMIN_UPLOAD_BUCKET is missing.")
+            sys.exit(1)
+        output_bucket = gcs_bucket or source_bucket
+        run_admin_upload_mode(
+            api_key=api_key,
+            model=model,
+            source_bucket=source_bucket,
+            source_prefix=admin_prefix,
+            target_blob=admin_target,
+            output_bucket=output_bucket,
+            output_prefix=gcs_prefix,
+        )
+        return
+
+    run_prompt_mode(api_key=api_key, model=model, gcs_bucket=gcs_bucket, gcs_prefix=gcs_prefix)
 
 
 if __name__ == "__main__":

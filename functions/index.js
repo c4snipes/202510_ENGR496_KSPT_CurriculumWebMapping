@@ -33,7 +33,7 @@ function getDb() {
 
 const app = express();
 app.use(cors({ origin: true }));
-app.use(express.json()); // Parse JSON request bodies
+app.use(express.json({ limit: "20mb" })); // Parse JSON request bodies
 
 // Apply rate limiting to all API routes
 app.use("/", apiRateLimit);
@@ -66,9 +66,118 @@ function createTTLCache(ttlMs) {
 
 const OBJECTIVE_TTL_MS = 10 * 60 * 1000;
 const STANDARD_TTL_MS = 10 * 60 * 1000;
+const MAX_ADMIN_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_ADMIN_UPLOAD_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
+const AI_ALIGNMENT_JOB_NAME =
+  process.env.AI_ALIGNMENT_JOB_NAME || "kspt-ai-alignment";
+const AI_ALIGNMENT_JOB_REGION =
+  process.env.AI_ALIGNMENT_JOB_REGION || "us-central1";
+const AI_ALIGNMENT_INPUT_PREFIX =
+  process.env.AI_ALIGNMENT_INPUT_PREFIX || "admin_uploads/";
+const AI_ALIGNMENT_OUTPUT_PREFIX =
+  process.env.AI_ALIGNMENT_OUTPUT_PREFIX || "ai_alignment/outputs";
 
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
+
+function getFileExtension(fileName = "") {
+  const idx = fileName.lastIndexOf(".");
+  if (idx < 0) return "";
+  return fileName.slice(idx + 1).toLowerCase();
+}
+
+function sanitizeFileName(fileName = "upload") {
+  return fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+}
+
+function normalizePrefix(prefix = "") {
+  return String(prefix).replace(/^\/+|\/+$/g, "");
+}
+
+function getProjectId() {
+  return (
+    process.env.GCLOUD_PROJECT ||
+    process.env.GCP_PROJECT ||
+    process.env.PROJECT_ID ||
+    ""
+  );
+}
+
+async function getMetadataAccessToken() {
+  const response = await fetch(
+    "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+    {
+      headers: { "Metadata-Flavor": "Google" },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch metadata token (HTTP ${response.status})`,
+    );
+  }
+
+  const payload = await response.json();
+  if (!payload?.access_token) {
+    throw new Error("Metadata token response did not include access_token");
+  }
+  return payload.access_token;
+}
+
+async function triggerAiAlignmentJob({ bucketName, storagePath, documentId }) {
+  const projectId = getProjectId();
+  if (!projectId) {
+    throw new Error("Missing project id in function runtime environment");
+  }
+
+  const token = await getMetadataAccessToken();
+  const jobUrl =
+    `https://run.googleapis.com/v2/projects/${projectId}` +
+    `/locations/${AI_ALIGNMENT_JOB_REGION}/jobs/${AI_ALIGNMENT_JOB_NAME}:run`;
+
+  const outputBucket = process.env.AI_ALIGNMENT_OUTPUT_BUCKET || bucketName;
+  const outputPrefix = normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX);
+
+  const envOverrides = [
+    { name: "ADMIN_UPLOAD_BUCKET", value: bucketName },
+    { name: "ADMIN_UPLOAD_PREFIX", value: normalizePrefix(AI_ALIGNMENT_INPUT_PREFIX) },
+    { name: "ADMIN_UPLOAD_TARGET_PATH", value: storagePath },
+    { name: "GCS_OUTPUT_BUCKET", value: outputBucket },
+    { name: "GCS_OUTPUT_PREFIX", value: outputPrefix },
+  ];
+
+  if (documentId) {
+    envOverrides.push({ name: "ADMIN_UPLOAD_DOC_ID", value: documentId });
+  }
+
+  const response = await fetch(jobUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      overrides: {
+        containerOverrides: [{ env: envOverrides }],
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const details = await response.text();
+    return {
+      ok: false,
+      statusCode: response.status,
+      error: details || `Cloud Run Job trigger failed (HTTP ${response.status})`,
+    };
+  }
+
+  const payload = await response.json();
+  return {
+    ok: true,
+    operationName: payload?.name || null,
+  };
+}
 
 // Bulk fetch objectives with caching
 async function getObjectivesBulkCached(objIds) {
@@ -1281,5 +1390,152 @@ app.get(
   },
 );
 
-export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);
+/**
+ * Upload admin documents (PDF/DOC/DOCX) to Cloud Storage.
+ * @route POST /admin/uploads
+ * @access Private - Admin only
+ */
+app.post(
+  "/admin/uploads",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Admin_Uploads"),
+  async (req, res) => {
+    try {
+      const { fileName, mimeType, fileContentBase64 } = req.body || {};
 
+      if (!fileName || !fileContentBase64) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "fileName and fileContentBase64 are required.",
+        });
+      }
+
+      const extension = getFileExtension(fileName);
+      if (!ALLOWED_ADMIN_UPLOAD_EXTENSIONS.has(extension)) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "Only PDF, DOC, and DOCX files are allowed.",
+        });
+      }
+
+      let fileBuffer;
+      try {
+        fileBuffer = Buffer.from(fileContentBase64, "base64");
+      } catch (error) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "Invalid base64 file payload.",
+        });
+      }
+
+      if (!fileBuffer || fileBuffer.length === 0) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "Uploaded file is empty.",
+        });
+      }
+
+      if (fileBuffer.length > MAX_ADMIN_UPLOAD_BYTES) {
+        return res.status(413).json({
+          error: "Payload too large",
+          message: "Maximum upload size is 10MB per file.",
+        });
+      }
+
+      const bucket = admin.storage().bucket();
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const randomSuffix = Math.random().toString(36).slice(2, 10);
+      const safeName = sanitizeFileName(fileName);
+      const inputPrefix = normalizePrefix(AI_ALIGNMENT_INPUT_PREFIX);
+      const storagePath = `${inputPrefix}/${timestamp}_${randomSuffix}_${safeName}`;
+
+      await bucket.file(storagePath).save(fileBuffer, {
+        resumable: false,
+        contentType: mimeType || "application/octet-stream",
+        metadata: {
+          metadata: {
+            originalFileName: fileName,
+            uploadedByUid: req.user.uid,
+            uploadedByEmail: req.user.email || "",
+          },
+        },
+      });
+
+      const documentRef = await getDb().collection("Admin_Uploads").add({
+        file_name: fileName,
+        file_extension: extension,
+        mime_type: mimeType || null,
+        size_bytes: fileBuffer.length,
+        storage_path: storagePath,
+        bucket_name: bucket.name,
+        uploaded_by_uid: req.user.uid,
+        uploaded_by_email: req.user.email || null,
+        uploaded_at: admin.firestore.FieldValue.serverTimestamp(),
+        analysis_status: "queued",
+      });
+
+      let analysis = {
+        status: "queued",
+        operationName: null,
+        error: null,
+      };
+
+      try {
+        const triggerResult = await triggerAiAlignmentJob({
+          bucketName: bucket.name,
+          storagePath,
+          documentId: documentRef.id,
+        });
+
+        if (triggerResult.ok) {
+          analysis = {
+            status: "triggered",
+            operationName: triggerResult.operationName,
+            error: null,
+          };
+        } else {
+          analysis = {
+            status: "trigger_failed",
+            operationName: null,
+            error: triggerResult.error || "Unknown trigger error",
+          };
+        }
+      } catch (triggerError) {
+        analysis = {
+          status: "trigger_failed",
+          operationName: null,
+          error: triggerError?.message || "Unknown trigger error",
+        };
+      }
+
+      await documentRef.set(
+        {
+          analysis_status: analysis.status,
+          analysis_operation_name: analysis.operationName || null,
+          analysis_error: analysis.error || null,
+          analysis_updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+
+      res.status(201).json({
+        success: true,
+        id: documentRef.id,
+        storagePath,
+        bucket: bucket.name,
+        sizeBytes: fileBuffer.length,
+        analysis,
+      });
+    } catch (error) {
+      console.error("Error uploading admin file:", error);
+      res.status(500).json({
+        error: "Upload failed",
+        message: "Unable to upload file. Please try again.",
+      });
+    }
+  },
+);
+
+export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);

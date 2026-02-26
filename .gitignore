@@ -42,6 +42,12 @@ firebase-debug.log*
 firebasekey.json
 *-service-account.json
 ds-kspt-*.json
+*firebase-adminsdk-*.json
+
+# Local secrets (keep out of git)
+.secrets/*
+!.secrets/.gitkeep
+!.secrets/README.md
 
 # Misc
 *.profraw

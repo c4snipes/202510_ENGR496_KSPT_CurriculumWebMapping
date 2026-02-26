@@ -157,10 +157,10 @@
 	let thresholdSaved = $state(false);
 
 	// Editable threshold values
-	let courseHigh = $state(DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT);
-	let courseLow = $state(DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT);
-	let standardHigh = $state(DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT);
-	let standardLow = $state(DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT);
+	let courseHigh = $state<number>(DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT);
+	let courseLow = $state<number>(DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT);
+	let standardHigh = $state<number>(DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT);
+	let standardLow = $state<number>(DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT);
 
 	// Load saved thresholds on mount (untrack prevents re-triggering from $state writes)
 	$effect(() => {

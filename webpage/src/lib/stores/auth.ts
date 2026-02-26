@@ -26,7 +26,8 @@ export const ADMIN_ALLOWLIST = [
 	'portert@uindy.edu',
 	'snipesc@uindy.edu',
 	'lkim@uindy.edu',
-	'daltonam@uindy.edu'
+	'daltonam@uindy.edu',
+	'vizcainom@uindy.edu'
 ];
 
 /**

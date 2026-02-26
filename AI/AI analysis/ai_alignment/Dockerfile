@@ -7,6 +7,7 @@ WORKDIR /app
 
 # Minimal system packages used by pdfplumber/pypdfium2 runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    antiword \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 

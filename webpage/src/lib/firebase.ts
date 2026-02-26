@@ -12,7 +12,7 @@ const firebaseConfig = {
 
 // Validate configuration
 if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
-	throw new Error('Missing Firebase configuration. Run: npm run fetch-secrets');
+	throw new Error('Missing Firebase configuration. Set webpage/.env.local with PUBLIC_FIREBASE_API_KEY, PUBLIC_FIREBASE_AUTH_DOMAIN, and PUBLIC_FIREBASE_PROJECT_ID.');
 }
 
 // Log configuration in development
