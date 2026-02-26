@@ -3,13 +3,8 @@ import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
 import { createHash } from "crypto";
-import fs from "fs/promises";
-import path from "path";
-import os from "os";
-import { execFile } from "child_process";
-import { promisify } from "util";
+import { inflateRawSync, inflateSync } from "zlib";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { fileURLToPath } from "url";
 import { defineSecret } from "firebase-functions/params";
 
 
@@ -78,8 +73,6 @@ const STANDARD_TTL_MS = 10 * 60 * 1000;
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
 const GEMINI = defineSecret("GEMINI");
-const execFileAsync = promisify(execFile);
-const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
 // Bulk fetch objectives with caching
 async function getObjectivesBulkCached(objIds) {
@@ -157,55 +150,202 @@ app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
   }
 });
 
-async function runCaptePdfToJson(inputPdfPath, outputJsonPath) {
-    const scriptPath = path.join(moduleDir, "captejson.py");
-  //const scriptPath = path.resolve(process.cwd(), "captejson.py");
-  /* const pythonCode = [
-    "from captejson import extract_capte_standards_v2",
-    "import sys",
-    "extract_capte_standards_v2(sys.argv[1], sys.argv[2])",
-  ].join(";");
-  */
-
-  try {
-    await execFileAsync(
-      "python3",
-      [scriptPath, inputPdfPath, outputJsonPath],
-      {
-        cwd: path.dirname(scriptPath),
-        timeout: 120000,
-      },
-    );
-  } catch (err) {
-    if (err?.code === "ENOENT") {
-      throw new Error("python3 is not available in the functions runtime");
+function decodePdfString(value) {
+  let out = "";
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch !== "\\") {
+      out += ch;
+      continue;
     }
-    throw new Error(
-      `CAPTE PDF parsing failed. Ensure python dependencies are installed (pdfplumber): ${err.message}`,
-    );
+
+    const next = value[i + 1];
+    if (next === undefined) break;
+
+    if (/[0-7]/.test(next)) {
+      let oct = next;
+      if (/[0-7]/.test(value[i + 2] || "")) oct += value[i + 2];
+      if (/[0-7]/.test(value[i + 3] || "")) oct += value[i + 3];
+      out += String.fromCharCode(Number.parseInt(oct, 8));
+      i += oct.length;
+      continue;
+    }
+
+    const escapes = {
+      n: "\n",
+      r: "\r",
+      t: "\t",
+      b: "\b",
+      f: "\f",
+      "(": "(",
+      ")": ")",
+      "\\": "\\",
+    };
+    out += escapes[next] ?? next;
+    i += 1;
   }
+  return out;
 }
 
-function normalizeCapteJson(parsedJson) {
-  if (!parsedJson || typeof parsedJson !== "object" || Array.isArray(parsedJson)) {
-    return [];
+function decodePdfHexString(value) {
+  const clean = String(value || "").replace(/\s+/g, "");
+  if (!clean) return "";
+
+  const even = clean.length % 2 === 0 ? clean : `${clean}0`;
+  let out = "";
+
+  for (let i = 0; i < even.length; i += 2) {
+    const byte = Number.parseInt(even.slice(i, i + 2), 16);
+    if (!Number.isNaN(byte)) out += String.fromCharCode(byte);
+  }
+  return out;
+}
+
+function extractTextFromPdfOperators(source) {
+  const output = [];
+  const textBlocks = source.match(/BT[\s\S]*?ET/g) || [];
+
+  for (const block of textBlocks) {
+    const scalarMatches =
+      block.match(/\((?:\\.|[^\\)])*\)\s*(?:Tj|')/g) || [];
+    for (const match of scalarMatches) {
+      const literal = match.match(/\(([\s\S]*)\)\s*(?:Tj|')/)?.[1] || "";
+      output.push(decodePdfString(literal));
+    }
+
+    const hexScalarMatches = block.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/g) || [];
+    for (const match of hexScalarMatches) {
+      const hex = match.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/)?.[1] || "";
+      output.push(decodePdfHexString(hex));
+    }
+
+    const arrayMatches = block.match(/\[(.*?)\]\s*(?:TJ|")/gs) || [];
+    for (const match of arrayMatches) {
+      const content = match.match(/\[(.*?)\]\s*(?:TJ|")/s)?.[1] || "";
+      const parts = content.match(/\((?:\\.|[^\\)])*\)|<([0-9A-Fa-f\s]+)>/g) || [];
+      for (const part of parts) {
+        if (part.startsWith("(")) {
+          output.push(decodePdfString(part.slice(1, -1)));
+        } else if (part.startsWith("<")) {
+          output.push(decodePdfHexString(part.slice(1, -1)));
+        }
+      }
+    }
   }
 
-  const rows = [];
-  for (const [code, entry] of Object.entries(parsedJson)) {
-    const objectiveCode = String(
-      entry?.objective_code ?? code ?? "",
-    ).trim();
-    const objectiveText = String(entry?.objective_text ?? "").trim();
+  return output.join("\n");
+}
 
-    if (!objectiveCode || !objectiveText) continue;
+function extractPdfText(pdfBuffer) {
+  const raw = pdfBuffer.toString("latin1");
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  const extracted = [];
+  let match;
 
-    rows.push({
-      objective_code: objectiveCode,
-      objective_text: objectiveText,
-    });
+  while ((match = streamRegex.exec(raw)) !== null) {
+    const streamRaw = match[1];
+    const streamBuffer = Buffer.from(streamRaw, "latin1");
+
+    let decoded = streamRaw;
+    try {
+      decoded = inflateSync(streamBuffer).toString("latin1");
+    } catch {
+      try {
+        decoded = inflateRawSync(streamBuffer).toString("latin1");
+      } catch {
+        decoded = streamRaw;
+      }
+    }
+
+    const text = extractTextFromPdfOperators(decoded);
+    if (text.trim()) extracted.push(text);
   }
-  return rows;
+
+  if (extracted.length === 0) {
+    const fallback = extractTextFromPdfOperators(raw);
+    if (fallback.trim()) extracted.push(fallback);
+  }
+
+  return extracted.join("\n");
+}
+
+function parseCapteStandardsFromText(pdfText) {
+  const standardsData = {};
+  const standardPattern = /^\s*(?<code>\d+[A-Z]+[\w.]*)\s+(?<text>.*)$/;
+  const bulletPattern = /^\s*[•\-–o]\s+(?<itemText>.*)$/;
+
+  let currentCode = null;
+  let currentPreamble = [];
+  let currentListItems = [];
+  let isCollectingBullets = false;
+
+  const saveStandard = (code, preambleLines, listItems) => {
+    const fullPreamble = preambleLines.join(" ").trim();
+
+    if (!listItems.length) {
+      standardsData[code] = {
+        objective_text: fullPreamble,
+        objective_code: code,
+      };
+      return;
+    }
+
+    for (let i = 0; i < listItems.length; i += 1) {
+      const subCode = `${code}.${String(i + 1).padStart(2, "0")}`;
+      const combinedText = `${fullPreamble} ${listItems[i]}`.trim();
+      standardsData[subCode] = {
+        objective_text: combinedText,
+        objective_code: subCode,
+      };
+    }
+  };
+
+  const lines = String(pdfText || "")
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd());
+
+  for (const line of lines) {
+    const stdMatch = line.match(standardPattern);
+    const bulletMatch = line.match(bulletPattern);
+
+    if (stdMatch?.groups) {
+      if (currentCode) {
+        saveStandard(currentCode, currentPreamble, currentListItems);
+      }
+
+      currentCode = stdMatch.groups.code;
+      const initialText = String(stdMatch.groups.text || "").trim();
+      currentPreamble = initialText ? [initialText] : [];
+      currentListItems = [];
+      isCollectingBullets = false;
+      continue;
+    }
+
+    if (bulletMatch?.groups && currentCode) {
+      isCollectingBullets = true;
+      currentListItems.push(String(bulletMatch.groups.itemText || "").trim());
+      continue;
+    }
+
+    if (!currentCode) continue;
+    const cleanLine = line.trim();
+    if (!cleanLine) continue;
+
+    if (isCollectingBullets && currentListItems.length > 0) {
+      currentListItems[currentListItems.length - 1] += ` ${cleanLine}`;
+    } else {
+      currentPreamble.push(cleanLine);
+    }
+  }
+
+  if (currentCode) {
+    saveStandard(currentCode, currentPreamble, currentListItems);
+  }
+
+  return Object.values(standardsData).filter(
+    (row) => row?.objective_code && row?.objective_text,
+  );
 }
 
 async function clearCollection(collectionName) {
@@ -252,7 +392,7 @@ app.get("/client_mappings", optionalAuth, async (req, res) => {
  */
 app.post(
   "/client_mappings",
-  //strictRateLimit,
+  strictRateLimit,
   verifyToken,
   requireRole("admin"),
   auditLog("create", "Client_Mappings"),
@@ -902,7 +1042,6 @@ app.post(
  */
 app.post(
   "/capte/import-pdf",
-  strictRateLimit,
   verifyToken,
   requireRole("admin"),
   auditLog("create", "Test_Capte"),
@@ -942,39 +1081,31 @@ app.post(
       }
     }
 
-    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "capte-import-"));
-    const inputName = hasStoragePath ?
-      path.basename(storagePath) :
-      path.basename(String(fileName || "uploaded-capte.pdf"));
-    const inputPdfPath = path.join(tempDir, inputName);
-    const outputJsonPath = path.join(tempDir, "capte-output.json");
-
     try {
+      let pdfBuffer;
+
       if (hasStoragePath) {
         const storage = admin.storage();
         const activeBucket = bucket ?
           storage.bucket(bucket) :
           storage.bucket();
-        await activeBucket.file(storagePath).download({ destination: inputPdfPath });
+        const [downloaded] = await activeBucket.file(storagePath).download();
+        pdfBuffer = downloaded;
       } else {
         const sanitizedBase64 = String(pdfBase64)
           .replace(/^data:application\/pdf;base64,/, "")
           .trim();
-        const pdfBuffer = Buffer.from(sanitizedBase64, "base64");
+        pdfBuffer = Buffer.from(sanitizedBase64, "base64");
         if (!pdfBuffer.length) {
           return res.status(400).json({
             error: "Validation error",
             message: "pdfBase64 is empty or invalid",
           });
         }
-        await fs.writeFile(inputPdfPath, pdfBuffer);
       }
 
-      await runCaptePdfToJson(inputPdfPath, outputJsonPath);
-
-      const rawJson = await fs.readFile(outputJsonPath, "utf8");
-      const parsed = JSON.parse(rawJson);
-      const standards = normalizeCapteJson(parsed);
+      const extractedText = extractPdfText(pdfBuffer);
+      const standards = parseCapteStandardsFromText(extractedText);
 
       if (standards.length === 0) {
         return res.status(422).json({
@@ -1018,7 +1149,7 @@ app.post(
 
       return res.json({
         success: true,
-        message: "CAPTE PDF converted and imported successfully",
+        message: "CAPTE PDF parsed and imported successfully",
         summary: {
           source: hasStoragePath ?
             storagePath :
@@ -1034,8 +1165,6 @@ app.post(
         error: "Import failed",
         message: err.message,
       });
-    } finally {
-      await fs.rm(tempDir, { recursive: true, force: true });
     }
   },
 );
