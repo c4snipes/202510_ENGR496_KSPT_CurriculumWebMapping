@@ -19,7 +19,7 @@ export interface AuthState {
 	error: string | null;
 }
 
-const API_BASE = '/api';
+const API_BASE = 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
 
 const initialState: AuthState = {
 	user: null,
@@ -32,7 +32,7 @@ const initialState: AuthState = {
 export const authStore = writable<AuthState>(initialState);
 
 async function fetchRoleFromBackend(token: string): Promise<UserRole> {
-	const res = await fetch(`${API_BASE}/role`, {
+	const res = await fetch(`${API_BASE}/auth/me`, {
 		method: 'GET',
 		headers: { Authorization: `Bearer ${token}` }
 	});

@@ -12,7 +12,6 @@ import {
   optionalAuth,
   requireRole,
   auditLog,
-  isAllowlistedAdmin,
 } from "./middleware/auth.js";
 import { apiRateLimit, strictRateLimit } from "./middleware/rateLimiter.js";
 import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
@@ -33,8 +32,9 @@ function getDb() {
 }
 
 const app = express();
-app.use(cors({ origin: true }));
-app.use(express.json()); // Parse JSON request bodies
+app.use(cors({ origin: 'https://engr49x-kspt.web.app' }));
+app.options('*', cors({ origin: 'https://engr49x-kspt.web.app' }));
+app.use(express.json());
 
 // Apply rate limiting to all API routes
 app.use("/", apiRateLimit);
@@ -976,6 +976,16 @@ app.get("/course_objectives", optionalAuth, async (req, res) => {
   }
 });
 
+app.get("/role", optionalAuth, async (req, res) => {
+  try {
+    const snapshot = await getDb().collection("/role").get();
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 function sanitizeJsonResponse(rawText) {
   if (typeof rawText !== "string") return "{}";
   const trimmed = rawText.trim();
@@ -1449,9 +1459,6 @@ app.get("/admin/users", verifyToken, requireRole("admin"), async (req, res) => {
     const users = listUsersResult.users.map((user) => {
       // Apply allowlist logic: allowlisted admins always show as admin
       let role = user.customClaims?.role || "viewer";
-      if (isAllowlistedAdmin(user.email)) {
-        role = "admin";
-      }
 
       return {
         uid: user.uid,
@@ -1498,17 +1505,6 @@ app.put(
 
       const user = await admin.auth().getUser(uid);
       const oldRole = user.customClaims?.role || "viewer";
-
-      // Protect allowlisted admins from role changes
-      if (isAllowlistedAdmin(user.email)) {
-        console.log(
-          `⛔ Blocked attempt by ${req.user.email} to change role of allowlisted admin: ${user.email}`,
-        );
-        return res.status(403).json({
-          error: "Forbidden",
-          message: `Cannot modify role of allowlisted admin: ${user.email}`,
-        });
-      }
 
       await admin.auth().setCustomUserClaims(uid, { role });
 
@@ -1610,17 +1606,6 @@ app.delete(
 
       const user = await admin.auth().getUser(uid);
 
-      // Protect allowlisted admins from deletion
-      if (isAllowlistedAdmin(user.email)) {
-        console.log(
-          `⛔ Blocked attempt by ${req.user.email} to delete allowlisted admin: ${user.email}`,
-        );
-        return res.status(403).json({
-          error: "Forbidden",
-          message: `Cannot delete allowlisted admin: ${user.email}`,
-        });
-      }
-
       await admin.auth().deleteUser(uid);
 
       console.log(`✅ User deleted by ${req.user.email}: ${user.email}`);
@@ -1647,14 +1632,11 @@ app.get("/auth/me", verifyToken, async (req, res) => {
     const user = req.user;
 
     // Check if user is an allowlisted admin
-    const isAllowlisted = isAllowlistedAdmin(user.email);
-
     res.json({
       uid: user.uid,
       email: user.email,
       displayName: user.email?.split("@")[0] || "User",
       role: user.role || "viewer",
-      isAllowlistedAdmin: isAllowlisted,
       emailVerified: user.email_verified || false,
     });
   } catch (error) {

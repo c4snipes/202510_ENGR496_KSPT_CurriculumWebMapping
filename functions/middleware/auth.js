@@ -4,14 +4,15 @@ import admin from "firebase-admin";
 
 export { auditLog, captureOriginal } from "./auditLog.js";
 
-const db = admin.firestore();
-
+function getDb() {
+  return admin.firestore();
+}
 async function getRoleFromUsersByEmail(email) {
   if (!email) return null;
 
   const emailLower = String(email).toLowerCase();
 
-  const snap = await db
+const snap = await getDb()
     .collection("Users")
     .where("email", "==", emailLower)
     .limit(1)
