@@ -3,13 +3,8 @@ import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
 import { createHash } from "crypto";
-import fs from "fs/promises";
-import path from "path";
-import os from "os";
-import { execFile } from "child_process";
-import { promisify } from "util";
+import { inflateRawSync, inflateSync } from "zlib";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { fileURLToPath } from "url";
 import { defineSecret } from "firebase-functions/params";
 
 
@@ -78,8 +73,14 @@ const STANDARD_TTL_MS = 10 * 60 * 1000;
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
 const GEMINI = defineSecret("GEMINI");
-const execFileAsync = promisify(execFile);
-const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+let _pdfParse = null;
+
+async function getPdfParse() {
+  if (_pdfParse) return _pdfParse;
+  const mod = await import("pdf-parse");
+  _pdfParse = mod?.default || mod;
+  return _pdfParse;
+}
 
 // Bulk fetch objectives with caching
 async function getObjectivesBulkCached(objIds) {
@@ -157,54 +158,441 @@ app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
   }
 });
 
-async function runCaptePdfToJson(inputPdfPath, outputJsonPath) {
-    const scriptPath = path.join(moduleDir, "captejson.py");
-  //const scriptPath = path.resolve(process.cwd(), "captejson.py");
-  /* const pythonCode = [
-    "from captejson import extract_capte_standards_v2",
-    "import sys",
-    "extract_capte_standards_v2(sys.argv[1], sys.argv[2])",
-  ].join(";");
-  */
-
-  try {
-    await execFileAsync(
-      "python3",
-      [scriptPath, inputPdfPath, outputJsonPath],
-      {
-        cwd: path.dirname(scriptPath),
-        timeout: 120000,
-      },
-    );
-  } catch (err) {
-    if (err?.code === "ENOENT") {
-      throw new Error("python3 is not available in the functions runtime");
+function decodePdfString(value) {
+  let out = "";
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch !== "\\") {
+      out += ch;
+      continue;
     }
-    throw new Error(
-      `CAPTE PDF parsing failed. Ensure python dependencies are installed (pdfplumber): ${err.message}`,
-    );
+
+    const next = value[i + 1];
+    if (next === undefined) break;
+
+    if (/[0-7]/.test(next)) {
+      let oct = next;
+      if (/[0-7]/.test(value[i + 2] || "")) oct += value[i + 2];
+      if (/[0-7]/.test(value[i + 3] || "")) oct += value[i + 3];
+      out += String.fromCharCode(Number.parseInt(oct, 8));
+      i += oct.length;
+      continue;
+    }
+
+    const escapes = {
+      n: "\n",
+      r: "\r",
+      t: "\t",
+      b: "\b",
+      f: "\f",
+      "(": "(",
+      ")": ")",
+      "\\": "\\",
+    };
+    out += escapes[next] ?? next;
+    i += 1;
   }
+  return out;
 }
 
-function normalizeCapteJson(parsedJson) {
-  if (!parsedJson || typeof parsedJson !== "object" || Array.isArray(parsedJson)) {
-    return [];
+function decodePdfHexString(value) {
+  const clean = String(value || "").replace(/\s+/g, "");
+  if (!clean) return "";
+
+  const even = clean.length % 2 === 0 ? clean : `${clean}0`;
+  let out = "";
+
+  for (let i = 0; i < even.length; i += 2) {
+    const byte = Number.parseInt(even.slice(i, i + 2), 16);
+    if (!Number.isNaN(byte)) out += String.fromCharCode(byte);
+  }
+  return out;
+}
+
+function parseUnicodeCodepoints(hexText) {
+  const clean = String(hexText || "").replace(/\s+/g, "");
+  if (!clean) return "";
+
+  let out = "";
+  for (let i = 0; i + 4 <= clean.length; i += 4) {
+    const codepoint = Number.parseInt(clean.slice(i, i + 4), 16);
+    if (!Number.isNaN(codepoint)) {
+      out += String.fromCodePoint(codepoint);
+    }
+  }
+  return out;
+}
+
+function buildToUnicodeMapFromCMap(cmapText) {
+  const map = new Map();
+  const source = String(cmapText || "");
+  if (!source) return map;
+
+  const bfcharBlockRegex = /\bbeginbfchar\b([\s\S]*?)\bendbfchar\b/g;
+  let bfcharBlock;
+  while ((bfcharBlock = bfcharBlockRegex.exec(source)) !== null) {
+    const body = bfcharBlock[1] || "";
+    const pairRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let pair;
+    while ((pair = pairRegex.exec(body)) !== null) {
+      const src = String(pair[1] || "").toUpperCase();
+      const dst = parseUnicodeCodepoints(pair[2]);
+      if (src && dst) map.set(src, dst);
+    }
   }
 
-  const rows = [];
-  for (const [code, entry] of Object.entries(parsedJson)) {
-    const objectiveCode = String(
-      entry?.objective_code ?? code ?? "",
-    ).trim();
-    const objectiveText = String(entry?.objective_text ?? "").trim();
+  const bfrangeBlockRegex = /\bbeginbfrange\b([\s\S]*?)\bendbfrange\b/g;
+  let bfrangeBlock;
+  while ((bfrangeBlock = bfrangeBlockRegex.exec(source)) !== null) {
+    const body = bfrangeBlock[1] || "";
 
-    if (!objectiveCode || !objectiveText) continue;
+    const directRangeRegex =
+      /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let directRange;
+    while ((directRange = directRangeRegex.exec(body)) !== null) {
+      const startHex = String(directRange[1] || "").toUpperCase();
+      const endHex = String(directRange[2] || "").toUpperCase();
+      const baseHex = String(directRange[3] || "").toUpperCase();
 
-    rows.push({
-      objective_code: objectiveCode,
+      const start = Number.parseInt(startHex, 16);
+      const end = Number.parseInt(endHex, 16);
+      const base = Number.parseInt(baseHex, 16);
+      const width = startHex.length;
+
+      if (Number.isNaN(start) || Number.isNaN(end) || Number.isNaN(base) || end < start) {
+        continue;
+      }
+
+      for (let i = 0; i <= end - start; i += 1) {
+        const src = (start + i).toString(16).toUpperCase().padStart(width, "0");
+        const dst = String.fromCodePoint(base + i);
+        map.set(src, dst);
+      }
+    }
+
+    const arrayRangeRegex =
+      /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]*?)\]/g;
+    let arrayRange;
+    while ((arrayRange = arrayRangeRegex.exec(body)) !== null) {
+      const startHex = String(arrayRange[1] || "").toUpperCase();
+      const endHex = String(arrayRange[2] || "").toUpperCase();
+      const arrBody = String(arrayRange[3] || "");
+
+      const start = Number.parseInt(startHex, 16);
+      const end = Number.parseInt(endHex, 16);
+      const width = startHex.length;
+      if (Number.isNaN(start) || Number.isNaN(end) || end < start) continue;
+
+      const dstCodes = arrBody.match(/<([0-9A-Fa-f]+)>/g) || [];
+      for (let i = 0; i < dstCodes.length && start + i <= end; i += 1) {
+        const src = (start + i).toString(16).toUpperCase().padStart(width, "0");
+        const rawDst = dstCodes[i].slice(1, -1);
+        const dst = parseUnicodeCodepoints(rawDst);
+        if (dst) map.set(src, dst);
+      }
+    }
+  }
+
+  return map;
+}
+
+function decodePdfHexStringWithMap(value, unicodeMap) {
+  const clean = String(value || "").replace(/\s+/g, "").toUpperCase();
+  if (!clean) return "";
+  const keyLengths = unicodeMap ?
+    Array.from(new Set(Array.from(unicodeMap.keys()).map((k) => k.length)))
+      .filter((n) => n > 0)
+      .sort((a, b) => b - a) :
+    [4, 2];
+
+  let out = "";
+  let i = 0;
+  while (i < clean.length) {
+    let mapped = false;
+    for (const width of keyLengths) {
+      const candidate = clean.slice(i, i + width);
+      if (candidate.length === width && unicodeMap?.has(candidate)) {
+        out += unicodeMap.get(candidate);
+        i += width;
+        mapped = true;
+        break;
+      }
+    }
+    if (mapped) continue;
+
+    const chunk4 = clean.slice(i, i + 4);
+    const chunk2 = clean.slice(i, i + 2);
+
+    if (chunk4.length === 4) {
+      const cp = Number.parseInt(chunk4, 16);
+      if (!Number.isNaN(cp)) {
+        out += String.fromCodePoint(cp);
+        i += 4;
+        continue;
+      }
+    }
+
+    const cp = Number.parseInt(chunk2, 16);
+    if (!Number.isNaN(cp)) out += String.fromCharCode(cp);
+    i += 2;
+  }
+
+  return out;
+}
+
+async function extractPdfTextWithPdfParse(pdfBuffer) {
+  const parse = await getPdfParse();
+  const parsed = await parse(pdfBuffer);
+  return String(parsed?.text || "");
+}
+
+function scoreExtractedTextReadability(rows) {
+  const sampleText = rows
+    .slice(0, 25)
+    .map((row) => String(row?.objective_text || ""))
+    .join(" ");
+  const total = sampleText.length;
+  if (!total) return { score: 0, total: 0 };
+
+  const lettersDigits = (sampleText.match(/[A-Za-z0-9]/g) || []).length;
+  const controlChars = (sampleText.match(/[\x00-\x08\x0E-\x1F\x7F]/g) || []).length;
+  const punctuation = (sampleText.match(/[^\w\s]/g) || []).length;
+
+  const score =
+    lettersDigits / total -
+    punctuation / total * 0.35 -
+    controlChars / total * 1.5;
+  return { score, total };
+}
+
+function extractTextFromPdfOperators(source, unicodeMap) {
+  const output = [];
+  const textBlocks = source.match(/BT[\s\S]*?ET/g) || [];
+
+  for (const block of textBlocks) {
+    const scalarMatches =
+      block.match(/\((?:\\.|[^\\)])*\)\s*(?:Tj|')/g) || [];
+    for (const match of scalarMatches) {
+      const literal = match.match(/\(([\s\S]*)\)\s*(?:Tj|')/)?.[1] || "";
+      output.push(decodePdfString(literal));
+    }
+
+    const hexScalarMatches = block.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/g) || [];
+    for (const match of hexScalarMatches) {
+      const hex = match.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/)?.[1] || "";
+      output.push(decodePdfHexStringWithMap(hex, unicodeMap) || decodePdfHexString(hex));
+    }
+
+    const arrayMatches = block.match(/\[(.*?)\]\s*(?:TJ|")/gs) || [];
+    for (const match of arrayMatches) {
+      const content = match.match(/\[(.*?)\]\s*(?:TJ|")/s)?.[1] || "";
+      const parts = content.match(/\((?:\\.|[^\\)])*\)|<([0-9A-Fa-f\s]+)>/g) || [];
+      for (const part of parts) {
+        if (part.startsWith("(")) {
+          output.push(decodePdfString(part.slice(1, -1)));
+        } else if (part.startsWith("<")) {
+          const hex = part.slice(1, -1);
+          output.push(decodePdfHexStringWithMap(hex, unicodeMap) || decodePdfHexString(hex));
+        }
+      }
+    }
+  }
+
+  return output.join("\n");
+}
+
+function extractPdfText(pdfBuffer) {
+  const raw = pdfBuffer.toString("latin1");
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  const extracted = [];
+  const decodedStreams = [];
+  let match;
+
+  while ((match = streamRegex.exec(raw)) !== null) {
+    const streamRaw = match[1];
+    const streamBuffer = Buffer.from(streamRaw, "latin1");
+
+    let decoded = streamRaw;
+    try {
+      decoded = inflateSync(streamBuffer).toString("latin1");
+    } catch {
+      try {
+        decoded = inflateRawSync(streamBuffer).toString("latin1");
+      } catch {
+        decoded = streamRaw;
+      }
+    }
+
+    decodedStreams.push(decoded);
+  }
+
+  const unicodeMap = new Map();
+  for (const decoded of decodedStreams) {
+    if (!decoded.includes("begincmap")) continue;
+    const cmap = buildToUnicodeMapFromCMap(decoded);
+    for (const [k, v] of cmap.entries()) {
+      unicodeMap.set(k, v);
+    }
+  }
+
+  for (const decoded of decodedStreams) {
+    const text = extractTextFromPdfOperators(decoded, unicodeMap);
+    if (text.trim()) extracted.push(text);
+  }
+
+  if (extracted.length === 0) {
+    const fallback = extractTextFromPdfOperators(raw, unicodeMap);
+    if (fallback.trim()) extracted.push(fallback);
+  }
+
+  return extracted.join("\n");
+}
+
+function parseCapteStandardsFromText(pdfText) {
+  const standardsData = {};
+  const standardPattern = /^\s*(?<code>\d+[A-Z]+[\w.]*)\s+(?<text>.*)$/;
+  const looseStandardPattern =
+    /^\s*(?<code>(?:\d\s*){1,4}(?:[A-Z]\s*){1,4}(?:[\d.]\s*){0,12})\s+(?<text>.*)$/;
+  const bulletPattern = /^\s*[•\-–o]\s+(?<itemText>.*)$/;
+
+  let currentCode = null;
+  let currentPreamble = [];
+  let currentListItems = [];
+  let isCollectingBullets = false;
+
+  const normalizeCandidateCode = (rawCode) => {
+    const compact = String(rawCode || "")
+      .toUpperCase()
+      .replace(/\s+/g, "")
+      .replace(/\.+/g, ".");
+    return compact;
+  };
+
+  const normalizeObjectiveText = (rawText) =>
+    String(rawText || "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const saveStandard = (code, preambleLines, listItems) => {
+    const normalizedCode = normalizeCandidateCode(code);
+    const fullPreamble = normalizeObjectiveText(preambleLines.join(" "));
+
+    if (!normalizedCode || !fullPreamble) return;
+
+    if (!listItems.length) {
+      standardsData[normalizedCode] = {
+        objective_text: fullPreamble,
+        objective_code: normalizedCode,
+      };
+      return;
+    }
+
+    for (let i = 0; i < listItems.length; i += 1) {
+      const subCode = `${normalizedCode}.${String(i + 1).padStart(2, "0")}`;
+      const combinedText = normalizeObjectiveText(`${fullPreamble} ${listItems[i]}`);
+      standardsData[subCode] = {
+        objective_text: combinedText,
+        objective_code: subCode,
+      };
+    }
+  };
+
+  const lines = String(pdfText || "")
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd());
+
+  for (const line of lines) {
+    const stdMatch = line.match(standardPattern);
+    const looseStdMatch = line.match(looseStandardPattern);
+    const bulletMatch = line.match(bulletPattern);
+
+    if (stdMatch?.groups || looseStdMatch?.groups) {
+      if (currentCode) {
+        saveStandard(currentCode, currentPreamble, currentListItems);
+      }
+
+      const codeRaw = stdMatch?.groups?.code || looseStdMatch?.groups?.code || "";
+      currentCode = normalizeCandidateCode(codeRaw);
+      const initialText = normalizeObjectiveText(
+        stdMatch?.groups?.text || looseStdMatch?.groups?.text || "",
+      );
+      currentPreamble = initialText ? [initialText] : [];
+      currentListItems = [];
+      isCollectingBullets = false;
+      continue;
+    }
+
+    if (bulletMatch?.groups && currentCode) {
+      isCollectingBullets = true;
+      currentListItems.push(String(bulletMatch.groups.itemText || "").trim());
+      continue;
+    }
+
+    if (!currentCode) continue;
+    const cleanLine = line.trim();
+    if (!cleanLine) continue;
+
+    if (isCollectingBullets && currentListItems.length > 0) {
+      currentListItems[currentListItems.length - 1] += ` ${cleanLine}`;
+    } else {
+      currentPreamble.push(cleanLine);
+    }
+  }
+
+  if (currentCode) {
+    saveStandard(currentCode, currentPreamble, currentListItems);
+  }
+
+  let rows = Object.values(standardsData).filter(
+    (row) => row?.objective_code && row?.objective_text,
+  );
+
+  if (rows.length > 0) return rows;
+
+  // Fallback parser for PDFs where extracted text is flattened without line structure.
+  const flattened = String(pdfText || "").replace(/\s+/g, " ").trim();
+  if (!flattened) return [];
+
+  const codeRegex = /\b(?<code>\d+[A-Z]+(?:\d+)?(?:\.\d+)?)\b/g;
+  const looseCodeRegex =
+    /\b(?<code>(?:\d\s*){1,4}(?:[A-Z]\s*){1,4}(?:[\d.]\s*){0,12})\b/g;
+  const matches = [];
+  let match;
+  while ((match = codeRegex.exec(flattened)) !== null) {
+    const code = normalizeCandidateCode(match.groups?.code || "");
+    if (code) matches.push({ code, index: match.index });
+  }
+  while ((match = looseCodeRegex.exec(flattened)) !== null) {
+    const code = normalizeCandidateCode(match.groups?.code || "");
+    if (code) matches.push({ code, index: match.index });
+  }
+  matches.sort((a, b) => a.index - b.index);
+
+  const fallbackRows = [];
+  for (let i = 0; i < matches.length; i += 1) {
+    const current = matches[i];
+    const next = matches[i + 1];
+    if (!current.code) continue;
+
+    const textStart = current.index + current.code.length;
+    const textEnd = next ? next.index : flattened.length;
+    const objectiveText = normalizeObjectiveText(flattened.slice(textStart, textEnd));
+
+    if (!objectiveText) continue;
+    fallbackRows.push({
+      objective_code: current.code,
       objective_text: objectiveText,
     });
   }
+
+  // De-duplicate repeated captures by code+text signature.
+  const dedup = new Map();
+  for (const row of fallbackRows) {
+    const key = `${row.objective_code}::${row.objective_text}`;
+    if (!dedup.has(key)) dedup.set(key, row);
+  }
+  rows = Array.from(dedup.values());
   return rows;
 }
 
@@ -252,7 +640,7 @@ app.get("/client_mappings", optionalAuth, async (req, res) => {
  */
 app.post(
   "/client_mappings",
-  //strictRateLimit,
+  strictRateLimit,
   verifyToken,
   requireRole("admin"),
   auditLog("create", "Client_Mappings"),
@@ -895,17 +1283,16 @@ app.post(
 // =====================================================
 
 /**
- * Convert an uploaded CAPTE PDF to JSON and import to Test_Capte
+ * Convert an uploaded CAPTE PDF to JSON and import to Capte_Standards
  * @route POST /capte/import-pdf
  * @access Private - requires admin role
  * @body { storagePath: string, bucket?: string, clearExisting?: boolean }
  */
 app.post(
   "/capte/import-pdf",
-  strictRateLimit,
   verifyToken,
   requireRole("admin"),
-  auditLog("create", "Test_Capte"),
+  auditLog("create", "Capte_Standards"),
   async (req, res) => {
     const {
       storagePath,
@@ -942,49 +1329,61 @@ app.post(
       }
     }
 
-    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "capte-import-"));
-    const inputName = hasStoragePath ?
-      path.basename(storagePath) :
-      path.basename(String(fileName || "uploaded-capte.pdf"));
-    const inputPdfPath = path.join(tempDir, inputName);
-    const outputJsonPath = path.join(tempDir, "capte-output.json");
-
     try {
+      let pdfBuffer;
+
       if (hasStoragePath) {
         const storage = admin.storage();
         const activeBucket = bucket ?
           storage.bucket(bucket) :
           storage.bucket();
-        await activeBucket.file(storagePath).download({ destination: inputPdfPath });
+        const [downloaded] = await activeBucket.file(storagePath).download();
+        pdfBuffer = downloaded;
       } else {
         const sanitizedBase64 = String(pdfBase64)
           .replace(/^data:application\/pdf;base64,/, "")
           .trim();
-        const pdfBuffer = Buffer.from(sanitizedBase64, "base64");
+        pdfBuffer = Buffer.from(sanitizedBase64, "base64");
         if (!pdfBuffer.length) {
           return res.status(400).json({
             error: "Validation error",
             message: "pdfBase64 is empty or invalid",
           });
         }
-        await fs.writeFile(inputPdfPath, pdfBuffer);
       }
 
-      await runCaptePdfToJson(inputPdfPath, outputJsonPath);
+      let extractedText = "";
+      try {
+        extractedText = await extractPdfTextWithPdfParse(pdfBuffer);
+      } catch (pdfParseErr) {
+        console.warn("pdf-parse failed, using low-level fallback:", pdfParseErr?.message);
+        extractedText = extractPdfText(pdfBuffer);
+      }
+      const standards = parseCapteStandardsFromText(extractedText);
+      const readability = scoreExtractedTextReadability(standards);
 
-      const rawJson = await fs.readFile(outputJsonPath, "utf8");
-      const parsed = JSON.parse(rawJson);
-      const standards = normalizeCapteJson(parsed);
-
-      if (standards.length === 0) {
+      if (standards.length === 0 || readability.score < 0.35) {
+        const normalizedPreview = String(extractedText || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 400);
         return res.status(422).json({
           error: "No data extracted",
-          message: "The PDF was processed but no CAPTE standards were extracted.",
+          message:
+            standards.length === 0 ?
+              "The PDF was processed but no CAPTE standards were extracted." :
+              "Extracted CAPTE text appears unreadable. Likely a font-encoding/CID mapping issue.",
+          diagnostics: {
+            extracted_text_length: String(extractedText || "").length,
+            extracted_text_preview: normalizedPreview,
+            parsed_rows: standards.length,
+            readability_score: Number(readability.score.toFixed(3)),
+          },
         });
       }
 
       if (clearExisting) {
-        await clearCollection("Test_Capte");
+        await clearCollection("Capte_Standards");
       }
 
       let batch = getDb().batch();
@@ -992,7 +1391,7 @@ app.post(
 
       for (const standard of standards) {
         const safeId = standard.objective_code.replaceAll("/", "_");
-        const ref = getDb().collection("Test_Capte").doc(safeId);
+        const ref = getDb().collection("Capte_Standards").doc(safeId);
 
         batch.set(ref, {
           ...standard,
@@ -1018,14 +1417,14 @@ app.post(
 
       return res.json({
         success: true,
-        message: "CAPTE PDF converted and imported successfully",
+        message: "CAPTE PDF parsed and imported successfully",
         summary: {
           source: hasStoragePath ?
             storagePath :
             String(fileName || "uploaded-capte.pdf"),
           imported_count: standards.length,
           clear_existing: Boolean(clearExisting),
-          target_collection: "Test_Capte",
+          target_collection: "Capte_Standards",
         },
       });
     } catch (err) {
@@ -1034,8 +1433,6 @@ app.post(
         error: "Import failed",
         message: err.message,
       });
-    } finally {
-      await fs.rm(tempDir, { recursive: true, force: true });
     }
   },
 );
