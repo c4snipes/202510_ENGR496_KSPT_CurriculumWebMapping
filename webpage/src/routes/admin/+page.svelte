@@ -115,11 +115,16 @@
   }
 
   async function getUploadErrorMessage(response: Response): Promise<string> {
+    const responseUrl = response.url || `${API_BASE}/admin/uploads`;
     try {
       const payload = await response.json();
-      return payload.message || payload.error || `Upload failed (HTTP ${response.status}).`;
+      return (
+        payload.message ||
+        payload.error ||
+        `Upload failed (HTTP ${response.status}) at ${responseUrl}.`
+      );
     } catch {
-      return `Upload failed (HTTP ${response.status}).`;
+      return `Upload failed (HTTP ${response.status}) at ${responseUrl}.`;
     }
   }
 
