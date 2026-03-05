@@ -1,4 +1,15 @@
-// webpage/src/lib/stores/auth.ts
+/**
+ * Authentication Store — Firebase Auth state management
+ *
+ * Manages the full auth lifecycle: sign-in (Google popup), sign-out,
+ * token refresh, and role determination. The store is the single source
+ * of truth for user identity across the app. 
+ *
+ * The `onAuthStateChanged` listener auto-updates the store whenever
+ * the Firebase auth state changes (login, logout, token refresh).
+ *
+ * @module stores/auth
+ */
 import { writable, derived } from 'svelte/store';
 import {
 	onAuthStateChanged,
@@ -8,18 +19,35 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { logger } from '../utils/logger';
+import { clearAllCache } from '../Cache';
 
 export type UserRole = 'admin' | 'viewer' | null;
 
 export interface AuthState {
 	user: User | null;
 	token: string | null;
-	role: UserRole;      // comes from backend (Firestore Users)
+	role: UserRole;
 	loading: boolean;
 	error: string | null;
 }
 
-const API_BASE = 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
+/** Permanent admin emails — these users always receive 'admin' role regardless of custom claims */
+export const ADMIN_ALLOWLIST = [
+	'portert@uindy.edu',
+	'snipesc@uindy.edu',
+	'lkim@uindy.edu',
+	'daltonam@uindy.edu'
+];
+
+/**
+ * Check if a user is an allowlisted admin
+ * @param email - User email to check
+ * @returns true if user is in the admin allowlist
+ */
+export function isAllowlistedAdmin(email: string | null | undefined): boolean {
+	if (!email) return false;
+	return ADMIN_ALLOWLIST.includes(email.toLowerCase());
+}
 
 const initialState: AuthState = {
 	user: null,
@@ -31,46 +59,43 @@ const initialState: AuthState = {
 
 export const authStore = writable<AuthState>(initialState);
 
-async function fetchRoleFromBackend(token: string): Promise<UserRole> {
-	const res = await fetch(`${API_BASE}/auth/me`, {
-		method: 'GET',
-		headers: { Authorization: `Bearer ${token}` }
-	});
-
-	if (res.status === 403) return null;
-	if (!res.ok) throw new Error(`Failed to fetch role: ${res.status}`);
-
-	const data = (await res.json()) as { role?: UserRole };
-	return data.role === 'admin' || data.role === 'viewer' ? data.role : null;
-}
-
+// Firebase auth state listener — fires on login, logout, and token refresh
 onAuthStateChanged(auth, async (firebaseUser) => {
-	if (!firebaseUser) {
-		authStore.set({ user: null, token: null, role: null, loading: false, error: null });
-		return;
-	}
+	if (firebaseUser) {
+		try {
+			// Force refresh token to get latest custom claims
+			const idTokenResult = await firebaseUser.getIdTokenResult(true);
+			const token = idTokenResult.token;
 
-	try {
-		const token = await firebaseUser.getIdToken(true);
-		const role = await fetchRoleFromBackend(token);
+			// Extract role from custom claims, but allowlisted admins always get admin role
+			let role: UserRole = (idTokenResult.claims.role as UserRole) || 'viewer';
+			if (isAllowlistedAdmin(firebaseUser.email)) {
+				role = 'admin';
+			}
 
-		// Closed site: if user not in Firestore Users collection, deny access
-		if (!role) {
-			await firebaseSignOut(auth);
-			authStore.set({
+			// Update store with authenticated state
+			authStore.update((state) => ({
+				...state,
+				user: firebaseUser,
+				token,
+				role,
+				loading: false,
+				error: null
+			}));
+		} catch (error) {
+			logger.error('Error getting ID token:', error);
+			authStore.update((state) => ({
+				...state,
 				user: null,
 				token: null,
 				role: null,
 				loading: false,
-				error: 'Access not permitted. Contact an administrator.'
-			});
-			return;
+				error: 'Failed to retrieve authentication token'
+			}));
 		}
-
-		authStore.set({ user: firebaseUser, token, role, loading: false, error: null });
-	} catch (error) {
-		logger.error('Auth init error:', error);
-		authStore.set({
+	} else {
+		authStore.update((state) => ({
+			...state,
 			user: null,
 			token: null,
 			role: null,
@@ -80,6 +105,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 	}
 });
 
+/** Opens a Google sign-in popup. The onAuthStateChanged listener handles the result. */
 export async function signInWithGoogle(): Promise<void> {
 	authStore.update((state) => ({ ...state, loading: true, error: null }));
 
@@ -97,7 +123,13 @@ export async function signInWithGoogle(): Promise<void> {
 				errorMessage = 'Popup blocked. Please allow popups for this site.';
 				break;
 			case 'auth/network-request-failed':
-				errorMessage = 'Network error. Check your connection.';
+				errorMessage = 'Network error. Check your connection and try again.';
+				break;
+			case 'auth/too-many-requests':
+				errorMessage = 'Too many sign-in attempts. Please wait a few minutes and try again.';
+				break;
+			case 'auth/internal-error':
+				errorMessage = 'Authentication service temporarily unavailable. Please try again.';
 				break;
 			case 'auth/account-exists-with-different-credential':
 				errorMessage = 'Account exists with different sign-in method';
@@ -114,8 +146,10 @@ export async function signInWithGoogle(): Promise<void> {
 	}
 }
 
+/** Signs the user out of Firebase. Clears the SWR cache to prevent cross-user data leaks. */
 export async function logout(): Promise<void> {
 	try {
+		clearAllCache();
 		await firebaseSignOut(auth);
 	} catch (error) {
 		logger.error('Sign out error:', error);
@@ -123,6 +157,7 @@ export async function logout(): Promise<void> {
 	}
 }
 
+/** Force-refreshes the Firebase ID token and updates the store */
 export async function refreshToken(): Promise<string | null> {
 	const currentUser = auth.currentUser;
 	if (!currentUser) return null;
@@ -152,6 +187,5 @@ export async function refreshToken(): Promise<string | null> {
 	}
 }
 
-export const isAuthenticated = derived(authStore, ($a) => $a.user !== null);
-export const canEdit = derived(authStore, ($a) => $a.role === 'admin');
-export const canDelete = derived(authStore, ($a) => $a.role === 'admin');
+/** Derived boolean store — true when a user is signed in */
+export const isAuthenticated = derived(authStore, ($authStore) => $authStore.user !== null);

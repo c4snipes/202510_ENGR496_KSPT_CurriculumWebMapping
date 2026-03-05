@@ -4,15 +4,16 @@
   import Tabs from '$lib/components/Tabs.svelte';
   import DataEditor from '$lib/components/admin/DataEditor.svelte';
   import StandardsMapping from '$lib/components/admin/StandardsMapping.svelte';
-  import KeyAlertsPanel from '$lib/components/admin/KeyAlertsPanel.svelte';
   import AuditLog from '$lib/components/admin/AuditLog.svelte';
+  import UserManagement from '$lib/components/admin/UserManagement.svelte';
   import '$lib/components/admin/admin.css';
+  import { getAdminNav, setAdminNav } from '$lib/stores/adminNav.svelte';
 
   let activeTab = $state('data');
   const adminTabs = [
     { id: 'data', label: 'Data Editor' },
     { id: 'standards', label: 'Standards Mapping' },
-    { id: 'alerts', label: 'Key Alerts' },
+    { id: 'users', label: 'User Management' },
     { id: 'audit', label: 'Audit Log' }
   ];
 
@@ -28,6 +29,16 @@
   $effect(() => {
     if (!$authStore.loading && $authStore.user && $authStore.role !== 'admin') {
       goto('/');
+    }
+  });
+
+  // Watch for cross-component navigation from KeyAlertsPanel (e.g., DataEditor → Standards Mapping)
+  // Consume the signal once then clear it so the user can navigate away freely
+  $effect(() => {
+    const nav = getAdminNav();
+    if (nav) {
+      activeTab = 'standards';
+      setAdminNav(null);
     }
   });
 </script>
@@ -70,10 +81,10 @@
       <DataEditor />
     {:else if activeTab === 'standards'}
       <StandardsMapping />
-    {:else if activeTab === 'alerts'}
-      <KeyAlertsPanel />
     {:else if activeTab === 'audit'}
       <AuditLog />
+    {:else if activeTab === 'users'}
+      <UserManagement />
     {/if}
   </main>
 </div>

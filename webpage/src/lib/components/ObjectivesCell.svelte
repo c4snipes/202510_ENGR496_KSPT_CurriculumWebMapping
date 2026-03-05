@@ -1,3 +1,9 @@
+<!--
+  @component ObjectivesCell — Expandable objectives list in a table cell
+
+  Renders course objectives inside a <td>. Expands
+  to a numbered list on click. Responsive text truncation via viewport store.
+-->
 <script lang="ts">
 	import { isMobile } from '$lib/stores/viewport';
 

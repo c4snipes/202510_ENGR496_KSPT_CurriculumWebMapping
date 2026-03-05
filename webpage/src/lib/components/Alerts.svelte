@@ -1,12 +1,23 @@
+<!--
+  @component Alerts — Accreditation health dashboard grid
+
+  Renders a responsive 5-column grid of KeyMetrics cards (m1–m5) with
+  MiniChart progress bars underneath. Data is computed via metricsEngine.computeMetrics().
+
+  Each card opens a Drawer with a filterable detail table showing the
+  specific courses or standards that triggered the alert.
+-->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import KeyMetrics from '$lib/components/KeyMetrics.svelte';
 	import MiniChart from '$lib/components/MiniChart.svelte';
 	import {
 		computeMetrics,
-		loadCustomThresholds,
-		type MetricResult
+		courseLinkedCount,
+		type MetricResult,
+		type Thresholds
 	} from '$lib/utils/metricsEngine';
+	import { getThresholds } from '$lib/stores/thresholds.svelte';
 	import type { Course, CAPTEStandard } from '$lib/types';
 
 	const PREFIX = 'kspt_cache_v1:';
@@ -26,12 +37,16 @@
 	let standards: CAPTEStandard[] = [];
 	let clientMappings: any[] = [];
 	let metrics: MetricResult[] = [];
+	let resolvedThresholds: Thresholds | null = null;
+	let totalCourses = 0;
+	let totalValidStandards = 0;
+
+	// Shared filtering state — computed once, used by buildRows and buildUsageMap
+	let validCodes: Set<string> = new Set();
+	let clientMappingMap: Map<string, any> = new Map();
 
 	// Build Client_Mappings lookup for authoritative mapping data
 	let clientMappingByCourse: Map<string, any> = new Map();
-
-	// Courses enriched with Client_Mappings objectives — single source of truth
-	let coursesForMetrics: Course[] = [];
 
 	function getCourseLabel(c: Course) {
 		return c.CourseID ?? '—';
@@ -45,46 +60,34 @@
 		return course.Objectives ?? [];
 	}
 
-	// Get linked standard count using enriched objectives
-	function getMappedLinkedCount(course: Course): number {
-		const objs = getMappedObjectives(course);
-		const linked = new Set<string>();
-		for (const obj of objs) {
-			for (const std of obj.CAPTEStandards ?? []) {
-				if (std) linked.add(String(std));
-			}
-		}
-		return linked.size;
-	}
-
 	function buildRows(m: MetricResult, courses: Course[], standards: CAPTEStandard[]) {
+		if (!resolvedThresholds) return [];
+		const ts = totalValidStandards || 1;
+
 		if (m.key === 'm1' || m.key === 'm2' || m.key === 'm3') {
+			const courseHighCount = Math.ceil((resolvedThresholds.courseHighPercent / 100) * ts);
+			const courseLowCount = Math.ceil((resolvedThresholds.courseLowPercent / 100) * ts);
+
 			return courses
 				.filter((c) => {
-					const count = getMappedLinkedCount(c); // use mapped count
+					const count = courseLinkedCount(c, validCodes, clientMappingMap);
 					if (m.key === 'm1') return count === 0;
-					if (m.key === 'm2') {
-						const threshold = Math.ceil(parseThreshold(m.subtitle, standards.length));
-						return count > threshold;
-					}
-					if (m.key === 'm3') {
-						const threshold = Math.ceil(parseThreshold(m.subtitle, standards.length));
-						return count > 0 && count < threshold;
-					}
+					if (m.key === 'm2') return count > courseHighCount;
+					if (m.key === 'm3') return count > 0 && count < courseLowCount;
 					return false;
 				})
 				.map((c) => ({
 					course: getCourseLabel(c),
 					name: c.CourseName ?? '—',
 					semester: c.Timeline ?? '—',
-					linkedStandardsCount: getMappedLinkedCount(c) // use mapped count
+					linkedStandardsCount: courseLinkedCount(c, validCodes, clientMappingMap)
 				}));
 		}
 		if (m.key === 'm4') {
 			const usageMap = buildUsageMap(courses);
-			const threshold = Math.ceil(parseThreshold(m.subtitle, courses.length));
+			const standardHighCount = Math.ceil((resolvedThresholds.standardHighPercent / 100) * totalCourses);
 			return standards
-				.filter((s) => (usageMap.get(s.objective_code) ?? 0) > threshold)
+				.filter((s) => (usageMap.get(s.objective_code) ?? 0) > standardHighCount)
 				.map((s) => ({
 					standard: s.objective_code,
 					count: usageMap.get(s.objective_code) ?? 0,
@@ -107,22 +110,15 @@
 	function buildUsageMap(courses: Course[]) {
 		const map = new Map<string, number>();
 		for (const c of courses) {
-			const objs = getMappedObjectives(c); // use mapped objectives
-			const linked = new Set(objs.flatMap((o: any) => o.CAPTEStandards ?? []));
+			const objs = getMappedObjectives(c);
+			const linked = new Set(
+				objs.flatMap((o: any) => (o.CAPTEStandards ?? []).filter((s: string) => validCodes.has(s)))
+			);
 			for (const sid of linked) {
 				map.set(String(sid), (map.get(String(sid)) ?? 0) + 1);
 			}
 		}
 		return map;
-	}
-
-	function parseThreshold(subtitle: string, total: number): number {
-		const match = subtitle.match(/>(\d+)%|<(\d+)%/);
-		if (match) {
-			const pct = parseInt(match[1] ?? match[2]);
-			return (pct / 100) * total;
-		}
-		return 0;
 	}
 
 	const cardColumns: Record<string, { key: string; label: string }[]> = {
@@ -165,30 +161,28 @@
 				: []
 		}));
 
-		// Build lookup map
+		// Build shared lookup maps used by buildRows and buildUsageMap
 		clientMappingByCourse = new Map();
+		clientMappingMap = new Map();
 		for (const cm of clientMappings) {
 			const code = cm.CourseID ?? cm.id;
 			clientMappingByCourse.set(code, cm);
+			if (code) clientMappingMap.set(code, cm);
 		}
+		validCodes = new Set(standards.filter((s) => s.objective_code).map((s) => s.objective_code));
 
-		// Build enriched courses — merge Client_Mappings objectives over raw course objectives
-		coursesForMetrics = courses.map((c) => {
-			const cm = clientMappingByCourse.get(c.CourseID);
-			const objs = cm?.Objectives?.length ? cm.Objectives : (c.Objectives ?? []);
-			return { ...c, Objectives: objs };
-		});
-
-		// Use coursesForMetrics for consistent metric computation
-		const result = computeMetrics(coursesForMetrics, standards, loadCustomThresholds());
+		const result = computeMetrics(courses, standards, getThresholds(), clientMappings);
 		metrics = result.metrics;
+		resolvedThresholds = result.thresholds;
+		totalCourses = result.totalCourses;
+		totalValidStandards = result.totalValidStandards;
 	});
 </script>
 
 <section class="metricsGrid">
 	{#each metrics as m (m.key)}
-		{@const rows = buildRows(m, coursesForMetrics, standards)}
-		{@const total = m.key.startsWith('m4') || m.key.startsWith('m5') ? standards.length : coursesForMetrics.length}
+		{@const rows = buildRows(m, courses, standards)}
+		{@const total = m.key.startsWith('m4') || m.key.startsWith('m5') ? totalValidStandards : totalCourses}
 		<div class="metric-cell">
 			<KeyMetrics
 				title={m.label}
@@ -201,7 +195,7 @@
 				filters={{ search: true, status: false }}
 			/>
 			<div class="chart-row">
-				<MiniChart value={m.value} {total} tone={m.tone} />
+				<MiniChart value={total - m.value} {total} tone={m.tone} />
 			</div>
 		</div>
 	{/each}

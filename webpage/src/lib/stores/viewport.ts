@@ -1,6 +1,15 @@
-// src/lib/stores/viewport.ts
+/**
+ * Viewport Store — Responsive breakpoint detection
+ *
+ * Tracks window dimensions and provides derived stores for Tailwind-style
+ * breakpoint checks (isMobile, isTablet, isDesktop). SSR defaults to
+ * width=0 (mobile-first) to prevent hydration flash.
+ *
+ * @module stores/viewport
+ */
 import { readable, derived } from "svelte/store";
 import { browser } from "$app/environment";
+
 
 // Tailwind-style breakpoints
 export const breakpoints = {

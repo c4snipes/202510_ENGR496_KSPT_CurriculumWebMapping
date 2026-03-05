@@ -1,39 +1,38 @@
+<!--
+  @component ThresholdSettings — Admin panel for configuring alert thresholds
+
+  Allows admins to adjust the percentage thresholds that determine when
+  courses and standards are flagged (over-linked, under-linked, over-used, unused).
+  Changes persist to localStorage via the thresholds store and take effect
+  immediately across all views. Includes a reset-to-defaults button.
+-->
 <script lang="ts">
   import { untrack } from 'svelte';
   import {
     DEFAULT_THRESHOLDS,
-    loadCustomThresholds,
-    saveCustomThresholds,
-    resetCustomThresholds,
     type Thresholds
   } from '$lib/utils/metricsEngine';
+  import { getThresholds, updateThresholds, resetThresholds } from '$lib/stores/thresholds.svelte';
 
-  // let courseHigh = $state(DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT);
-  // let courseLow = $state(DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT);
-  // let standardHigh = $state(DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT);
-  // let standardLow = $state(DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT);
-  // let saved = $state(false);
-  let courseHigh = $state<number>(DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT);
-  let courseLow = $state<number>(DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT);
-  let standardHigh = $state<number>(DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT);
-  let standardLow = $state<number>(DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT);
+  let courseHigh: number = $state(DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT);
+  let courseLow: number = $state(DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT);
+  let standardHigh: number = $state(DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT);
+  let standardLow: number = $state(DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT);
   let saved = $state(false);
 
-  // Load saved thresholds on mount (untrack prevents re-triggering from $state writes)
+  // Load saved thresholds on mount
   $effect(() => {
     void untrack(() => {
-      const custom = loadCustomThresholds();
-      if (custom) {
-        courseHigh = custom.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT;
-        courseLow = custom.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT;
-        standardHigh = custom.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT;
-        standardLow = custom.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT;
-      }
+      const custom = getThresholds();
+      courseHigh = custom.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT;
+      courseLow = custom.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT;
+      standardHigh = custom.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT;
+      standardLow = custom.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT;
     });
   });
 
   function handleSave() {
-    saveCustomThresholds({
+    updateThresholds({
       courseHighPercent: courseHigh,
       courseLowPercent: courseLow,
       standardHighPercent: standardHigh,
@@ -44,7 +43,7 @@
   }
 
   function handleReset() {
-    resetCustomThresholds();
+    resetThresholds();
     courseHigh = DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT;
     courseLow = DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT;
     standardHigh = DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT;

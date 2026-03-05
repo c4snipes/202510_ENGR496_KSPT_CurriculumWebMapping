@@ -30,75 +30,75 @@
  *     - Base Containers .............................. Lines 219-233
  *     - Card Headers ................................. Lines 235-286
  *     - Controls Bar ................................. Lines 288-309
- *     - Actions Bar .................................. Lines 311-320
+ *     - Actions Bar .................................. Lines 310-320
  *
- *   Modal System ..................................... Lines 326-412
+ *   Modal System ..................................... Lines 322-412
  *     - Modal Overlay & Structure .................... Lines 326-351
  *     - Modal Header ................................. Lines 353-373
  *     - Modal Body & Footer .......................... Lines 375-392
  *     - Close Button ................................. Lines 394-412
  *
- *   Button Patterns .................................. Lines 418-670
- *     - Base Button Styles ........................... Lines 419-442
- *     - Button Sizes ................................. Lines 445-453
- *     - Primary Button ............................... Lines 456-469
- *     - Secondary Button ............................. Lines 472-485
- *     - Danger Button ................................ Lines 488-501
- *     - Success Button ............................... Lines 504-513
- *     - Ghost Button ................................. Lines 516-524
- *     - Action Buttons (Specific Use Cases) .......... Lines 527-618
- *     - Small Action Buttons ......................... Lines 637-670
+ *   Button Patterns .................................. Lines 414-730
+ *     - Base Button Styles ........................... Lines 418-442
+ *     - Button Sizes ................................. Lines 444-453
+ *     - Primary Button ............................... Lines 455-469
+ *     - Secondary Button ............................. Lines 471-485
+ *     - Danger Button ................................ Lines 487-501
+ *     - Success Button ............................... Lines 503-513
+ *     - Ghost Button ................................. Lines 515-524
+ *     - Action Buttons (Specific Use Cases) .......... Lines 526-640
+ *     - Small/Enhanced Action Buttons ................ Lines 642-730
  *
- *   Form Elements .................................... Lines 676-875
- *     - Form Groups & Layouts ........................ Lines 676-699
- *     - Labels & Hints ............................... Lines 701-718
- *     - Inputs ....................................... Lines 721-756
- *     - Search Input ................................. Lines 758-772
- *     - Select Inputs ................................ Lines 775-799
- *     - Checkbox & Radio ............................. Lines 802-808
- *     - Textarea ..................................... Lines 811-815
- *     - Date Inputs .................................. Lines 818-836
- *     - Validation States ............................ Lines 839-867
- *     - Calculation Display .......................... Lines 870-875
+ *   Form Elements .................................... Lines 732-936
+ *     - Form Groups & Layouts ........................ Lines 736-759
+ *     - Labels & Hints ............................... Lines 761-779
+ *     - Inputs ....................................... Lines 781-816
+ *     - Search Input ................................. Lines 818-833
+ *     - Select Inputs ................................ Lines 835-860
+ *     - Checkbox & Radio ............................. Lines 862-868
+ *     - Textarea ..................................... Lines 871-876
+ *     - Date Inputs .................................. Lines 878-897
+ *     - Validation States ............................ Lines 899-928
+ *     - Calculation Display .......................... Lines 930-936
  *
- *   Table Components ................................. Lines 881-1033
- *     - Table Wrapper & Base Styles .................. Lines 881-920
- *     - Table Cell Types ............................. Lines 922-945
- *     - Nested Tables (Objectives) ................... Lines 948-985
- *     - Expandable Rows .............................. Lines 988-1016
- *     - Details Button ............................... Lines 1019-1033
+ *   Table Components ................................. Lines 938-1094
+ *     - Table Wrapper & Base Styles .................. Lines 942-980
+ *     - Table Cell Types ............................. Lines 982-1006
+ *     - Nested Tables (Objectives) ................... Lines 1008-1046
+ *     - Expandable Rows .............................. Lines 1048-1077
+ *     - Details Button ............................... Lines 1079-1094
  *
- *   State Indicators ................................. Lines 1040-1237
- *     - Loading State ................................ Lines 1040-1059
- *     - Spinner Animation ............................ Lines 1062-1083
- *     - Error State .................................. Lines 1086-1101
- *     - Alert Messages ............................... Lines 1104-1137
- *     - Empty State .................................. Lines 1140-1144
- *     - Success Message .............................. Lines 1147-1155
- *     - Status Indicators ............................ Lines 1158-1181
- *     - Badges ....................................... Lines 1184-1237
+ *   State Indicators ................................. Lines 1096-1298
+ *     - Loading State ................................ Lines 1100-1120
+ *     - Spinner Animation ............................ Lines 1122-1144
+ *     - Error State .................................. Lines 1146-1162
+ *     - Alert Messages ............................... Lines 1164-1198
+ *     - Empty State .................................. Lines 1200-1205
+ *     - Success Message .............................. Lines 1207-1216
+ *     - Status Indicators ............................ Lines 1218-1242
+ *     - Badges ....................................... Lines 1244-1298
  *
- *   Utility Classes .................................. Lines 1244-1425
- *     - Icons ........................................ Lines 1244-1259
- *     - Chevrons ..................................... Lines 1262-1271
- *     - Stats Footer ................................. Lines 1274-1299
- *     - Load More Button ............................. Lines 1302-1315
- *     - Tabs ......................................... Lines 1318-1344
- *     - Filters ...................................... Lines 1347-1364
- *     - Actions Group ................................ Lines 1367-1377
- *     - Highlight Current User Row ................... Lines 1380-1386
- *     - Compact Containers ........................... Lines 1389-1394
- *     - Collapsible Header ........................... Lines 1397-1425
+ *   Utility Classes .................................. Lines 1300-1485
+ *     - Icons ........................................ Lines 1304-1320
+ *     - Chevrons ..................................... Lines 1322-1332
+ *     - Stats Footer ................................. Lines 1334-1360
+ *     - Load More Button ............................. Lines 1362-1376
+ *     - Tabs ......................................... Lines 1378-1405
+ *     - Filters ...................................... Lines 1407-1425
+ *     - Actions Group ................................ Lines 1427-1438
+ *     - Highlight Current User Row ................... Lines 1440-1447
+ *     - Compact Containers ........................... Lines 1449-1455
+ *     - Collapsible Header ........................... Lines 1457-1485
  *
- * RESPONSIVE DESIGN .................................. Lines 1431-1512
- *   Media Query: max-width 768px ..................... Lines 1431-1488
- *   Media Query: max-width 640px ..................... Lines 1490-1512
+ * RESPONSIVE DESIGN .................................. Lines 1488-1573
+ *   Media Query: max-width 768px ..................... Lines 1492-1549
+ *   Media Query: max-width 640px ..................... Lines 1551-1573
  *
- * ACCESSIBILITY ...................................... Lines 1518-1563
- *   Focus Visible (Keyboard Navigation) .............. Lines 1519-1522
- *   Skip to Main Content ............................. Lines 1525-1539
- *   Screen Reader Only ............................... Lines 1542-1552
- *   High Contrast Mode Support ....................... Lines 1555-1563
+ * ACCESSIBILITY ...................................... Lines 1575-1625
+ *   Focus Visible (Keyboard Navigation) .............. Lines 1579-1583
+ *   Skip to Main Content ............................. Lines 1585-1600
+ *   Screen Reader Only ............................... Lines 1602-1613
+ *   High Contrast Mode Support ....................... Lines 1615-1625
  */
 
 /* ============================================================================
@@ -107,13 +107,13 @@
 
 :root {
 	/* Color Palette */
-	--admin-primary: #3b82f6;
-	--admin-primary-dark: #2563eb;
-	--admin-primary-darker: #1d4ed8;
-	--admin-primary-light: #60a5fa;
-	--admin-primary-lighter: #93c5fd;
-	--admin-primary-bg: #dbeafe;
-	--admin-primary-bg-soft: #eff6ff;
+	--admin-primary: #A50034;
+	--admin-primary-dark: #8B002C;
+	--admin-primary-darker: #700023;
+	--admin-primary-light: #C4334F;
+	--admin-primary-lighter: #E08899;
+	--admin-primary-bg: #FDEDF0;
+	--admin-primary-bg-soft: #FFF5F7;
 
 	--admin-secondary: #6366f1;
 	--admin-secondary-dark: #4f46e5;
@@ -288,7 +288,7 @@
 /* Controls Bar */
 .admin-controls {
 	display: flex;
-	gap: var(--admin-space-3);
+	gap: var(--admin-space-5);
 	padding: var(--admin-space-4) var(--admin-space-6);
 	background: var(--admin-slate-50);
 	border-bottom: 1px solid var(--admin-slate-200);
@@ -299,7 +299,7 @@
 .admin-controls-left,
 .admin-controls-right {
 	display: flex;
-	gap: var(--admin-space-2);
+	gap: var(--admin-space-4);
 	align-items: center;
 }
 
@@ -312,8 +312,8 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: var(--admin-space-3);
-	padding: var(--admin-space-4) var(--admin-space-6);
+	gap: var(--admin-space-5);
+	padding: var(--admin-space-5) var(--admin-space-6);
 	background: var(--admin-gray-50);
 	border-bottom: 1px solid var(--admin-gray-200);
 	flex-wrap: wrap;
@@ -421,7 +421,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: var(--admin-space-2);
-	padding: var(--admin-space-2) var(--admin-space-4);
+	padding: var(--admin-space-3) var(--admin-space-5);
 	border-radius: var(--admin-radius-md);
 	font-weight: 500;
 	font-size: var(--admin-font-base);
@@ -438,12 +438,12 @@
 
 .btn:focus {
 	outline: none;
-	box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+	box-shadow: 0 0 0 3px rgba(165, 0, 52, 0.2);
 }
 
 /* Button Sizes */
 .btn-sm {
-	padding: var(--admin-space-1) var(--admin-space-2);
+	padding: var(--admin-space-2) var(--admin-space-3);
 	font-size: var(--admin-font-sm);
 }
 
@@ -544,7 +544,7 @@
 	font-size: var(--admin-font-base);
 	cursor: pointer;
 	transition: all var(--admin-transition-base);
-	border: 1px solid var(--admin-gray-300);
+	border: 1px solid var(--admin-gray-400);
 }
 
 .refresh-btn,
@@ -556,7 +556,14 @@
 .refresh-btn:hover:not(:disabled),
 .filter-btn:hover:not(:disabled) {
 	background: var(--admin-gray-50);
-	border-color: var(--admin-gray-400);
+	border-color: var(--admin-gray-500);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.refresh-btn.active {
+	background: var(--admin-primary-bg);
+	color: var(--admin-primary-darker);
+	border-color: var(--admin-primary);
 }
 
 .download-btn,
@@ -579,21 +586,25 @@
 .edit-btn {
 	background: var(--admin-primary-bg);
 	color: var(--admin-primary-darker);
-	border-color: transparent;
+	border-color: var(--admin-primary-lighter);
 }
 
 .edit-btn:hover:not(:disabled) {
 	background: var(--admin-primary-lighter);
+	border-color: var(--admin-primary);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .delete-btn {
 	background: var(--admin-danger-bg);
 	color: var(--admin-danger-dark);
-	border-color: transparent;
+	border-color: var(--admin-danger-light, #fca5a5);
 }
 
 .delete-btn:hover:not(:disabled) {
 	background: var(--admin-danger-bg-soft);
+	border-color: var(--admin-danger);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .cancel-btn,
@@ -658,7 +669,9 @@
 	border-radius: 50%;
 	background: rgba(255, 255, 255, 0.3);
 	transform: translate(-50%, -50%);
-	transition: width 0.3s, height 0.3s;
+	transition:
+		width 0.3s,
+		height 0.3s;
 }
 
 .action-btn:hover::before {
