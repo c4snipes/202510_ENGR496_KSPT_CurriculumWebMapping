@@ -33,8 +33,7 @@
 		TONE_COLORS,
 		TONE_SOFT,
 		TONE_BG,
-		type AlertTone,
-		type MetricResult
+		type AlertTone
 	} from '$lib/utils/metricsEngine';
 	import { getThresholds } from '$lib/stores/thresholds.svelte';
 	import KeyAlertsPanel from '$lib/components/admin/KeyAlertsPanel.svelte';

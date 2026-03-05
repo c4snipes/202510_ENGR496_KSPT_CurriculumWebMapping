@@ -7,20 +7,17 @@
 -->
 <script lang="ts">
   interface Props {
+    capteYears?: string[];
+    selectedCapteYear?: string;
+    onCapteYearChange?: (year: string) => void;
     onSemesterChange?: (detail: { semester: string | null }) => void;
     onYearChange?: (detail: { year: number | null }) => void;
   }
 
-  let { onSemesterChange, onYearChange }: Props = $props();
+  let { capteYears = [], selectedCapteYear = '—', onCapteYearChange, onSemesterChange, onYearChange }: Props = $props();
 
-  let selectedCapteYear: string | null = $state(null);
   let selectedSemester: string = $state("");
   let selectedCourseYear: string = $state("");
-
-  function handleCapteYearChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-    selectedCapteYear = value === "Select Year" ? null : value;
-  }
 
   function handleSemesterChange(event: Event) {
     const value = (event.target as HTMLSelectElement).value;
@@ -43,16 +40,20 @@
 
 <section class="flex justify-between items-center px-6 py-3 bg-gray-100 border-y-2 border-[#a51d36] text-sm font-roboto flex-wrap gap-y-2">
   <div class="flex items-center space-x-3">
-    <label for="capte-year">CAPTE Accreditation Standards Year:</label>
-    <select
-      id="capte-year"
-      class="rounded border border-gray-300 px-2 py-1"
-      bind:value={selectedCapteYear}
-      onchange={handleCapteYearChange}
-    >
-      <option value={null}>Select Year</option>
-      <option value="2024">2024</option>
-    </select>
+    <span>CAPTE Accreditation Standards Year:</span>
+    {#if capteYears.length > 1}
+      <select
+        class="rounded border border-gray-300 px-2 py-1 font-semibold"
+        value={selectedCapteYear}
+        onchange={(e) => onCapteYearChange?.((e.target as HTMLSelectElement).value)}
+      >
+        {#each capteYears as year}
+          <option value={year}>{year}</option>
+        {/each}
+      </select>
+    {:else}
+      <span class="rounded border border-gray-300 bg-white px-2 py-1 font-semibold">{selectedCapteYear}</span>
+    {/if}
   </div>
 
   <div class="flex items-center space-x-3 mt-2 sm:mt-0">

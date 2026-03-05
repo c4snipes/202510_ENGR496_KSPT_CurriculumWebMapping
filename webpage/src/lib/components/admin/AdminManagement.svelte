@@ -3,9 +3,9 @@
  *
  * Admin-only component for managing admin roles.
  * Features:
- * - List all admins with allowlist indicators
+ * - List all admins
  * - Promote viewers to admin
- * - Demote admins to viewer (protected for allowlisted)
+ * - Demote admins to viewer
  * - Search users to promote
  -->
 
@@ -108,12 +108,6 @@
 			return;
 		}
 
-		// // Check if user is allowlisted
-		// if (isAllowlistedAdmin(user.email)) {
-		// 	toast.warning(`${user.email} is a permanent admin and cannot be demoted`);
-		// 	return;
-		// } (DO IT L8tr)
-
 		if (!confirm(`Are you sure you want to demote ${user.email} from admin to viewer?`)) {
 			return;
 		}
@@ -204,7 +198,7 @@
 						</Table.Cell>
 						<Table.Cell>{admin.displayName || 'No name'}</Table.Cell>
 						<Table.Cell>
-							<Badge variant="secondary"> Admin</Badge>
+							<Badge variant="secondary">Admin</Badge>
 						</Table.Cell>
 						<Table.Cell class="text-muted-foreground">
 							{formatDate(admin.lastSignIn)}
@@ -238,9 +232,6 @@
 		<!-- Stats -->
 		<div class="stats">
 			<span>Total Admins: <strong>{admins.length}</strong></span>
-			<span>
-				<strong>{admins.filter((a) => (a.email)).length}</strong>
-			</span>
 		</div>
 	{/if}
 

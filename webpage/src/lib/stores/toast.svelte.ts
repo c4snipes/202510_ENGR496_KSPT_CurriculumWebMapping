@@ -32,20 +32,8 @@ function removeToast(id: number) {
 	toasts = toasts.filter((t) => t.id !== id);
 }
 
-export function clearToast(id: number) {
-	toasts = toasts.filter((t) => t.id !== id);
-}
-
-export function clearAllToasts() {
-	toasts = [];
-}
-
 export function getToasts(): Toast[] {
 	return toasts;
-}
-
-export function setToasts(newToasts: Toast[]) {
-	toasts = newToasts;
 }
 
 export const toast = {

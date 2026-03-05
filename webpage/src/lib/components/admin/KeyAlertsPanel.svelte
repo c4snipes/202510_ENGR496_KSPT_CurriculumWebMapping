@@ -15,9 +15,9 @@
 		TONE_COLORS,
 		TONE_SOFT,
 		TONE_BG,
+		toArray,
 		type Thresholds,
-		type AlertTone,
-		type MetricResult
+		type AlertTone
 	} from '$lib/utils/metricsEngine';
 	import { getThresholds, updateThresholds, resetThresholds } from '$lib/stores/thresholds.svelte';
 
@@ -105,12 +105,6 @@
 		return map;
 	});
 
-	// Safely coerce Firestore map-objects or arrays into a proper JS array
-	function toArray<T>(v: T[] | Record<string, T> | null | undefined): T[] {
-		if (Array.isArray(v)) return v;
-		if (v && typeof v === 'object') return Object.values(v);
-		return [];
-	}
 
 	// Set of valid CAPTE standard codes for filtering out junk/legacy entries
 	let validStandardCodes = $derived(
@@ -270,15 +264,6 @@
 		return TONE_COLORS[tone];
 	}
 
-	function toneToLabel(tone: AlertTone): string {
-		switch (tone) {
-			case 'bad': return 'Critical';
-			case 'warn': return 'Warning';
-			case 'good': return 'Good';
-			case 'neutral': return 'Info';
-		}
-	}
-
 	function handleResizeStart(e: MouseEvent) {
 		isResizing = true;
 		resizeStartX = e.clientX;
@@ -316,7 +301,17 @@
 		style="width: {sidebarWidth}px"
 	>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="resize-handle" onmousedown={handleResizeStart}></div>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="resize-handle" onmousedown={handleResizeStart}>
+			<svg class="grip-icon" viewBox="0 0 24 24" fill="currentColor">
+				<circle cx="9" cy="8" r="1.5" />
+				<circle cx="15" cy="8" r="1.5" />
+				<circle cx="9" cy="12" r="1.5" />
+				<circle cx="15" cy="12" r="1.5" />
+				<circle cx="9" cy="16" r="1.5" />
+				<circle cx="15" cy="16" r="1.5" />
+			</svg>
+		</div>
 		<div class="panel-header">
 			<div class="panel-title-section">
 				<div class="panel-title">
@@ -583,17 +578,32 @@
 		position: absolute;
 		left: 0;
 		top: 0;
-		width: 6px;
+		width: 12px;
 		height: 100%;
 		cursor: col-resize;
 		background: transparent;
 		z-index: 10;
 		transition: background 0.15s;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
 
 	.resize-handle:hover,
 	.resize-handle:active {
-		background: rgba(165, 0, 52, 0.3);
+		background: rgba(165, 0, 52, 0.08);
+	}
+
+	.grip-icon {
+		width: 10px;
+		height: 24px;
+		color: #d1d5db;
+		transition: color 0.15s;
+		pointer-events: none;
+	}
+
+	.resize-handle:hover .grip-icon {
+		color: var(--admin-primary, #A50034);
 	}
 
 	.key-alerts-panel.sidebar.open {

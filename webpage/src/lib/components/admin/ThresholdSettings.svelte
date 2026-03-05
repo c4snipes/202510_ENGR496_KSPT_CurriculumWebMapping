@@ -8,10 +8,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import {
-    DEFAULT_THRESHOLDS,
-    type Thresholds
-  } from '$lib/utils/metricsEngine';
+  import { DEFAULT_THRESHOLDS } from '$lib/utils/metricsEngine';
   import { getThresholds, updateThresholds, resetThresholds } from '$lib/stores/thresholds.svelte';
 
   let courseHigh: number = $state(DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT);

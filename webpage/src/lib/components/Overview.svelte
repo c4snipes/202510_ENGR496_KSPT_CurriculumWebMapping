@@ -22,7 +22,8 @@
 		classifyCourse,
 		classifyStandard,
 		resolveThresholds,
-		toneToRowClass
+		toneToRowClass,
+		toArray
 	} from '$lib/utils/metricsEngine';
 	import { getThresholds } from '$lib/stores/thresholds.svelte';
 	import type { AlertTone } from '$lib/utils/metricsEngine';
@@ -30,6 +31,8 @@
 	import Palette from '@lucide/svelte/icons/palette';
 	import StandardCell from '$lib/components/StandardCell.svelte';
 	import type { CAPTEStandard, Course, CourseObjective, ClientMapping } from '$lib/types';
+
+	let { onCapteYearsLoaded }: { onCapteYearsLoaded?: (years: string[]) => void } = $props();
 
 	let activeTab: 'accreditation' | 'course' = $state('accreditation');
 
@@ -41,7 +44,6 @@
 	type FetchStatus = { stale?: boolean; error?: string } | null;
 	let standardsStatus: FetchStatus = $state(null);
 	let coursesStatus: FetchStatus = $state(null);
-	let objectivesStatus: FetchStatus = $state(null);
 	let clientMappingsStatus: FetchStatus = $state(null);
 
 	let showRowColoring = $state(false);
@@ -49,11 +51,17 @@
 		resolveThresholds(courses, standards, getThresholds())
 	);
 
-	// Derive CAPTE accreditation year from standards collection (all standards share the same year)
-	// Firestore documents store the CAPTE accreditation year in the "year" field
-	let capteYear = $derived(
-		standards.find((s) => s.year)?.year ?? '—'
+	// Derive all unique CAPTE accreditation years from standards collection
+	let capteYears = $derived(
+		[...new Set(standards.map((s) => s.year).filter(Boolean))] as string[]
 	);
+
+	// Default display year (first available)
+	let capteYear = $derived(capteYears[0] ?? '—');
+
+	$effect(() => {
+		if (capteYears.length > 0) onCapteYearsLoaded?.(capteYears);
+	});
 
 	function rowClass(tone: AlertTone): string {
 		if (!showRowColoring) return '';
@@ -70,12 +78,6 @@
 		return map;
 	});
 
-	// Safely coerce Firestore map-objects or arrays into a proper JS array
-	function toArray<T>(v: T[] | Record<string, T> | null | undefined): T[] {
-		if (Array.isArray(v)) return v;
-		if (v && typeof v === 'object') return Object.values(v);
-		return [];
-	}
 
 	// Set of valid CAPTE standard codes for filtering out junk entries
 	let validStandardCodes = $derived(

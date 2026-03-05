@@ -33,9 +33,9 @@ function getDb() {
 }
 
 const app = express();
-app.use(cors({ origin: 'https://engr49x-kspt.web.app' }));
-app.options('*', cors({ origin: 'https://engr49x-kspt.web.app' }));
-app.use(express.json());
+app.set("trust proxy", true);
+app.use(cors({ origin: true }));
+app.use(express.json()); // Parse JSON request bodies
 
 // Apply rate limiting to all API routes
 app.use("/", apiRateLimit);
@@ -81,41 +81,6 @@ async function getPdfParse() {
   return _pdfParse;
 }
 
-// Bulk fetch objectives with caching
-async function getObjectivesBulkCached(objIds) {
-  const unique = Array.from(new Set((objIds || []).filter(Boolean)));
-
-  const byId = new Map();
-  const missing = [];
-
-  // Check cache first
-  for (const id of unique) {
-    const cached = objectiveCache.get(id);
-    if (cached) {
-      byId.set(id, cached);
-    } else {
-      missing.push(id);
-    }
-  }
-
-  // Fetch missing objectives in batches of 10 (Firestore 'in' query limit)
-  for (let i = 0; i < missing.length; i += 10) {
-    const chunk = missing.slice(i, i + 10);
-
-    const qs = await getDb()
-      .collection("Courses_Objectives")
-      .where(admin.firestore.FieldPath.documentId(), "in", chunk)
-      .get();
-
-    for (const d of qs.docs) {
-      const obj = { id: d.id, ...d.data() };
-      objectiveCache.set(d.id, obj);
-      byId.set(d.id, obj);
-    }
-  }
-
-  return byId;
-}
 
 app.get("/courses", optionalAuth, async (req, res) => {
   try {
@@ -911,12 +876,12 @@ app.delete(
       await docRef.delete();
 
       console.log(
-        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.code})`,
+        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.CourseID})`,
       );
 
       res.json({
         success: true,
-        message: `Course "${courseData.code} - ${courseData.name}" deleted successfully`,
+        message: `Course "${courseData.CourseID} - ${courseData.CourseName}" deleted successfully`,
       });
     } catch (err) {
       console.error("Error deleting course:", err);
@@ -927,12 +892,69 @@ app.delete(
 
 // =====================================================
 // OBJECTIVE CRUD OPERATIONS
+// Objectives are embedded objects inside a course document's
+// Objectives array: [{ Description, CAPTEStandards[] }].
+// These endpoints modify the parent course doc AND sync
+// the matching Client_Mappings document.
 // =====================================================
 
 /**
- * Create a new objective
+ * Sync Objectives from Courses_Objectives → Client_Mappings.
+ * Preserves existing CAPTEStandards on matching objectives.
+ */
+async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail) {
+  try {
+    const courseDoc = await getDb().collection("Courses_Objectives").doc(courseId).get();
+    if (!courseDoc.exists) return;
+    const courseCode = courseDoc.data().CourseID;
+    if (!courseCode) return;
+
+    const cmSnap = await getDb()
+      .collection("Client_Mappings")
+      .where("CourseID", "==", courseCode)
+      .limit(1)
+      .get();
+
+    if (cmSnap.empty) return;
+
+    const cmDoc = cmSnap.docs[0];
+    const existing = Array.isArray(cmDoc.data().Objectives)
+      ? cmDoc.data().Objectives
+      : (cmDoc.data().Objectives ? Object.values(cmDoc.data().Objectives) : []);
+
+    // Lookup existing CAPTEStandards by Description
+    const byDesc = new Map();
+    for (const obj of existing) {
+      if (obj.Description) byDesc.set(obj.Description, obj.CAPTEStandards || []);
+    }
+
+    // Merge: new Descriptions list, preserve CAPTEStandards where Description matches
+    const merged = newObjectives.map((obj) => ({
+      Description: obj.Description,
+      CAPTEStandards: byDesc.get(obj.Description) || obj.CAPTEStandards || [],
+    }));
+
+    await cmDoc.ref.update({
+      Objectives: merged,
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      updated_by: userEmail,
+    });
+
+    console.log(`✅ Synced ${merged.length} objectives to Client_Mappings for ${courseCode}`);
+  } catch (err) {
+    console.warn(`⚠️ Client_Mappings sync failed for ${courseId}:`, err.message);
+  }
+}
+
+// =====================================================
+// =====================================================
+
+/**
+ * Add an objective to a course's embedded Objectives array
  * @route POST /objectives
  * @access Private - requires admin role
+ * @body {string} Description - The objective text (required)
+ * @body {string} course_id   - Parent course document ID (required)
  */
 app.post(
   "/objectives",
@@ -941,50 +963,62 @@ app.post(
   auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { objective_number, objective_text, course_id } = req.body;
+      const { Description, course_id } = req.body;
 
-      if (!objective_text) {
+      if (!Description) {
         return res.status(400).json({
           error: "Validation error",
-          message: "Objective text is required",
+          message: "Description is required",
         });
       }
 
-      const objectiveData = {
-        objective_number: objective_number || null,
-        objective_text,
-        course_id: course_id || null,
-        imported_at: admin.firestore.FieldValue.serverTimestamp(),
-        created_by: req.user.email,
-      };
-
-      const docRef = await getDb()
-        .collection("Courses_Objectives")
-        .add(objectiveData);
-      // Fetches courses + standards from API, normalizes Objectives arrays
-      // (handles both array and object shapes from Firestore), and timestamps the load
-      // If course_id is provided, add this objective to the course's objectives array
-      if (course_id) {
-        const courseRef = getDb()
-          .collection("Courses_Objectives")
-          .doc(course_id);
-        await courseRef.update({
-          objectives: admin.firestore.FieldValue.arrayUnion(docRef.id),
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_by: req.user.email,
+      if (!course_id) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "course_id is required — objectives are embedded in course documents",
         });
-        console.log(`✅ Added objective ${docRef.id} to course ${course_id}`);
       }
+
+      const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
+      const courseDoc = await courseRef.get();
+
+      if (!courseDoc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Parent course not found",
+        });
+      }
+
+      // Get the current Objectives array and append the new objective
+      const courseData = courseDoc.data();
+      const currentObjectives = Array.isArray(courseData.Objectives)
+        ? courseData.Objectives
+        : (courseData.Objectives ? Object.values(courseData.Objectives) : []);
+
+      const newObjective = { Description };
+      currentObjectives.push(newObjective);
+
+      await courseRef.update({
+        Objectives: currentObjectives,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      });
+
+      // Sync to Client_Mappings
+      await syncObjectivesToClientMappings(course_id, currentObjectives, req.user.email);
 
       // Clear cache
       objectiveCache.clear();
 
-      console.log(`✅ Objective created by ${req.user.email}: ${docRef.id}`);
+      console.log(
+        `✅ Objective added to course ${course_id} by ${req.user.email}: "${Description.substring(0, 50)}"`,
+      );
 
       res.status(201).json({
         success: true,
-        message: "Objective created successfully",
-        objective: { id: docRef.id, ...objectiveData },
+        message: "Objective added to course successfully",
+        objective: newObjective,
+        objective_index: currentObjectives.length - 1,
       });
     } catch (err) {
       console.error("Error creating objective:", err);
@@ -994,51 +1028,76 @@ app.post(
 );
 
 /**
- * Update an objective
- * @route PUT /objectives/:id
+ * Update an embedded objective within a course's Objectives array
+ * @route PUT /objectives/:courseId
  * @access Private - requires admin role
+ * @param {string} courseId        - Parent course document ID
+ * @body  {string} Description    - Updated objective text
+ * @body  {number} objective_index - Zero-based index in the Objectives array
  */
 app.put(
-  "/objectives/:id",
+  "/objectives/:courseId",
   verifyToken,
   requireRole("admin"),
   auditLog("update", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { id } = req.params;
-      const { objective_number, objective_text } = req.body;
+      const { courseId } = req.params;
+      const { Description, objective_index } = req.body;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
-      const doc = await docRef.get();
-
-      if (!doc.exists) {
-        return res.status(404).json({
-          error: "Not found",
-          message: "Objective not found",
+      if (objective_index === undefined || objective_index === null) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "objective_index is required",
         });
       }
 
-      const updateData = {
+      const courseRef = getDb().collection("Courses_Objectives").doc(courseId);
+      const courseDoc = await courseRef.get();
+
+      if (!courseDoc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Course not found",
+        });
+      }
+
+      const courseData = courseDoc.data();
+      const objectives = Array.isArray(courseData.Objectives)
+        ? [...courseData.Objectives]
+        : (courseData.Objectives ? Object.values(courseData.Objectives) : []);
+
+      const idx = Number(objective_index);
+      if (idx < 0 || idx >= objectives.length) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: `objective_index ${idx} out of range (0-${objectives.length - 1})`,
+        });
+      }
+
+      // Update the specific objective in the array
+      if (Description !== undefined) objectives[idx].Description = Description;
+
+      await courseRef.update({
+        Objectives: objectives,
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_by: req.user.email,
-      };
+      });
 
-      if (objective_number !== undefined)
-        updateData.objective_number = objective_number;
-      if (objective_text !== undefined)
-        updateData.objective_text = objective_text;
+      // Sync to Client_Mappings
+      await syncObjectivesToClientMappings(courseId, objectives, req.user.email);
 
-      await docRef.update(updateData);
+      // Clear cache
+      objectiveCache.clear();
 
-      // Clear cache for this objective
-      objectiveCache.delete(id);
-
-      console.log(`✅ Objective updated by ${req.user.email}: ${id}`);
+      console.log(
+        `✅ Objective ${idx} updated in course ${courseId} by ${req.user.email}`,
+      );
 
       res.json({
         success: true,
         message: "Objective updated successfully",
-        objective: { id, ...doc.data(), ...updateData },
+        objective: objectives[idx],
       });
     } catch (err) {
       console.error("Error updating objective:", err);
@@ -1048,55 +1107,74 @@ app.put(
 );
 
 /**
- * Delete an objective
- * @route DELETE /objectives/:id
+ * Remove an embedded objective from a course's Objectives array
+ * @route DELETE /objectives/:courseId
  * @access Private - requires admin role
+ * @param {string} courseId         - Parent course document ID
+ * @query {number} objective_index  - Zero-based index in the Objectives array
  */
 app.delete(
-  "/objectives/:id",
+  "/objectives/:courseId",
   verifyToken,
   requireRole("admin"),
   auditLog("delete", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { id } = req.params;
+      const { courseId } = req.params;
+      const objective_index =
+        req.query.objective_index ?? req.body?.objective_index;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
-      const doc = await docRef.get();
+      if (objective_index === undefined || objective_index === null) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "objective_index is required",
+        });
+      }
 
-      if (!doc.exists) {
+      const courseRef = getDb().collection("Courses_Objectives").doc(courseId);
+      const courseDoc = await courseRef.get();
+
+      if (!courseDoc.exists) {
         return res.status(404).json({
           error: "Not found",
-          message: "Objective not found",
+          message: "Course not found",
         });
       }
 
-      const objectiveData = doc.data();
-      const course_id = objectiveData.course_id;
+      const courseData = courseDoc.data();
+      const objectives = Array.isArray(courseData.Objectives)
+        ? [...courseData.Objectives]
+        : (courseData.Objectives ? Object.values(courseData.Objectives) : []);
 
-      await docRef.delete();
-
-      // If this objective was linked to a course, remove it from the course's objectives array
-      if (course_id) {
-        const courseRef = getDb()
-          .collection("Courses_Objectives")
-          .doc(course_id);
-        await courseRef.update({
-          objectives: admin.firestore.FieldValue.arrayRemove(id),
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_by: req.user.email,
+      const idx = Number(objective_index);
+      if (idx < 0 || idx >= objectives.length) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: `objective_index ${idx} out of range (0-${objectives.length - 1})`,
         });
-        console.log(`✅ Removed objective ${id} from course ${course_id}`);
       }
+
+      const removed = objectives.splice(idx, 1)[0];
+
+      await courseRef.update({
+        Objectives: objectives,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      });
+
+      // Sync to Client_Mappings
+      await syncObjectivesToClientMappings(courseId, objectives, req.user.email);
 
       // Clear cache
-      objectiveCache.delete(id);
+      objectiveCache.clear();
 
-      console.log(`✅ Objective deleted by ${req.user.email}: ${id}`);
+      console.log(
+        `✅ Objective ${idx} removed from course ${courseId} by ${req.user.email}: "${(removed.Description || "").substring(0, 50)}"`,
+      );
 
       res.json({
         success: true,
-        message: "Objective deleted successfully",
+        message: "Objective removed from course successfully",
       });
     } catch (err) {
       console.error("Error deleting objective:", err);
@@ -1600,16 +1678,6 @@ app.get("/course_objectives", optionalAuth, async (req, res) => {
   }
 });
 
-app.get("/role", optionalAuth, async (req, res) => {
-  try {
-    const snapshot = await getDb().collection("/role").get();
-    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
 function sanitizeJsonResponse(rawText) {
   if (typeof rawText !== "string") return "{}";
   const trimmed = rawText.trim();
@@ -2033,6 +2101,15 @@ export const runAiMapping = functions
       );
     }
 
+    // Only admins can run AI mappings (consumes Gemini API credits)
+    const role = context.auth.token?.role;
+    if (role !== "admin") {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "Admin role required to run AI mappings",
+      );
+    }
+
     const objectiveText = String(data?.objectiveText || "").trim();
     if (!objectiveText) {
       throw new functions.https.HttpsError(
@@ -2056,7 +2133,7 @@ export const runAiMapping = functions
     };
   });
 // Cache management endpoint
-app.post("/cache/clear", async (req, res) => {
+app.post("/cache/clear", verifyToken, requireRole("admin"), async (req, res) => {
   objectiveCache.clear();
   standardCache.clear();
   res.json({ ok: true, message: "All caches cleared" });
@@ -2070,31 +2147,59 @@ app.post("/cache/clear", async (req, res) => {
  */
 app.get("/admin/users", verifyToken, requireRole("admin"), async (req, res) => {
   try {
-    const listUsersResult = await admin.auth().listUsers(1000);
+    const [listUsersResult, usersDocs] = await Promise.all([
+      admin.auth().listUsers(1000),
+      getDb().collection("Users").get(),
+    ]);
 
-    // Fetch user status from Firestore for all users
-    const userDocs = await getDb().collection("users").get();
-    const statusMap = {};
-    userDocs.forEach((doc) => {
+    // Build lookup maps from Users collection (keyed by email)
+    const usersMap = {};
+    usersDocs.forEach((doc) => {
       const data = doc.data();
-      statusMap[doc.id] = data.status || "active"; // Default to active
+      if (data.email) {
+        usersMap[data.email] = {
+          role: data.role || "viewer",
+          status: data.status || "active",
+        };
+      }
     });
 
+    // Track which emails we've seen from Auth
+    const authEmails = new Set();
+
     const users = listUsersResult.users.map((user) => {
-      // Apply allowlist logic: allowlisted admins always show as admin
-      let role = user.customClaims?.role || "viewer";
+      authEmails.add(user.email);
+      const firestoreData = usersMap[user.email];
 
       return {
         uid: user.uid,
         email: user.email,
         displayName: user.displayName,
-        role: role,
-        status: statusMap[user.uid] || "active", // Include status from Firestore
+        role: firestoreData?.role || user.customClaims?.role || "viewer",
+        status: firestoreData?.status || "active",
         emailVerified: user.emailVerified,
         disabled: user.disabled,
         createdAt: user.metadata.creationTime,
         lastSignIn: user.metadata.lastSignInTime,
       };
+    });
+
+    // Include pre-provisioned Users docs that haven't signed in yet
+    usersDocs.forEach((doc) => {
+      const data = doc.data();
+      if (data.email && !authEmails.has(data.email)) {
+        users.push({
+          uid: data.uid || null,
+          email: data.email,
+          displayName: null,
+          role: data.role || "viewer",
+          status: data.status || "active",
+          emailVerified: false,
+          disabled: false,
+          createdAt: null,
+          lastSignIn: null,
+        });
+      }
     });
 
     res.json({
@@ -2131,6 +2236,25 @@ app.put(
       const oldRole = user.customClaims?.role || "viewer";
 
       await admin.auth().setCustomUserClaims(uid, { role });
+
+      // Sync role to Firestore Users collection
+      const db = admin.firestore();
+      const usersSnap = await db
+        .collection("Users")
+        .where("email", "==", user.email)
+        .limit(1)
+        .get();
+
+      if (!usersSnap.empty) {
+        await usersSnap.docs[0].ref.update({ role, uid });
+      } else {
+        await db.collection("Users").add({
+          email: user.email,
+          uid,
+          role,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
 
       console.log(
         `✅ Role changed by ${req.user.email}: ${user.email} (${oldRole} → ${role})`,
@@ -2182,15 +2306,29 @@ app.put(
 
       const user = await admin.auth().getUser(uid);
 
-      // Create or update user document in Firestore with status
-      const userDoc = {
-        email: user.email,
-        displayName: user.displayName,
-        status: status,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      };
+      // Update status in Users collection
+      const db = getDb();
+      const usersSnap = await db
+        .collection("Users")
+        .where("email", "==", user.email)
+        .limit(1)
+        .get();
 
-      await getDb().collection("users").doc(uid).set(userDoc, { merge: true });
+      if (!usersSnap.empty) {
+        await usersSnap.docs[0].ref.update({
+          status,
+          uid,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } else {
+        await db.collection("Users").add({
+          email: user.email,
+          uid,
+          role: "viewer",
+          status,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
 
       console.log(
         `✅ Status updated by ${req.user.email}: ${user.email} → ${status}`,
@@ -2255,7 +2393,6 @@ app.get("/auth/me", verifyToken, async (req, res) => {
   try {
     const user = req.user;
 
-    // Check if user is an allowlisted admin
     res.json({
       uid: user.uid,
       email: user.email,

@@ -51,23 +51,3 @@ export interface ClientMapping {
 	CourseName?: string;
 	Objectives: CourseObjective[];
 }
-
-/** A single entry in the admin audit log */
-export interface AuditLogEntry {
-	id: string;
-	timestamp: string;
-	/** Email of the admin who performed the action */
-	user: string;
-	action: 'create' | 'update' | 'delete' | 'role_change';
-	/** Firestore collection that was modified */
-	collection: string;
-	documentId: string;
-	before?: Record<string, unknown>;
-	after?: Record<string, unknown>;
-}
-
-/** API response wrapper for audit log queries */
-export interface AuditLogResponse {
-	success: boolean;
-	logs: AuditLogEntry[];
-}

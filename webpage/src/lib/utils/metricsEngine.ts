@@ -53,7 +53,7 @@ export const STORAGE_KEY = 'kspt_alert_thresholds';
  * Firestore stores arrays as objects with numeric keys when read via REST,
  * so { "0": item, "1": item } must be converted to [item, item].
  */
-function toArray<T>(v: T[] | Record<string, T> | null | undefined): T[] {
+export function toArray<T>(v: T[] | Record<string, T> | null | undefined): T[] {
 	if (Array.isArray(v)) return v;
 	if (v && typeof v === 'object') return Object.values(v);
 	return [];
