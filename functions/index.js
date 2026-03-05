@@ -81,41 +81,6 @@ async function getPdfParse() {
   return _pdfParse;
 }
 
-// Bulk fetch objectives with caching
-async function getObjectivesBulkCached(objIds) {
-  const unique = Array.from(new Set((objIds || []).filter(Boolean)));
-
-  const byId = new Map();
-  const missing = [];
-
-  // Check cache first
-  for (const id of unique) {
-    const cached = objectiveCache.get(id);
-    if (cached) {
-      byId.set(id, cached);
-    } else {
-      missing.push(id);
-    }
-  }
-
-  // Fetch missing objectives in batches of 10 (Firestore 'in' query limit)
-  for (let i = 0; i < missing.length; i += 10) {
-    const chunk = missing.slice(i, i + 10);
-
-    const qs = await getDb()
-      .collection("Courses_Objectives")
-      .where(admin.firestore.FieldPath.documentId(), "in", chunk)
-      .get();
-
-    for (const d of qs.docs) {
-      const obj = { id: d.id, ...d.data() };
-      objectiveCache.set(d.id, obj);
-      byId.set(d.id, obj);
-    }
-  }
-
-  return byId;
-}
 
 app.get("/courses", optionalAuth, async (req, res) => {
   try {
@@ -775,8 +740,155 @@ app.delete(
   },
 );
 
+// =====================================================
+// COURSE CRUD OPERATIONS
+// =====================================================
 
+/**
+ * Create a new course
+ * @route POST /courses
+ * @access Private - requires admin role
+ */
+app.post(
+  "/courses",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { CourseID, CourseName, Timeline, Objectives = [] } = req.body;
 
+      if (!CourseID || !CourseName) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "CourseID and CourseName are required",
+        });
+      }
+
+      const courseData = {
+        CourseID,
+        CourseName,
+        Timeline: Timeline || null,
+        Objectives: Array.isArray(Objectives) ? Objectives : [],
+        created_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        created_by: req.user.email,
+      };
+
+      const docRef = await getDb()
+        .collection("Courses_Objectives")
+        .add(courseData);
+
+      console.log(`✅ Course created by ${req.user.email}: ${CourseID} - ${CourseName}`);
+
+      res.status(201).json({
+        success: true,
+        message: "Course created successfully",
+        course: { id: docRef.id, ...courseData },
+      });
+    } catch (err) {
+      console.error("Error creating course:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Update a course
+ * @route PUT /courses/:id
+ * @access Private - requires admin role
+ */
+app.put(
+  "/courses/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("update", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { CourseID, CourseName, Timeline, Objectives } = req.body;
+
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const doc = await docRef.get();
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Course not found",
+        });
+      }
+
+      const updateData = {
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      };
+
+      if (CourseID !== undefined) updateData.CourseID = CourseID;
+      if (CourseName !== undefined) updateData.CourseName = CourseName;
+      if (Timeline !== undefined) updateData.Timeline = Timeline;
+      if (Objectives !== undefined)
+        updateData.Objectives = Array.isArray(Objectives) ? Objectives : [];
+
+      await docRef.update(updateData);
+
+      console.log(`✅ Course updated by ${req.user.email}: ${id}`);
+
+      res.json({
+        success: true,
+        message: "Course updated successfully",
+        course: { id, ...doc.data(), ...updateData },
+      });
+    } catch (err) {
+      console.error("Error updating course:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Delete a course
+ * @route DELETE /courses/:id
+ * @access Private - requires admin role
+ */
+app.delete(
+  "/courses/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("delete", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const doc = await docRef.get();
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Course not found",
+        });
+      }
+
+      const courseData = doc.data();
+      await docRef.delete();
+
+      console.log(
+        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.CourseID})`,
+      );
+
+      res.json({
+        success: true,
+        message: `Course "${courseData.CourseID} - ${courseData.CourseName}" deleted successfully`,
+      });
+    } catch (err) {
+      console.error("Error deleting course:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
 
 // =====================================================
 // OBJECTIVE CRUD OPERATIONS
@@ -930,11 +1042,18 @@ app.put(
   auditLog("update", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { id } = req.params;
-      const { objective_number, objective_text } = req.body;
+      const { courseId } = req.params;
+      const { Description, objective_index } = req.body;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
-      const doc = await docRef.get();
+      if (objective_index === undefined || objective_index === null) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "objective_index is required",
+        });
+      }
+
+      const courseRef = getDb().collection("Courses_Objectives").doc(courseId);
+      const courseDoc = await courseRef.get();
 
       if (!courseDoc.exists) {
         return res.status(404).json({
@@ -956,7 +1075,11 @@ app.put(
         });
       }
 
-      const updateData = {
+      // Update the specific objective in the array
+      if (Description !== undefined) objectives[idx].Description = Description;
+
+      await courseRef.update({
+        Objectives: objectives,
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_by: req.user.email,
       });
@@ -1018,35 +1141,43 @@ app.delete(
         });
       }
 
-      const objectiveData = doc.data();
-      const course_id = objectiveData.course_id;
+      const courseData = courseDoc.data();
+      const objectives = Array.isArray(courseData.Objectives)
+        ? [...courseData.Objectives]
+        : (courseData.Objectives ? Object.values(courseData.Objectives) : []);
 
-      await docRef.delete();
-
-      // If this objective was linked to a course, remove it from the course's objectives array
-      if (course_id) {
-        const courseRef = getDb()
-          .collection("Courses_Objectives")
-          .doc(course_id);
-        await courseRef.update({
-          objectives: admin.firestore.FieldValue.arrayRemove(id),
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_by: req.user.email,
+      const idx = Number(objective_index);
+      if (idx < 0 || idx >= objectives.length) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: `objective_index ${idx} out of range (0-${objectives.length - 1})`,
         });
-        console.log(`✅ Removed objective ${id} from course ${course_id}`);
       }
+
+      const removed = objectives.splice(idx, 1)[0];
+
+      await courseRef.update({
+        Objectives: objectives,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      });
+
+      // Sync to Client_Mappings
+      await syncObjectivesToClientMappings(courseId, objectives, req.user.email);
 
       // Clear cache
       objectiveCache.clear();
 
-      console.log(`✅ Objective deleted by ${req.user.email}: ${id}`);
+      console.log(
+        `✅ Objective ${idx} removed from course ${courseId} by ${req.user.email}: "${(removed.Description || "").substring(0, 50)}"`,
+      );
 
       res.json({
         success: true,
-        message: "Objective deleted successfully",
+        message: "Objective removed from course successfully",
       });
     } catch (err) {
-      console.error("Error updating objective:", err);
+      console.error("Error deleting objective:", err);
       res.status(500).json({ error: err.message });
     }
   },
@@ -2275,8 +2406,143 @@ app.get("/auth/me", verifyToken, async (req, res) => {
   }
 });
 
+/**
+ * Get audit logs
+ * @route GET /admin/audit-logs
+ * @access Private - Admin only
+ * @query limit - Number of logs to return (default 50, max 200)
+ * @query action - Filter by action type (create, update, delete, role_change, status_change)
+ * @query collection - Filter by collection name
+ * @query userId - Filter by user ID
+ * @query startDate - Filter logs after this date (ISO string)
+ * @query endDate - Filter logs before this date (ISO string)
+ * @returns Array of audit log entries
+ */
+app.get(
+  "/admin/audit-logs",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const {
+        limit = 50,
+        action,
+        collection,
+        userId,
+        startDate,
+        endDate,
+      } = req.query;
 
+      // Build query
+      let query = getDb().collection("audit_log").orderBy("timestamp", "desc");
 
+      // Apply filters
+      if (action) {
+        query = query.where("action", "==", action);
+      }
+      if (collection) {
+        query = query.where("collection", "==", collection);
+      }
+      if (userId) {
+        query = query.where("userId", "==", userId);
+      }
+      if (startDate) {
+        query = query.where("timestamp", ">=", new Date(startDate));
+      }
+      if (endDate) {
+        query = query.where("timestamp", "<=", new Date(endDate));
+      }
 
+      // Limit results
+      const maxLimit = Math.min(parseInt(limit) || 50, 200);
+      query = query.limit(maxLimit);
+
+      const snapshot = await query.get();
+
+      const logs = snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          // Convert Firestore timestamp to ISO string
+          timestamp: data.timestamp?.toDate?.()?.toISOString() || null,
+        };
+      });
+
+      res.json({
+        logs,
+        count: logs.length,
+        hasMore: logs.length === maxLimit,
+      });
+    } catch (error) {
+      console.error("Error fetching audit logs:", error);
+      res.status(500).json({ error: "Failed to fetch audit logs" });
+    }
+  },
+);
+
+/**
+ * Get audit log statistics
+ * @route GET /admin/audit-logs/stats
+ * @access Private - Admin only
+ * @returns Statistics about audit log entries
+ */
+app.get(
+  "/admin/audit-logs/stats",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      // Get counts by action type
+      const snapshot = await getDb()
+        .collection("audit_log")
+        .orderBy("timestamp", "desc")
+        .limit(500) // Limit for performance
+        .get();
+
+      const stats = {
+        total: snapshot.size,
+        byAction: {},
+        byCollection: {},
+        byUser: {},
+        recentActivity: [],
+      };
+
+      snapshot.docs.forEach((doc) => {
+        const data = doc.data();
+
+        // Count by action
+        stats.byAction[data.action] = (stats.byAction[data.action] || 0) + 1;
+
+        // Count by collection
+        stats.byCollection[data.collection] =
+          (stats.byCollection[data.collection] || 0) + 1;
+
+        // Count by user
+        const userKey = data.userEmail || data.userId;
+        if (userKey) {
+          stats.byUser[userKey] = (stats.byUser[userKey] || 0) + 1;
+        }
+      });
+
+      // Get last 10 entries for recent activity
+      stats.recentActivity = snapshot.docs.slice(0, 10).map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          action: data.action,
+          collection: data.collection,
+          userEmail: data.userEmail,
+          timestamp: data.timestamp?.toDate?.()?.toISOString() || null,
+        };
+      });
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching audit log stats:", error);
+      res.status(500).json({ error: "Failed to fetch audit log statistics" });
+    }
+  },
+);
 
 export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);
