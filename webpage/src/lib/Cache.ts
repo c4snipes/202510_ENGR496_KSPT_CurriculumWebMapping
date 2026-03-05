@@ -1,10 +1,26 @@
+/**
+ * SWR (Stale-While-Revalidate) Cache Layer
+ *
+ * Provides localStorage-backed caching with automatic background revalidation.
+ * All API data (courses, standards, client_mappings) flows through this layer
+ * so the UI renders instantly from cache while fresh data loads in the background.
+ *
+ * Cache keys are prefixed with `kspt_cache_v1:` to avoid collisions and allow
+ * version bumps when the data shape changes.
+ *
+ * @module Cache
+ */
+
+/** localStorage key prefix — bump the version number to invalidate all caches */
 const PREFIX = 'kspt_cache_v1:';
 
+/** A cached value with its storage timestamp (epoch ms) */
 type CacheEntry<T = any> = {
 	data: T;
 	savedAt: number;
 };
 
+/** Tracks whether the UI is showing cached or fresh data, and any fetch errors */
 type Status = {
 	source: 'cache' | 'network';
 	refreshing: boolean;
@@ -23,6 +39,7 @@ function safeParse(json: string): unknown {
 	}
 }
 
+/** Reads a cached entry from localStorage, returning null if missing or corrupted */
 export function readCache<T = any>(key: string): CacheEntry<T> | null {
 	if (typeof window === 'undefined') return null;
 	const raw = localStorage.getItem(PREFIX + key);
@@ -34,6 +51,7 @@ export function readCache<T = any>(key: string): CacheEntry<T> | null {
 	return parsed as CacheEntry<T>;
 }
 
+/** Writes data to localStorage cache with the current timestamp. Silently ignores quota errors. */
 export function writeCache<T = any>(key: string, data: T): void {
 	if (typeof window === 'undefined') return;
 	try {
@@ -43,11 +61,20 @@ export function writeCache<T = any>(key: string, data: T): void {
 	}
 }
 
+/** Returns true if the cache entry is missing or older than `ttlMs` milliseconds */
 export function isStale(entry: CacheEntry | null, ttlMs: number): boolean {
 	if (!entry || !entry.savedAt) return true;
 	return now() - entry.savedAt > ttlMs;
 }
 
+/**
+ * Stale-While-Revalidate fetch pattern.
+ *
+ * 1. If cached data exists, immediately calls `setData` so the UI renders instantly.
+ * 2. If the cache is stale (or `forceRefresh` is true), calls `fetcher` in the background.
+ * 3. On success, writes fresh data to cache and updates the UI via `setData`.
+ * 4. On failure, preserves the stale data and reports the error via `setStatus`.
+ */
 export async function swrFetch<T = any>({
 	key,
 	fetcher,
@@ -93,6 +120,7 @@ export async function swrFetch<T = any>({
 	}
 }
 
+/** Removes all KSPT cache entries from localStorage (triggered by admin "Clear Cache" button) */
 export function clearAllCache(): void {
 	if (typeof window === 'undefined') return;
 	const keys: string[] = [];

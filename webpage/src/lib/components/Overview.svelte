@@ -1,3 +1,14 @@
+<!--
+  @component Overview — Main viewer-facing data table
+
+  The primary read-only view for KSPT faculty. Displays two tabbed tables:
+  - "By Accreditation Standard": CAPTE standards with descriptions and course links
+  - "By Course": Courses with objectives, timelines, and CAPTE standard mappings
+
+  Features: pagination, row tone coloring (based on
+  threshold compliance), expandable objective/description cells, mobile-responsive
+  layout with card vs. table display modes.
+-->
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { swrFetch } from '$lib/Cache';
@@ -11,9 +22,11 @@
 		classifyCourse,
 		classifyStandard,
 		resolveThresholds,
-		loadCustomThresholds
+		toneToRowClass
 	} from '$lib/utils/metricsEngine';
+	import { getThresholds } from '$lib/stores/thresholds.svelte';
 	import type { AlertTone } from '$lib/utils/metricsEngine';
+
 	import Palette from '@lucide/svelte/icons/palette';
 	import StandardCell from '$lib/components/StandardCell.svelte';
 	import type { CAPTEStandard, Course, CourseObjective, ClientMapping } from '$lib/types';
@@ -33,15 +46,18 @@
 
 	let showRowColoring = $state(false);
 	let resolvedThresholds = $derived(
-		resolveThresholds(courses, standards, loadCustomThresholds())
+		resolveThresholds(courses, standards, getThresholds())
+	);
+
+	// Derive CAPTE accreditation year from standards collection (all standards share the same year)
+	// Firestore documents store the CAPTE accreditation year in the "year" field
+	let capteYear = $derived(
+		standards.find((s) => s.year)?.year ?? '—'
 	);
 
 	function rowClass(tone: AlertTone): string {
 		if (!showRowColoring) return '';
-		if (tone === 'bad') return 'row-bad';
-		if (tone === 'warn') return 'row-warn';
-		if (tone === 'good') return 'row-good';
-		return '';
+		return toneToRowClass(tone);
 	}
 
 	// Build course→standards mapping from Client_Mappings for richer mapping data
@@ -61,12 +77,24 @@
 		return [];
 	}
 
+	// Set of valid CAPTE standard codes for filtering out junk entries
+	let validStandardCodes = $derived(
+		new Set(standards.filter((s) => s.objective_code).map((s) => s.objective_code))
+	);
+
 	// Get CAPTE standards for a course, preferring Client_Mappings data over embedded Objectives
 	function getMappedStandards(course: Course): string[] {
 		const code = course.CourseID ?? course.id;
 		const cm = code ? clientMappingByCourse.get(code) : undefined;
 		const objs = toArray(cm?.Objectives).length ? toArray(cm?.Objectives) : toArray(course.Objectives);
-		return objs.flatMap((o: any) => toArray(o?.CAPTEStandards));
+		const all = objs.flatMap((o: any) => toArray(o?.CAPTEStandards));
+		// Deduplicate and filter to only valid standard codes
+		const seen = new Set<string>();
+		return all.filter((s): s is string => {
+			if (typeof s !== 'string' || !s || seen.has(s) || !validStandardCodes.has(s)) return false;
+			seen.add(s);
+			return true;
+		});
 	}
 
 	// Get objectives for a course, preferring Client_Mappings data
@@ -155,7 +183,7 @@
 				escapeCsvCell(c.CourseID ?? ''),
 				escapeCsvCell(c.CourseName ?? ''),
 				escapeCsvCell(c.Timeline ?? ''),
-				escapeCsvCell(String(c.year ?? '')),
+				escapeCsvCell(capteYear),
 				escapeCsvCell(capteStandards),
 				escapeCsvCell(objectiveDescs)
 			];
@@ -176,30 +204,33 @@
 	}
 
 	function toggleExpand(globalIndex: number) {
-		if (expandedRows.has(globalIndex)) {
-			expandedRows.delete(globalIndex);
+		const next = new Set(expandedRows);
+		if (next.has(globalIndex)) {
+			next.delete(globalIndex);
 		} else {
-			expandedRows.add(globalIndex);
+			next.add(globalIndex);
 		}
-		expandedRows = expandedRows;
+		expandedRows = next;
 	}
 
 	function toggleObjectivesExpand(courseIndex: number) {
-		if (expandedObjectives.has(courseIndex)) {
-			expandedObjectives.delete(courseIndex);
+		const next = new Set(expandedObjectives);
+		if (next.has(courseIndex)) {
+			next.delete(courseIndex);
 		} else {
-			expandedObjectives.add(courseIndex);
+			next.add(courseIndex);
 		}
-		expandedObjectives = expandedObjectives;
+		expandedObjectives = next;
 	}
 
 	function toggleDetailRow(courseIndex: number) {
-		if (expandedDetailRows.has(courseIndex)) {
-			expandedDetailRows.delete(courseIndex);
+		const next = new Set(expandedDetailRows);
+		if (next.has(courseIndex)) {
+			next.delete(courseIndex);
 		} else {
-			expandedDetailRows.add(courseIndex);
+			next.add(courseIndex);
 		}
-		expandedDetailRows = expandedDetailRows;
+		expandedDetailRows = next;
 	}
 
 
@@ -258,7 +289,7 @@
 								CourseID: ((c as any).CourseID ?? (c as any).code ?? (c as any).course_code) as string,
 								CourseName: ((c as any).CourseName ?? (c as any).name ?? (c as any).course_name) as string,
 								Timeline: ((c as any).Timeline ?? (c as any).semester) as string,
-								year: ((c as any).year ?? 0) as number,
+								year: ((c as any).year ?? (c as any).Year ?? 0) as number,
 								Objectives: (c as any).Objectives
 									? (Array.isArray((c as any).Objectives) ? (c as any).Objectives : Object.values((c as any).Objectives as object))
 									: ((c as any).objectives as CourseObjective[] ?? [])
@@ -444,7 +475,7 @@
 						{@const globalIndex = (currentPage - 1) * itemsPerPage + i}
 						{@const isExpanded = expandedRows.has(globalIndex)}
 						{@const fullText = s.objective_text ?? ''}
-						{@const stdTone = classifyStandard(s, courses, resolvedThresholds)}
+						{@const stdTone = classifyStandard(s, courses, resolvedThresholds, clientMappingByCourse)}
 						<Table.Row class="align-top {rowClass(stdTone)}">
 							<Table.Cell class="p-3 font-semibold text-[#a51d36]">
 								{text(s.objective_code)}
@@ -489,16 +520,16 @@
 							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Code</th>
 							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Course Name</th>
 							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Semester</th>
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Year</th>
+							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">CAPTE Year</th>
 							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Mapped CAPTE Standards</th>
-							<th class="min-w-[200px] p-1.5 text-left text-[10px] md:p-3 md:text-sm">Objectives</th>
+							<th class="min-w-[200px] p-1.5 text-right text-[10px] md:p-3 md:text-sm">Objectives</th>
 						{/if}
 					</tr>
 				</thead>
 				<tbody>
 					{#each paginatedCourses as c, i}
 						{@const courseIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const courseTone = classifyCourse(c, resolvedThresholds, standards.length)}
+						{@const courseTone = classifyCourse(c, resolvedThresholds, standards.length, validStandardCodes, clientMappingByCourse)}
 						{#if $isMobile && mobileDisplayMode === 'details'}
 							<tr
 								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(courseTone)}"
@@ -532,16 +563,35 @@
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Year:</span>
-												<span class="ml-1">{text(c.year)}</span>
+												<span class="ml-1">{capteYear}</span>
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Standards:</span>
-												<span class="ml-1">{arrList(getMappedStandards(c))}</span>
+												<span class="ml-1">
+													{#if getMappedStandards(c).length}
+														{#each getMappedStandards(c) as std, idx}
+															<button
+																class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
+																onclick={(e) => {
+																	e.stopPropagation();
+																	setActiveTab('accreditation');
+																	searchQuery = std;
+																	debouncedSearchQuery = std;
+																}}
+																type="button"
+															>
+																{std}
+															</button>{#if idx < getMappedStandards(c).length - 1}, {/if}
+														{/each}
+													{:else}
+														—
+													{/if}
+												</span>
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Objectives:</span>
 												{#if getMappedObjectives(c).length}
-													<ul class="mt-1 list-disc space-y-1 pl-4">
+													<ol class="mt-1 list-decimal space-y-1 pl-4">
 														{#each getMappedObjectives(c) as obj}
 															<li class="text-gray-700">
 																{typeof obj === 'string'
@@ -549,7 +599,7 @@
 																	: (obj?.Description ?? '—')}
 															</li>
 														{/each}
-													</ul>
+													</ol>
 												{:else}
 													<span class="ml-1">—</span>
 												{/if}
@@ -559,27 +609,61 @@
 								</tr>
 							{/if}
 						{:else}
-							<tr class="border-b align-top hover:bg-gray-50 {rowClass(courseTone)}">
+							<tr
+								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(courseTone)}"
+								onclick={(e) => {
+									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+									toggleObjectivesExpand(courseIndex);
+								}}
+							>
 								<td class="whitespace-nowrap p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
 									{text(c.CourseID)}
 								</td>
 								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.CourseName)}</td>
 								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.Timeline)}</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.year)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{arrList(getMappedStandards(c))}</td>
-								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm">
+								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{capteYear}</td>
+								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
+									{#if getMappedStandards(c).length}
+										{#each getMappedStandards(c) as std, idx}
+											<button
+												class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
+												onclick={(e) => {
+													e.stopPropagation();
+													setActiveTab('accreditation');
+													searchQuery = std;
+													debouncedSearchQuery = std;
+												}}
+												type="button"
+											>
+												{std}
+											</button>{#if idx < getMappedStandards(c).length - 1}, {/if}
+										{/each}
+									{:else}
+										—
+									{/if}
+								</td>
+								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm text-right">
 									{#if getMappedObjectives(c).length}
-										{preview(
-											getMappedObjectives(c)[0]?.Description ?? ''
-										)}
-										{#if getMappedObjectives(c).length > 1}
-											<span class="text-gray-500">(+{getMappedObjectives(c).length - 1} more)</span>
-										{/if}
+										<span class="inline-flex items-center justify-end gap-1">
+											{getMappedObjectives(c).length} objective{getMappedObjectives(c).length !== 1 ? 's' : ''}
+											<span class="text-gray-400 text-xs">{expandedObjectives.has(courseIndex) ? '▲' : '▼'}</span>
+										</span>
 									{:else}
 										—
 									{/if}
 								</td>
 							</tr>
+							{#if expandedObjectives.has(courseIndex)}
+								<tr class="border-b bg-gray-50">
+									<td colspan="6" class="p-3">
+										<ol class="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
+											{#each getMappedObjectives(c) as obj}
+												<li class="pl-1">{typeof obj === 'string' ? obj : (obj?.Description ?? '—')}</li>
+											{/each}
+										</ol>
+									</td>
+								</tr>
+							{/if}
 						{/if}
 					{/each}
 				</tbody>

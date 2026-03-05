@@ -26,15 +26,21 @@
   import { logger } from "$lib/utils/logger";
   import Pagination from "$lib/components/ui/Pagination.svelte";
   import KeyAlertsPanel from "./KeyAlertsPanel.svelte";
+  import { setAdminNav } from '$lib/stores/adminNav.svelte';
 
   import {
     classifyCourse,
     classifyStandard,
+    computeMetrics,
     resolveThresholds,
-    loadCustomThresholds,
+    TONE_COLORS,
+    TONE_BG,
+    TONE_SOFT,
     type Thresholds,
     type AlertTone,
   } from "$lib/utils/metricsEngine";
+  import { getThresholds } from '$lib/stores/thresholds.svelte';
+  import MiniChart from '$lib/components/MiniChart.svelte';
 
   type DataType =
     | "curriculum"
@@ -156,6 +162,7 @@
   let editingItem: any = $state(null);
   let saving = $state(false);
   let showKeyAlerts = $state(false);
+  let keyAlertWidth = $state(480);
 
 
   // Form fields
@@ -172,39 +179,54 @@
     resolveThresholds(courses, standards, customThresholds),
   );
 
-  // Load custom thresholds from localStorage on mount
+  // Sync thresholds from store
   $effect(() => {
-    const loaded = loadCustomThresholds();
-    if (loaded) {
-      // Ensure all required fields are present
-      customThresholds = {
-        courseHighPercent: loaded.courseHighPercent ?? 80,
-        courseLowPercent: loaded.courseLowPercent ?? 30,
-        standardHighPercent: loaded.standardHighPercent ?? 80,
-        standardLowPercent: loaded.standardLowPercent ?? 30,
-      };
-    }
+    const loaded = getThresholds();
+    customThresholds = {
+      courseHighPercent: loaded.courseHighPercent ?? 80,
+      courseLowPercent: loaded.courseLowPercent ?? 30,
+      standardHighPercent: loaded.standardHighPercent ?? 80,
+      standardLowPercent: loaded.standardLowPercent ?? 30,
+    };
   });
+
+  // Build a Map from CourseID → client mapping for classification helpers
+  let clientMappingMap = $derived.by(() => {
+    const map = new Map<string, any>();
+    for (const cm of clientMappings) {
+      const code = cm.CourseID ?? cm.id;
+      if (code) map.set(code, cm);
+    }
+    return map;
+  });
+
+  // Set of valid CAPTE standard codes for filtering out junk/legacy entries
+  const validStandardCodes = $derived(
+    new Set(standards.filter((s: any) => s.objective_code).map((s: any) => s.objective_code))
+  );
+
+  // Computed metrics for inline alert cards
+  let metricsOutput = $derived(
+    computeMetrics(courses, standards, customThresholds, clientMappings)
+  );
 
   // Row classification helpers (reactive via $derived inputs)
   function getCourseAlertTone(course: any): AlertTone {
-    return classifyCourse(course, resolvedThresholds, standards.length);
+    return classifyCourse(course, resolvedThresholds, standards.length, validStandardCodes, clientMappingMap);
   }
 
   function getStandardAlertTone(standard: any): AlertTone {
-    return classifyStandard(standard, courses, resolvedThresholds);
+    return classifyStandard(standard, courses, resolvedThresholds, clientMappingMap);
   }
 
   function handleThresholdsUpdated() {
-    const loaded = loadCustomThresholds();
-    if (loaded) {
-      customThresholds = {
-        courseHighPercent: loaded.courseHighPercent ?? 80,
-        courseLowPercent: loaded.courseLowPercent ?? 30,
-        standardHighPercent: loaded.standardHighPercent ?? 80,
-        standardLowPercent: loaded.standardLowPercent ?? 30,
-      };
-    }
+    const loaded = getThresholds();
+    customThresholds = {
+      courseHighPercent: loaded.courseHighPercent ?? 80,
+      courseLowPercent: loaded.courseLowPercent ?? 30,
+      standardHighPercent: loaded.standardHighPercent ?? 80,
+      standardLowPercent: loaded.standardLowPercent ?? 30,
+    };
   }
 
   // Check if data is stale (loaded more than 5 minutes ago)
@@ -256,20 +278,21 @@
 
     try {
       if (type === "curriculum") {
-        const [coursesResult, objectivesResult, mappingsResult] = await Promise.all([
+        const [coursesResult, objectivesResult, mappingsResult, standardsResult] = await Promise.all([
           fetchFromAPI("/courses"),
           fetchFromAPI("/objectives"),
           fetchFromAPI("/client_mappings"),
+          fetchFromAPI("/capte_standards_v2"),
         ]);
         const rawCourses = Array.isArray(coursesResult) ? coursesResult : [];
         courses = rawCourses.map((c: any) => ({
-          ...c,
-          code: c.CourseID ?? c.code,
-          name: c.CourseName ?? c.name,
-          semester: c.Timeline ?? c.semester,
-          objectives_expanded: c.Objectives
+          id: c.id ?? '',
+          CourseID: c.CourseID ?? c.code ?? c.course_code ?? '',
+          CourseName: c.CourseName ?? c.name ?? c.course_name ?? '',
+          Timeline: c.Timeline ?? c.semester ?? '',
+          Objectives: c.Objectives
             ? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
-            : (c.objectives_expanded ?? [])
+            : []
         }));
         const rawObjs = Array.isArray(objectivesResult) ? objectivesResult : [];
         objectives = rawObjs.flatMap((c: any) => {
@@ -285,9 +308,10 @@
             ? (Array.isArray(cm.Objectives) ? cm.Objectives : Object.values(cm.Objectives))
             : []
         }));
+        standards = Array.isArray(standardsResult) ? standardsResult : [];
         lastLoadTimestamp = Date.now();
         logger.info(
-          `Loaded ${courses.length} courses, ${objectives.length} objectives, and ${clientMappings.length} client mappings`,
+          `Loaded ${courses.length} courses, ${objectives.length} objectives, ${clientMappings.length} client mappings, ${standards.length} standards`,
         );
       } else if (type === "standards") {
         const result = await fetchFromAPI("/capte_standards_v2");
@@ -346,7 +370,10 @@
 
   // Get objectives for a course (using Objectives from API)
   function getCourseObjectives(course: any): any[] {
-    return course.Objectives || [];
+    const objs = course.Objectives;
+    if (Array.isArray(objs)) return objs;
+    if (objs && typeof objs === 'object') return Object.values(objs);
+    return [];
   }
 
   function normalizeHeader(value: string): string {
@@ -786,6 +813,12 @@
     error = null;
 
     try {
+      // Minimal client-side validation (no strict format requirements)
+      if (modalType === 'course') {
+        if (!formData.CourseID?.trim()) { error = 'Course ID is required.'; saving = false; return; }
+        if (!formData.CourseName?.trim()) { error = 'Course Name is required.'; saving = false; return; }
+      }
+
       const token = $authStore.token;
       if (!token) throw new Error("Not authenticated");
 
@@ -795,10 +828,33 @@
           ? `${API_BASE}${endpoint}`
           : `${API_BASE}${endpoint}/${editingItem.id}`;
 
+      // Extract only canonical fields to avoid leaking alias/internal fields to Firestore
+      let saveData: Record<string, any>;
+      if (modalType === 'course') {
+        saveData = {
+          CourseID: formData.CourseID.trim(),
+          CourseName: formData.CourseName.trim(),
+          Timeline: formData.Timeline,
+        };
+      } else if (modalType === 'objective') {
+        saveData = {
+          Description: formData.Description,
+          ...(formData.course_id ? { course_id: formData.course_id } : {}),
+          ...(formData.course_code ? { course_code: formData.course_code } : {}),
+        };
+      } else {
+        // standard
+        saveData = {
+          objective_code: formData.objective_code,
+          objective_text: formData.objective_text,
+          year: formData.year,
+        };
+      }
+
       logger.info(`Saving ${modalType}:`, {
         url,
         method: modalMode === "create" ? "POST" : "PUT",
-        data: formData,
+        data: saveData,
       });
 
       const response = await fetch(url, {
@@ -807,7 +863,7 @@
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(saveData),
       });
 
       if (!response.ok) {
@@ -973,7 +1029,7 @@
   }
 </script>
 
-<div class="data-editor">
+<div class="data-editor" style="transition: margin-right 0.3s; margin-right: {showKeyAlerts ? keyAlertWidth + 'px' : '0'}">
   <div class="editor-header">
     <h2>Data Editor</h2>
     <p class="admin-subtitle-dark">View and manage application data</p>
@@ -1022,16 +1078,20 @@
   {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload"}
     <div class="actions-bar">
       <div class="left-actions">
-        <button
-          class="refresh-btn"
-          onclick={() => loadData(activeDataType)}
-          disabled={loading}
-        >
-          {loading ? "Loading..." : "Refresh Data"}
-        </button>
-        <button class="cache-btn" onclick={clearCache} disabled={loading}
-          >Clear Cache</button
-        >
+        <span class="tooltip-wrapper" data-tooltip="Refresh Data — Fetches the latest data from the server. Your filters and current view stay the same.">
+          <button
+            class="refresh-btn"
+            onclick={() => loadData(activeDataType)}
+            disabled={loading}
+          >
+            {loading ? "Loading..." : "Refresh Data"}
+          </button>
+        </span>
+        <span class="tooltip-wrapper" data-tooltip="Clear Cache — Removes all saved data from your browser and fetches everything fresh, like starting the app over. Use this if data seems stuck or outdated.">
+          <button class="cache-btn" onclick={clearCache} disabled={loading}
+            >Clear Cache</button
+          >
+        </span>
         <button
           class="toggle-colors-btn"
           class:active={showRowColoring}
@@ -1092,6 +1152,37 @@
     </div>
   {/if}
 
+  <!-- Alert Cards -->
+  {#if courses.length > 0 && standards.length > 0}
+    <div class="alert-cards">
+      {#each metricsOutput.metrics as metric}
+        {@const metricTotal = metric.key.startsWith('m4') || metric.key.startsWith('m5')
+          ? metricsOutput.totalValidStandards : metricsOutput.totalCourses}
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="alert-card"
+          style="cursor: pointer; border-left: 3px solid {TONE_SOFT[metric.tone]}; background: {TONE_BG[metric.tone]}"
+          onclick={() => showKeyAlerts = !showKeyAlerts}
+          title={metric.subtitle}
+        >
+          <div class="alert-card-header">
+            <span class="alert-card-title">{metric.label}</span>
+          </div>
+          <span class="alert-card-value" style="color: {TONE_COLORS[metric.tone]}">{metric.value}</span>
+          <p class="alert-card-subtitle">{metric.subtitle}</p>
+          <div class="alert-card-chart">
+            <MiniChart
+              value={metricTotal - metric.value}
+              total={metricTotal}
+              tone={metric.tone}
+            />
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
   <!-- Messages -->
   {#if error}
     <div class="message error">{error}</div>
@@ -1147,8 +1238,8 @@
                   <th class="expand-col"></th>
                   <th>Course ID</th>
                   <th>Course Name</th>
-                  <th>Timeline</th>
-                  <th>Objectives</th>
+                  {#if !showKeyAlerts}<th>Timeline</th>{/if}
+                  <th class="objectives-col">Objectives</th>
                   <th class="actions-col">Actions</th>
                 </tr>
               </thead>
@@ -1172,8 +1263,8 @@
                     </td>
                     <td class="code-cell">{course.CourseID || "—"}</td>
                     <td>{course.CourseName || "—"}</td>
-                    <td>{course.Timeline || "—"}</td>
-                    <td>{courseObjectives.length}</td>
+                    {#if !showKeyAlerts}<td>{course.Timeline || "—"}</td>{/if}
+                    <td class="objectives-cell">{courseObjectives.length}</td>
                     <td
                       class="actions-cell"
                       onclick={(e) => e.stopPropagation()}
@@ -1283,47 +1374,36 @@
             >
           </div>
         {:else}
-          <div class="data-table-wrapper">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Description</th>
-                  <th>Year</th>
-                  <!-- linked_courses removed; mapping lives in Client_Mappings -->
-                  <th class="actions-col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each paginatedStandards as standard}
-                  {@const stdTone = getStandardAlertTone(standard)}
-                  <tr
-                    class:row-bad={showRowColoring && stdTone === "bad"}
-                    class:row-warn={showRowColoring && stdTone === "warn"}
-                    class:row-good={showRowColoring && stdTone === "good"}
+          <div class="standards-grid">
+            {#each paginatedStandards as standard}
+              {@const stdTone = getStandardAlertTone(standard)}
+              <div
+                class="standard-card"
+                class:row-bad={showRowColoring && stdTone === "bad"}
+                class:row-warn={showRowColoring && stdTone === "warn"}
+                class:row-good={showRowColoring && stdTone === "good"}
+              >
+                <div class="standard-header">
+                  <div class="standard-code-badge">{standard.objective_code || "—"}</div>
+                  <div class="standard-year">Year: {standard.year || "—"}</div>
+                </div>
+                <div class="standard-description">
+                  {standard.objective_text || "—"}
+                </div>
+                <div class="standard-actions">
+                  <button
+                    class="action-btn edit small"
+                    onclick={() => openEditModal(standard, "standard")}
+                    >Edit</button
                   >
-                    <td class="code-cell">{standard.objective_code || "—"}</td>
-                    <td class="description-cell"
-                      >{standard.objective_text || "—"}</td
-                    >
-                    <td>{standard.year || "—"}</td>
-                    <!-- linked_courses column removed -->
-                    <td class="actions-cell">
-                      <button
-                        class="action-btn edit"
-                        onclick={() => openEditModal(standard, "standard")}
-                        >Edit</button
-                      >
-                      <button
-                        class="action-btn delete"
-                        onclick={() => confirmDelete(standard, "standard")}
-                        >Delete</button
-                      >
-                    </td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
+                  <button
+                    class="action-btn delete small"
+                    onclick={() => confirmDelete(standard, "standard")}
+                    >Delete</button
+                  >
+                </div>
+              </div>
+            {/each}
           </div>
           <Pagination
             totalItems={filteredStandards.length}
@@ -1571,7 +1651,6 @@
               id="CourseID"
               bind:value={formData.CourseID}
               placeholder="e.g., PT 601"
-              required
             />
           </div>
           <div class="form-group">
@@ -1581,7 +1660,6 @@
               id="CourseName"
               bind:value={formData.CourseName}
               placeholder="e.g., Surface Anatomy"
-              required
             />
           </div>
           <div class="form-row">
@@ -1655,12 +1733,13 @@
             ></textarea>
           </div>
           <div class="form-group">
-            <label for="standard_year">CAPTE Year</label>
+            <label for="standard_year">CAPTE Year *</label>
             <input
               type="text"
               id="standard_year"
               bind:value={formData.year}
               placeholder="e.g., 2024"
+              required
             />
           </div>
           <!-- linked_courses form section removed; mapping lives in Client_Mappings -->
@@ -1670,10 +1749,10 @@
         <div class="error-message" style="padding: 0.5rem 1.5rem; margin-bottom: 0;" role="alert">{error}</div>
       {/if}
       <div class="modal-footer">
-        <button class="btn-cancel" onclick={closeModal} disabled={saving}
+        <button class="btn cancel-btn" onclick={closeModal} disabled={saving}
           >Cancel</button
         >
-        <button class="btn-save" onclick={handleSave} disabled={saving}>
+        <button class="btn save-btn" onclick={handleSave} disabled={saving}>
           {saving
             ? "Saving..."
             : modalMode === "create"
@@ -1721,10 +1800,10 @@
         <p class="delete-note">This action cannot be undone.</p>
       </div>
       <div class="modal-footer">
-        <button class="btn-cancel" onclick={cancelDelete} disabled={deleting}
+        <button class="btn cancel-btn" onclick={cancelDelete} disabled={deleting}
           >Cancel</button
         >
-        <button class="btn-delete" onclick={handleDelete} disabled={deleting}>
+        <button class="btn delete-btn" onclick={handleDelete} disabled={deleting}>
           {deleting ? "Deleting..." : "Delete"}
         </button>
       </div>
@@ -1743,7 +1822,7 @@
     background: white;
     border-radius: 0.5rem;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    overflow: hidden;
+    overflow: visible;
   }
 
   .editor-header {
@@ -1934,28 +2013,73 @@
 
   /* Row coloring classes (.row-bad/.row-warn/.row-good) are in app.css */
 
+  /* Left Actions Bar */
+  .left-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    row-gap: 1.5rem;
+    align-items: center;
+    overflow: visible;
+    padding: 0.5rem 0;
+  }
+
+  /* Action Buttons (Refresh, Alerts) */
+  .refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid #9ca3af;
+    background: white;
+    color: #374151;
+  }
+
+  .refresh-btn:hover:not(:disabled) {
+    background: #f3f4f6;
+    border-color: #6b7280;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .refresh-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .refresh-btn.active {
+    background: var(--admin-primary-bg-soft);
+    border-color: var(--admin-primary);
+    color: var(--admin-primary-darker);
+  }
+
   /* Toggle Colors Button */
   .toggle-colors-btn {
-    padding: 0.5rem 1rem;
-    border-radius: 0.375rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.5rem;
     font-weight: 500;
     font-size: 0.875rem;
     cursor: pointer;
     transition: all 0.2s;
-    border: 1px solid #d1d5db;
+    border: 1px solid #9ca3af;
     background: white;
     color: #374151;
   }
 
   .toggle-colors-btn:hover {
     background: #f3f4f6;
-    border-color: #9ca3af;
+    border-color: #6b7280;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
 
   .toggle-colors-btn.active {
-    background: #eff6ff;
-    border-color: #3b82f6;
-    color: #1d4ed8;
+    background: var(--admin-primary-bg-soft);
+    border-color: var(--admin-primary);
+    color: var(--admin-primary-darker);
   }
 
   /* Modal Delete Confirmation Specific */
@@ -1976,6 +2100,110 @@
     font-size: 0.875rem;
     color: #1f2937;
     margin-bottom: 0.75rem;
+  }
+
+  /* Standards Grid Layout */
+  .standards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+    padding: 0 1.5rem 1.5rem;
+  }
+
+  .standard-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .standard-card:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    transform: translateY(-1px);
+  }
+
+  .standard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .standard-code-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.75rem;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    font-weight: 600;
+    font-size: 0.875rem;
+    border-radius: 0.375rem;
+    font-family: monospace;
+    letter-spacing: 0.025em;
+    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+  }
+
+  .standard-year {
+    font-size: 0.75rem;
+    color: #6b7280;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .standard-description {
+    flex: 1;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #374151;
+  }
+
+  .standard-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f3f4f6;
+  }
+
+  /* Row coloring for standard cards — :global() prevents Svelte scope hash issues */
+  :global(.standard-card.row-bad) {
+    border-left: 3px solid #fca5a5;
+    background: linear-gradient(to right, #fef2f2 0%, #ffffff 100%) !important;
+  }
+
+  :global(.standard-card.row-warn) {
+    border-left: 3px solid #fcd34d;
+    background: linear-gradient(to right, #fffbeb 0%, #ffffff 100%) !important;
+  }
+
+  :global(.standard-card.row-good) {
+    border-left: 3px solid #86efac;
+    background: linear-gradient(to right, #f0fdf4 0%, #ffffff 100%) !important;
+  }
+
+  @media (max-width: 768px) {
+    .standards-grid {
+      grid-template-columns: 1fr;
+      padding: 0 1rem 1rem;
+    }
+
+    .standard-card {
+      padding: 0.875rem;
+    }
+
+    .standard-code-badge {
+      font-size: 0.8125rem;
+      padding: 0.3125rem 0.625rem;
+    }
+
+    .standard-description {
+      font-size: 0.8125rem;
+    }
   }
 
   .delete-note {
@@ -2153,19 +2381,186 @@
     cursor: pointer;
   }
 
+  /* Course table styling */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    background: white;
+  }
+
+  .data-table thead {
+    background: #f3f4f6;
+    border-bottom: 2px solid #d1d5db;
+  }
+
+  .data-table th {
+    text-align: left;
+    padding: 0.625rem 0.75rem;
+    font-weight: 600;
+    color: #374151;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+  }
+
+  .data-table tbody tr {
+    border-bottom: 1px solid #e5e7eb;
+    transition: background 0.15s;
+  }
+
+  .data-table td {
+    padding: 0.5rem 0.75rem;
+    color: #1f2937;
+    font-size: 0.875rem;
+    vertical-align: middle;
+  }
+
   .actions-cell {
     white-space: nowrap;
     text-align: right;
+    display: flex;
+    gap: 0.25rem;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .cache-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #d1d5db;
+    background: white;
+    color: #374151;
+  }
+
+  .cache-btn:hover:not(:disabled) {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+  }
+
+  .cache-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .objectives-col {
+    text-align: right;
+  }
+
+  .objectives-cell {
+    text-align: right;
+  }
+
+  /* Alert Cards */
+  .alert-cards {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: #fafafa;
+    border-bottom: 1px solid var(--admin-gray-200);
+    overflow-x: auto;
+  }
+
+  .alert-card {
+    padding: 0.5rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    background: white;
+    flex: 1 1 0;
+    min-width: 160px;
+  }
+
+  .alert-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+  }
+
+  .alert-card-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  .alert-tone-badge {
+    font-size: 0.6rem;
+    font-weight: 600;
+    padding: 0.1rem 0.35rem;
+    border-radius: 9999px;
+    text-transform: capitalize;
+  }
+
+  .alert-card-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 0.1rem;
+  }
+
+  .alert-card-subtitle {
+    font-size: 0.65rem;
+    color: #6b7280;
+    margin: 0 0 0.2rem 0;
+    line-height: 1.3;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .alert-card-chart {
+    margin-top: 0.125rem;
+  }
+
+  /* CSS Tooltips (works even on disabled buttons) */
+  .tooltip-wrapper {
+    position: relative;
+    display: inline-block;
+  }
+
+  .tooltip-wrapper::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 6px;
+    padding: 0.5rem 0.75rem;
+    background: #1f2937;
+    color: #fff;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    border-radius: 6px;
+    white-space: normal;
+    width: max-content;
+    max-width: 260px;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .tooltip-wrapper:hover::after {
+    opacity: 1;
   }
 </style>
 
 <!-- KeyAlerts Panel -->
 <KeyAlertsPanel
+  bind:sidebarWidth={keyAlertWidth}
   courses={courses}
   standards={standards}
   {clientMappings}
   isOpen={showKeyAlerts}
   onClose={() => showKeyAlerts = false}
-  position="popup"
   customThresholds={customThresholds}
+  onNavigateToItem={(type, code) => setAdminNav({ type, code })}
 />

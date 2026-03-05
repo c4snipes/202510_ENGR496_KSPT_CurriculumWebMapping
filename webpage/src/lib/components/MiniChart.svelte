@@ -1,5 +1,16 @@
+<!--
+  @component MiniChart — Compact horizontal progress bar
+
+  Displays a value/total ratio as a colored bar. Color is driven by
+  the AlertTone prop using TONE_MID (Tailwind 400-level) colors.
+  Used below each KeyMetrics card in the Alerts grid.
+
+  @prop value — Numerator (e.g., number of compliant items)
+  @prop total — Denominator (e.g., total courses or standards)
+  @prop tone  — 'good' | 'warn' | 'bad' | 'neutral'
+-->
 <script lang="ts">
-	import type { AlertTone } from '$lib/utils/metricsEngine';
+	import { TONE_MID, type AlertTone } from '$lib/utils/metricsEngine';
 
 	let {
 		value = 0,
@@ -11,15 +22,8 @@
 		tone?: AlertTone;
 	} = $props();
 
-	const toneColors: Record<AlertTone, string> = {
-		bad: '#ef4444',
-		warn: '#f59e0b',
-		good: '#22c55e',
-		neutral: '#9ca3af'
-	};
-
 	let percent = $derived(total > 0 ? Math.min((value / total) * 100, 100) : 0);
-	let color = $derived(toneColors[tone]);
+	let color = $derived(TONE_MID[tone]);
 </script>
 
 <div class="flex items-center gap-2">

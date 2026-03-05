@@ -15,7 +15,8 @@
 	import { authStore } from '$lib/stores/auth';
 	import { logger } from '$lib/utils/logger';
 	import { Button } from '$lib/components/ui/button';
-	import { Badge } from '$lib/components/ui/badge';
+	// Badge removed — shadcn theme tokens (--destructive, --secondary) are undefined,
+	// causing invisible white text. Using explicit styled spans instead.
 	import * as Table from '$lib/components/ui/table';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -232,8 +233,8 @@
 		});
 	}
 
-	function getRoleBadgeVariant(role: string): 'default' | 'secondary' | 'destructive' | 'outline' {
-		return role === 'admin' ? 'destructive' : 'secondary';
+	function getRoleBadgeClass(role: string): string {
+		return role === 'admin' ? 'role-admin' : 'role-viewer';
 	}
 </script>
 
@@ -311,7 +312,7 @@
 							<Table.Cell class="font-medium">
 								{user.displayName || 'No name'}
 								{#if isCurrentUser}
-									<Badge variant="default" class="ml-2">You</Badge>
+									<span class="role-badge role-you">You</span>
 								{/if}
 							</Table.Cell>
 
@@ -326,9 +327,9 @@
 										<option value="viewer">Viewer</option>
 									</select>
 								{:else}
-									<Badge variant={getRoleBadgeVariant(user.role)}>
-										{user.role}
-									</Badge>
+									<span class="role-badge {getRoleBadgeClass(user.role)}">
+										{user.role || 'viewer'}
+									</span>
 								{/if}
 							</Table.Cell>
 
@@ -377,6 +378,7 @@
 										<Button
 											size="sm"
 											variant="outline"
+											class="role-btn-outline"
 											onclick={cancelEditing}
 											disabled={actionInProgress}
 										>
@@ -386,6 +388,7 @@
 										<Button
 											size="sm"
 											variant="outline"
+											class="role-btn-outline"
 											onclick={() => startEditing(user)}
 											disabled={actionInProgress}
 											title="Edit user role"
@@ -401,7 +404,7 @@
 											Role
 										</Button>
 
-										<Button
+										<span class="delete-action"><Button
 											size="sm"
 											variant="destructive"
 											onclick={() => deleteUser(user)}
@@ -417,7 +420,7 @@
 												/>
 											</svg>
 											Delete
-										</Button>
+										</Button></span>
 									{/if}
 								</div>
 							</Table.Cell>
@@ -485,7 +488,7 @@
 		font-size: 1.5rem;
 		font-weight: 600;
 		margin-bottom: 0.25rem;
-		color: #111827;
+		color: white;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -536,8 +539,8 @@
 
 	.search-input:focus {
 		outline: none;
-		border-color: hsl(var(--ring));
-		box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2);
+		border-color: #3b82f6;
+		box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
 	}
 
 	.filter-select {
@@ -569,8 +572,8 @@
 	.spinner {
 		width: 2rem;
 		height: 2rem;
-		border: 3px solid hsl(var(--muted));
-		border-top-color: hsl(var(--primary));
+		border: 3px solid #e5e7eb;
+		border-top-color: #3b82f6;
 		border-radius: 50%;
 		animation: spin 1s linear infinite;
 		margin: 0 auto 1rem;
@@ -583,7 +586,7 @@
 	}
 
 	.error {
-		color: hsl(var(--destructive));
+		color: #dc2626;
 	}
 
 	.verified {
@@ -592,7 +595,7 @@
 	}
 
 	.not-verified {
-		color: hsl(var(--destructive));
+		color: #dc2626;
 	}
 
 	/* Discord-style status indicator */
@@ -629,7 +632,7 @@
 	.empty-state {
 		text-align: center;
 		padding: 2rem;
-		color: hsl(var(--muted-foreground));
+		color: #6b7280;
 	}
 
 	.stats {
@@ -653,10 +656,48 @@
 	}
 
 	:global(.current-user-row) {
-		background: hsl(var(--primary) / 0.05) !important;
+		background: rgba(59, 130, 246, 0.05) !important;
 	}
 
 	:global(.current-user-row:hover) {
-		background: hsl(var(--primary) / 0.1) !important;
+		background: rgba(59, 130, 246, 0.1) !important;
+	}
+
+	/* Ensure outline buttons are legible in the table */
+	.actions :global(button) {
+		border-color: #3b82f6 !important;
+		color: #1d4ed8 !important;
+		background: #eff6ff !important;
+		font-weight: 500 !important;
+	}
+
+	.actions :global(button:hover:not(:disabled)) {
+		background: #dbeafe !important;
+		color: #1e40af !important;
+	}
+
+	/* Role badges — explicit colors since shadcn theme tokens are undefined */
+	.role-badge {
+		display: inline-flex;
+		padding: 0.125rem 0.5rem;
+		border-radius: 9999px;
+		font-size: 0.75rem;
+		font-weight: 500;
+		line-height: 1.25rem;
+	}
+	.role-admin { background: #fee2e2; color: #dc2626; }
+	.role-viewer { background: #e5e7eb; color: #374151; }
+	.role-you { background: #dbeafe; color: #2563eb; margin-left: 0.5rem; }
+
+	/* Keep destructive (delete) buttons red */
+	.delete-action :global(button) {
+		border-color: #ef4444 !important;
+		color: #dc2626 !important;
+		background: #fef2f2 !important;
+	}
+
+	.delete-action :global(button:hover:not(:disabled)) {
+		background: #fee2e2 !important;
+		color: #b91c1c !important;
 	}
 </style>

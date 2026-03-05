@@ -1,9 +1,16 @@
-// webpage/src/lib/firebase.ts
+/**
+ * Firebase Initialization
+ *
+ * Configures the Firebase app, Auth provider, and Google sign-in.
+ * Reads credentials from SvelteKit public env vars (PUBLIC_FIREBASE_*).
+ * In development mode, connects to the Auth emulator for local testing.
+ *
+ * @module firebase
+ */
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
 import { env } from '$env/dynamic/public';
 
-// Firebase configuration from environment variables
 const firebaseConfig = {
 	apiKey: env.PUBLIC_FIREBASE_API_KEY,
 	authDomain: env.PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -20,12 +27,11 @@ if (import.meta.env.DEV) {
 	console.log('[Firebase] Project ID:', firebaseConfig.projectId);
 }
 
-//
 // Initialize Firebase
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 export const auth: Auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
 if (import.meta.env.DEV) {
-	// connectAuthEmulator(auth, 'https://psychic-space-invention-qjp6jp775639qwr-9099.app.github.dev', { disableWarnings: true });
+	connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 }

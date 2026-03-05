@@ -1,3 +1,12 @@
+<!--
+  @component Shell — App-wide layout wrapper
+
+  Renders the persistent header (UIndy logo, auth controls, admin link),
+  page content slot, toast notifications, and footer. Also manages:
+  - Navigation progress bar (animated during SvelteKit page transitions)
+  - 24-hour session expiry with countdown warning in the last hour
+  - Google sign-in / sign-out buttons with loading states
+-->
 <script lang="ts">
 	import { authStore, signInWithGoogle, logout } from '$lib/stores/auth';
 	import { goto } from '$app/navigation';
@@ -172,13 +181,16 @@
 	<div class="w-11/12 mx-auto text-center">
 		<div class="text-gray-700">
 			<p class="font-semibold text-base mb-2">
-				University of Indianapolis | Physical Therapy Program
+			  Krannert School of Physical Therapy | CAPTE Curriculum Mapping and Evaluation Tool
 			</p>
 			<p class="text-sm text-gray-600 mb-2">
-				CAPTE Accreditation Standards
+				Website for KSPT Faculty and Commission on Accreditation in Physical Therapy Education  
 			</p>
 			<p class="text-sm text-gray-500">
-				&copy; {currentYear} University of Indianapolis
+				&copy; {currentYear} University of Indianapolis. All rights reserved.
+			</p>
+			<p class="text-xs text-gray-400">
+				Built by the RB Annis School of Engineering — 2025/2026 Senior Design Spine Program (496/498)
 			</p>
 		</div>
 	</div>

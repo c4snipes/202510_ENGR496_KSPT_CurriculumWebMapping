@@ -1,4 +1,11 @@
-<!-- src/lib/components/Drawer.svelte -->
+<!--
+  @component Drawer — Slide-in side panel
+
+  A right-anchored overlay panel used by KeyMetrics to show detail tables.
+  Supports a bindable `open` prop, custom width, title/description header,
+  body content via the default snippet, and an optional footer snippet.
+  Closes on Escape key or backdrop click.
+-->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	

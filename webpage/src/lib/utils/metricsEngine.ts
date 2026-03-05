@@ -1,3 +1,24 @@
+/**
+ * Metrics Engine — CAPTE Accreditation Compliance Analytics
+ *
+ * Central computation module for analyzing course-to-standard mapping coverage.
+ * Produces five key metrics that surface accreditation risk areas:
+ *
+ *   m1: Unlinked Courses     — courses with zero linked CAPTE standards
+ *   m2: Over-linked Courses  — courses exceeding the high-link threshold
+ *   m3: Under-linked Courses — courses below the low-link threshold (but > 0)
+ *   m4: Over-used Standards  — standards referenced by too many courses
+ *   m5: Unused Standards     — standards not referenced by any course
+ *
+ * Color System (AlertTone → hex):
+ *   TONE_COLORS — full saturation, used for text/value emphasis
+ *   TONE_MID    — Tailwind 400-level, used for chart bar fills
+ *   TONE_SOFT   — pastel, used for borders and subtle card accents
+ *   TONE_BG     — gradient backgrounds for metric cards
+ *
+ *
+ * @module metricsEngine
+ */
 import type { Course, CAPTEStandard } from '$lib/types';
 
 // ── Constants ──────────────────────────────────────────────
@@ -26,49 +47,145 @@ export const DEFAULT_CAPTE_YEAR = '2024';
 /** localStorage key for custom threshold persistence */
 export const STORAGE_KEY = 'kspt_alert_thresholds';
 
-// ── Types ──────────────────────────────────────────────────
-//Alert Tone is used to indicate the severity of a metric
-export type AlertTone = 'good' | 'warn' | 'bad' | 'neutral';
-
-export interface Thresholds {
-	courseHighPercent: number; // % of standards a course should link to (e.g., 30 = 30%)
-	courseLowPercent: number; // Minimum % of standards (e.g., 5 = 5%)
-	standardHighPercent: number; // % of courses that use a standard (e.g., 60 = 60%)
-	standardLowPercent: number; // Minimum % (typically 0)
+// ── Helper to safely convert Firestore map-objects to arrays ──────
+/**
+ * Normalizes Firestore data that may arrive as an array OR a map-object.
+ * Firestore stores arrays as objects with numeric keys when read via REST,
+ * so { "0": item, "1": item } must be converted to [item, item].
+ */
+function toArray<T>(v: T[] | Record<string, T> | null | undefined): T[] {
+	if (Array.isArray(v)) return v;
+	if (v && typeof v === 'object') return Object.values(v);
+	return [];
 }
 
+// ── Types ──────────────────────────────────────────────────
+/** Severity indicator for a metric — drives color-coding across the UI */
+export type AlertTone = 'good' | 'warn' | 'bad' | 'neutral';
+
+/** Canonical tone → hex color mapping (single source of truth) */
+export const TONE_COLORS: Record<AlertTone, string> = {
+	bad: '#ef4444',
+	warn: '#f59e0b',
+	good: '#22c55e',
+	neutral: '#9ca3af'
+};
+
+/** Soft tone colors for borders and chart fills (matches KeyMetrics card border style) */
+export const TONE_SOFT: Record<AlertTone, string> = {
+	bad: '#fca5a5',
+	warn: '#fcd34d',
+	good: '#86efac',
+	neutral: '#d1d5db'
+};
+
+/** Mid-range tone colors for chart bar fills (Tailwind 400-level, between SOFT and COLORS) */
+export const TONE_MID: Record<AlertTone, string> = {
+	bad: '#f87171',
+	warn: '#fbbf24',
+	good: '#4ade80',
+	neutral: '#9ca3af'
+};
+
+/** Canonical tone → background gradient (matches KeyMetrics card style) */
+export const TONE_BG: Record<AlertTone, string> = {
+	bad: 'linear-gradient(135deg, #fef2f2 0%, #ffffff 100%)',
+	warn: 'linear-gradient(135deg, #fffbeb 0%, #ffffff 100%)',
+	good: 'linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%)',
+	neutral: 'linear-gradient(135deg, #f9fafb 0%, #ffffff 100%)'
+};
+
+/** Canonical tone → CSS row class for table row coloring */
+export function toneToRowClass(tone: AlertTone): string {
+	if (tone === 'bad') return 'row-bad';
+	if (tone === 'warn') return 'row-warn';
+	if (tone === 'good') return 'row-good';
+	return '';
+}
+
+/**
+ * Configurable percentage thresholds for flagging courses and standards.
+ * Admins can override these via the ThresholdSettings panel;
+ * values persist in localStorage under `STORAGE_KEY`.
+ */
+export interface Thresholds {
+	/** Max % of standards a single course should link to (e.g., 30 = 30%) */
+	courseHighPercent: number;
+	/** Min % of standards a course should link to (e.g., 5 = 5%) */
+	courseLowPercent: number;
+	/** Max % of courses that reference a single standard (e.g., 60 = 60%) */
+	standardHighPercent: number;
+	/** Min % of courses — typically 0 to flag completely unused standards */
+	standardLowPercent: number;
+}
+
+/** A single computed metric (e.g., "Unlinked Courses: 3") with display metadata */
 export interface MetricResult {
+	/** Stable identifier (m1–m5) used as a key in card/column lookups */
 	key: string;
 	label: string;
 	value: number;
 	tone: AlertTone;
+	/** Human-readable explanation shown below the value */
 	subtitle: string;
 }
 
+/** Full output from `computeMetrics()` — feeds the Alerts grid and KeyAlertsPanel */
 export interface MetricsOutput {
 	metrics: MetricResult[];
 	thresholds: Thresholds;
+	totalCourses: number;
+	totalValidStandards: number;
 }
 
 // ── Helpers ────────────────────────────────────────────────
 
-export function courseLinkedCount(course: Course): number {
-	// Extract CAPTE standards from course.Objectives[].CAPTEStandards, flatten and dedupe
+/**
+ * Get linked standards count for a course
+ * Checks Client_Mappings first (if provided), then falls back to course.Objectives
+ * @param course The course to check
+ * @param validCodes Optional set of valid CAPTE standard codes to filter by
+ * @param clientMappings Optional client mappings lookup map
+ */
+export function courseLinkedCount(
+	course: Course,
+	validCodes?: Set<string>,
+	clientMappings?: Map<string, any>
+): number {
+	// Extract CAPTE standards from objectives, flatten and dedupe
 	const linkedStandards = new Set<string>();
-	if (Array.isArray(course.Objectives)) {
-		for (const obj of course.Objectives) {
-			if (Array.isArray(obj.CAPTEStandards)) {
-				for (const std of obj.CAPTEStandards) {
-					if (std) linkedStandards.add(String(std));
-				}
+
+	// Prefer Client_Mappings data if available (more authoritative)
+	const code = course.CourseID ?? course.id;
+	let objectives: any[] = [];
+
+	if (clientMappings && code) {
+		const cm = clientMappings.get(code);
+		if (cm) {
+			objectives = toArray(cm.Objectives);
+		}
+	}
+
+	// Fall back to course objectives if no client mapping found
+	if (objectives.length === 0) {
+		objectives = toArray(course.Objectives);
+	}
+
+	for (const obj of objectives) {
+		const standards = toArray(obj.CAPTEStandards);
+		for (const std of standards) {
+			if (std && (!validCodes || validCodes.has(String(std)))) {
+				linkedStandards.add(String(std));
 			}
 		}
 	}
+
 	return linkedStandards.size;
 }
 
 // ── Thresholds ─────────────────────────────────────────────
 
+/** Returns the built-in threshold defaults (used when no custom thresholds are stored) */
 export function getDefaultThresholds(): Thresholds {
 	return {
 		courseHighPercent: DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
@@ -78,6 +195,7 @@ export function getDefaultThresholds(): Thresholds {
 	};
 }
 
+/** Merges user-customized thresholds with defaults, falling back per-field */
 export function resolveThresholds(
 	courses: Course[],
 	standards: CAPTEStandard[],
@@ -95,14 +213,29 @@ export function resolveThresholds(
 
 // ── Core computation ───────────────────────────────────────
 
+/**
+ * Produces the five accreditation health metrics from raw data.
+ *
+ * @param courses       All DPT courses from Firestore
+ * @param standards     CAPTE standard definitions (filtered by year)
+ * @param customThresholds  Admin-configured threshold overrides (nullable)
+ * @param clientMappings    Admin-curated course→standard mappings (takes priority over course.Objectives)
+ * @returns MetricsOutput with metric values, resolved thresholds, and totals
+ */
 export function computeMetrics(
 	courses: Course[],
 	standards: CAPTEStandard[],
-	customThresholds?: Partial<Thresholds> | null
+	customThresholds?: Partial<Thresholds> | null,
+	clientMappings?: any[]
 ): MetricsOutput {
 	const t = resolveThresholds(courses, standards, customThresholds);
 
-	const totalStandards = standards.length || MIN_DIVISOR;
+	// Build set of valid standard codes to filter out junk/legacy entries
+	const validCodes = new Set(
+		standards.filter((s) => s.objective_code).map((s) => s.objective_code)
+	);
+
+	const totalStandards = validCodes.size || MIN_DIVISOR;
 	const totalCourses = courses.length || MIN_DIVISOR;
 
 	// Calculate percentage thresholds as absolute numbers
@@ -110,26 +243,58 @@ export function computeMetrics(
 	const courseLowCount = Math.ceil((t.courseLowPercent / 100) * totalStandards);
 	const standardHighCount = Math.ceil((t.standardHighPercent / 100) * totalCourses);
 
-	const unlinked = courses.filter((c) => courseLinkedCount(c) === 0);
-	const overLinked = courses.filter((c) => courseLinkedCount(c) > courseHighCount);
-	const underLinked = courses.filter(
-		(c) => courseLinkedCount(c) > 0 && courseLinkedCount(c) < courseLowCount
+	// Build Client_Mappings lookup for mapping data
+	const clientMappingMap = new Map<string, any>();
+	if (clientMappings && Array.isArray(clientMappings)) {
+		for (const cm of clientMappings) {
+			const code = cm.CourseID ?? cm.id;
+			if (code) {
+				clientMappingMap.set(code, {
+					...cm,
+					Objectives: toArray(cm.Objectives)
+				});
+			}
+		}
+	}
+
+	const unlinked = courses.filter((c) => courseLinkedCount(c, validCodes, clientMappingMap) === 0);
+	const overLinked = courses.filter(
+		(c) => courseLinkedCount(c, validCodes, clientMappingMap) > courseHighCount
 	);
+	const underLinked = courses.filter((c) => {
+		const count = courseLinkedCount(c, validCodes, clientMappingMap);
+		return count > 0 && count < courseLowCount;
+	});
 
 	// Standard usage: count how many courses reference each standard
 	const usageMap = new Map<string, number>();
 	for (const c of courses) {
-		// Extract CAPTE standards from course.Objectives[].CAPTEStandards, flatten and dedupe
+		// Get objectives from Client_Mappings or course
+		const code = c.CourseID ?? c.id;
+		let objectives: any[] = [];
+
+		if (code) {
+			const cm = clientMappingMap.get(code);
+			if (cm) {
+				objectives = toArray(cm.Objectives);
+			}
+		}
+
+		if (objectives.length === 0) {
+			objectives = toArray(c.Objectives);
+		}
+
+		// Extract unique CAPTE standards
 		const linkedStandards = new Set<string>();
-		if (Array.isArray(c.Objectives)) {
-			for (const obj of c.Objectives) {
-				if (Array.isArray(obj.CAPTEStandards)) {
-					for (const std of obj.CAPTEStandards) {
-						if (std) linkedStandards.add(String(std));
-					}
+		for (const obj of objectives) {
+			const standards = toArray(obj.CAPTEStandards);
+			for (const std of standards) {
+				if (std && validCodes.has(String(std))) {
+					linkedStandards.add(String(std));
 				}
 			}
 		}
+
 		for (const sid of linkedStandards) {
 			usageMap.set(sid, (usageMap.get(sid) ?? 0) + 1);
 		}
@@ -157,21 +322,21 @@ export function computeMetrics(
 			label: 'Over-linked Courses',
 			value: overLinked.length,
 			tone: tone(overLinked.length, 2),
-			subtitle: `courses linked to >${t.courseHighPercent}% of standards`
+			subtitle: `courses linked to more than ${courseHighCount} standards (>${t.courseHighPercent}% of ${totalStandards})`
 		},
 		{
 			key: 'm3',
 			label: 'Under-linked Courses',
 			value: underLinked.length,
 			tone: tone(underLinked.length, 3),
-			subtitle: `courses linked to <${t.courseLowPercent}% of standards`
+			subtitle: `courses linked to fewer than ${courseLowCount} standards (<${t.courseLowPercent}% of ${totalStandards})`
 		},
 		{
 			key: 'm4',
 			label: 'Over-used Standards',
 			value: overUsed.length,
 			tone: tone(overUsed.length, 2),
-			subtitle: `standards used by >${t.standardHighPercent}% of courses`
+			subtitle: `standards used by more than ${standardHighCount} courses (>${t.standardHighPercent}% of ${totalCourses})`
 		},
 		{
 			key: 'm5',
@@ -182,17 +347,28 @@ export function computeMetrics(
 		}
 	];
 
-	return { metrics, thresholds: t };
+	return {
+		metrics,
+		thresholds: t,
+		totalCourses: courses.length,
+		totalValidStandards: validCodes.size
+	};
 }
 
 // ── Classification (for row coloring) ─────────────────────
 
+/**
+ * Determines the AlertTone for a course based on its linked-standard count.
+ * Used to color-code rows in the Overview and StandardsMapping tables.
+ */
 export function classifyCourse(
 	course: Course,
 	thresholds: Thresholds,
-	totalStandards: number
+	totalStandards: number,
+	validCodes?: Set<string>,
+	clientMappings?: Map<string, any>
 ): AlertTone {
-	const count = courseLinkedCount(course);
+	const count = courseLinkedCount(course, validCodes, clientMappings);
 	if (count === 0) return 'bad';
 
 	const courseHighCount = Math.ceil(
@@ -207,28 +383,45 @@ export function classifyCourse(
 	return 'good';
 }
 
-// classifyStandard is a function that classifies a standard based on its usage and thresholds. Helper function
+/**
+ * Determines the AlertTone for a CAPTE standard based on how many courses reference it.
+ * bad = unused (0 courses), warn = over-used, good = healthy usage range.
+ */
 export function classifyStandard(
 	standard: CAPTEStandard,
 	courses: Course[],
-	thresholds: Thresholds
+	thresholds: Thresholds,
+	clientMappings?: Map<string, any>
 ): AlertTone {
 	const sid = standard.objective_code ?? '';
 
-	// Scan courses to count how many link to this standard
+	// Count how many courses link to this standard (using Client_Mappings when available)
 	let usage = 0;
 	for (const c of courses) {
-		// Extract CAPTE standards from course.Objectives[].CAPTEStandards
-		if (Array.isArray(c.Objectives)) {
-			for (const obj of c.Objectives) {
-				if (Array.isArray(obj.CAPTEStandards)) {
-					for (const std of obj.CAPTEStandards) {
-						if (String(std) === String(sid)) usage++;
-					}
+		const code = c.CourseID ?? (c as any).id;
+		let objectives: any[] = [];
+
+		if (clientMappings && code) {
+			const cm = clientMappings.get(code);
+			if (cm) {
+				objectives = toArray(cm.Objectives);
+			}
+		}
+
+		if (objectives.length === 0) {
+			objectives = toArray(c.Objectives);
+		}
+
+		for (const obj of objectives) {
+			const stds = toArray(obj.CAPTEStandards);
+			for (const std of stds) {
+				if (String(std) === String(sid)) {
+					usage++;
+					break; // count each course only once per standard
 				}
 			}
 		}
-	}
+  }
 
 	if (usage === 0) return 'bad';
 
@@ -241,6 +434,7 @@ export function classifyStandard(
 
 // ── localStorage persistence ──────────────────────────────
 
+/** Reads admin-set thresholds from localStorage (returns null if none or reset) */
 export function loadCustomThresholds(): Partial<Thresholds> | null {
 	if (typeof window === 'undefined') return null;
 	try {
@@ -267,7 +461,7 @@ export function loadCustomThresholds(): Partial<Thresholds> | null {
 	}
 }
 
-// saveCustomThresholds is a function that saves custom thresholds to localStorage. Helper function
+/** Persists custom thresholds to localStorage with a timestamp */
 export function saveCustomThresholds(thresholds: Partial<Thresholds>): void {
 	if (typeof window === 'undefined') return;
 	localStorage.setItem(
@@ -276,7 +470,7 @@ export function saveCustomThresholds(thresholds: Partial<Thresholds>): void {
 	);
 }
 
-// resetCustomThresholds is a function that resets custom thresholds to default values. Helper function
+/** Removes custom thresholds from localStorage, reverting to defaults */
 export function resetCustomThresholds(): void {
 	if (typeof window === 'undefined') return;
 	localStorage.removeItem(STORAGE_KEY);

@@ -1,13 +1,22 @@
-// webpage/src/lib/services/adminService.ts
+/**
+ * Admin Service — User management API calls
+ *
+ * Wraps the `/admin/users` and `/users/:uid/role` Cloud Functions endpoints
+ * for listing users, promoting to admin, and demoting to viewer.
+ * Used by the AdminManagement and UserManagement components.
+ *
+ * @module services/adminService
+ */
 import { fetchFromAPI } from '../api';
 import type { User } from 'firebase/auth';
 
+/** A user record as returned by the admin users endpoint */
 export interface AdminUser {
 	uid: string;
 	email: string;
 	displayName?: string;
 	role: 'admin' | 'viewer';
-	status: 'active' | 'inactive' | 'suspended' | 'pending';
+	status: 'active' | 'inactive';
 	emailVerified: boolean;
 	disabled: boolean;
 	createdAt: string;

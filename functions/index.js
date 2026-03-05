@@ -792,21 +792,20 @@ app.post(
   auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { code, name, semester, year, objectives = [] } = req.body;
+      const { CourseID, CourseName, Timeline, Objectives = [] } = req.body;
 
-      if (!code || !name) {
+      if (!CourseID || !CourseName) {
         return res.status(400).json({
           error: "Validation error",
-          message: "Course code and name are required",
+          message: "CourseID and CourseName are required",
         });
       }
 
       const courseData = {
-        code,
-        name,
-        semester: semester || null,
-        year: year || null,
-        objectives: Array.isArray(objectives) ? objectives : [],
+        CourseID,
+        CourseName,
+        Timeline: Timeline || null,
+        Objectives: Array.isArray(Objectives) ? Objectives : [],
         created_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
         created_by: req.user.email,
@@ -816,7 +815,7 @@ app.post(
         .collection("Courses_Objectives")
         .add(courseData);
 
-      console.log(`✅ Course created by ${req.user.email}: ${code} - ${name}`);
+      console.log(`✅ Course created by ${req.user.email}: ${CourseID} - ${CourseName}`);
 
       res.status(201).json({
         success: true,
@@ -844,7 +843,7 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const { code, name, semester, year, objectives } = req.body;
+      const { CourseID, CourseName, Timeline, Objectives } = req.body;
 
       const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
@@ -861,11 +860,11 @@ app.put(
         updated_by: req.user.email,
       };
 
-      if (code !== undefined) updateData.code = code;
-      if (name !== undefined) updateData.name = name;
-      if (semester !== undefined) updateData.semester = semester;
-      if (year !== undefined) updateData.year = year;
-      if (objectives !== undefined) updateData.objectives = objectives;
+      if (CourseID !== undefined) updateData.CourseID = CourseID;
+      if (CourseName !== undefined) updateData.CourseName = CourseName;
+      if (Timeline !== undefined) updateData.Timeline = Timeline;
+      if (Objectives !== undefined)
+        updateData.Objectives = Array.isArray(Objectives) ? Objectives : [];
 
       await docRef.update(updateData);
 

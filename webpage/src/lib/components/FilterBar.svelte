@@ -1,3 +1,10 @@
+<!--
+  @component FilterBar — CAPTE year, semester, and course year selectors
+
+  Horizontal filter strip displayed above the Overview table.
+  Emits callbacks when the user changes semester or year filters.
+  Provides a `resetFilters()` method for programmatic clearing.
+-->
 <script lang="ts">
   interface Props {
     onSemesterChange?: (detail: { semester: string | null }) => void;
