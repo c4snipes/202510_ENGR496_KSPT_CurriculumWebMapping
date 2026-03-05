@@ -396,13 +396,6 @@
 	.select {
 		max-width: 180px;
 	}
-	.empty {
-		border: 1px dashed #ddd;
-		border-radius: 14px;
-		padding: 18px;
-		color: #666;
-		font-size: 13px;
-	}
 	.tableWrap {
 		border: 1px solid #eee;
 		border-radius: 14px;

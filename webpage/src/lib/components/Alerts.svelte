@@ -18,20 +18,8 @@
 		type Thresholds
 	} from '$lib/utils/metricsEngine';
 	import { getThresholds } from '$lib/stores/thresholds.svelte';
+	import { readCache } from '$lib/Cache';
 	import type { Course, CAPTEStandard } from '$lib/types';
-
-	const PREFIX = 'kspt_cache_v1:';
-
-	function readCacheData<T>(key: string): T | null {
-		if (typeof window === 'undefined') return null;
-		const raw = localStorage.getItem(PREFIX + key);
-		if (!raw) return null;
-		try {
-			return JSON.parse(raw)?.data ?? null;
-		} catch {
-			return null;
-		}
-	}
 
 	let courses: Course[] = [];
 	let standards: CAPTEStandard[] = [];
@@ -43,9 +31,6 @@
 
 	// Shared filtering state — computed once, used by buildRows and buildUsageMap
 	let validCodes: Set<string> = new Set();
-	let clientMappingMap: Map<string, any> = new Map();
-
-	// Build Client_Mappings lookup for authoritative mapping data
 	let clientMappingByCourse: Map<string, any> = new Map();
 
 	function getCourseLabel(c: Course) {
@@ -70,7 +55,7 @@
 
 			return courses
 				.filter((c) => {
-					const count = courseLinkedCount(c, validCodes, clientMappingMap);
+					const count = courseLinkedCount(c, validCodes, clientMappingByCourse);
 					if (m.key === 'm1') return count === 0;
 					if (m.key === 'm2') return count > courseHighCount;
 					if (m.key === 'm3') return count > 0 && count < courseLowCount;
@@ -80,7 +65,7 @@
 					course: getCourseLabel(c),
 					name: c.CourseName ?? '—',
 					semester: c.Timeline ?? '—',
-					linkedStandardsCount: courseLinkedCount(c, validCodes, clientMappingMap)
+					linkedStandardsCount: courseLinkedCount(c, validCodes, clientMappingByCourse)
 				}));
 		}
 		if (m.key === 'm4') {
@@ -151,9 +136,9 @@
 	};
 
 	onMount(() => {
-		courses = readCacheData<Course[]>('courses') ?? [];
-		standards = readCacheData<CAPTEStandard[]>('standards') ?? [];
-		const rawMappings = readCacheData<any[]>('client_mappings') ?? [];
+		courses = readCache<Course[]>('courses')?.data ?? [];
+		standards = readCache<CAPTEStandard[]>('standards')?.data ?? [];
+		const rawMappings = readCache<any[]>('client_mappings')?.data ?? [];
 		clientMappings = rawMappings.map((cm: any) => ({
 			...cm,
 			Objectives: cm.Objectives
@@ -161,13 +146,11 @@
 				: []
 		}));
 
-		// Build shared lookup maps used by buildRows and buildUsageMap
+		// Build shared lookup map used by buildRows and buildUsageMap
 		clientMappingByCourse = new Map();
-		clientMappingMap = new Map();
 		for (const cm of clientMappings) {
 			const code = cm.CourseID ?? cm.id;
-			clientMappingByCourse.set(code, cm);
-			if (code) clientMappingMap.set(code, cm);
+			if (code) clientMappingByCourse.set(code, cm);
 		}
 		validCodes = new Set(standards.filter((s) => s.objective_code).map((s) => s.objective_code));
 

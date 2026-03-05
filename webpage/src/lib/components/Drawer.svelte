@@ -7,9 +7,6 @@
   Closes on Escape key or backdrop click.
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
-	
-
 	interface Props {
 		open?: boolean;
 		title?: string;

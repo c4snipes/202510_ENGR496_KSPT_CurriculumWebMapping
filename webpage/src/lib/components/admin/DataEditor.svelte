@@ -33,6 +33,7 @@
     classifyStandard,
     computeMetrics,
     resolveThresholds,
+    DEFAULT_THRESHOLDS,
     TONE_COLORS,
     TONE_BG,
     TONE_SOFT,
@@ -47,7 +48,8 @@
     | "standards"
     | "csvUpload"
     | "capteUpload"
-    | "aiMappings";
+    | "aiMappings"
+    | "syllabusUpload";
 
   let activeDataType: DataType = $state("curriculum");
   let courses: any[] = $state([]);
@@ -83,6 +85,10 @@
   let captePdfFileName = $state("");
   let capteUploading = $state(false);
   let capteClearExisting = $state(false);
+
+  // Syllabus upload state
+  let syllabusFiles: File[] = $state([]);
+  let syllabusUploading = $state(false);
 
   const filteredCourses = $derived(
     searchQuery.trim()
@@ -183,10 +189,10 @@
   $effect(() => {
     const loaded = getThresholds();
     customThresholds = {
-      courseHighPercent: loaded.courseHighPercent ?? 80,
-      courseLowPercent: loaded.courseLowPercent ?? 30,
-      standardHighPercent: loaded.standardHighPercent ?? 80,
-      standardLowPercent: loaded.standardLowPercent ?? 30,
+      courseHighPercent: loaded.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
+      courseLowPercent: loaded.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
+      standardHighPercent: loaded.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT,
+      standardLowPercent: loaded.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT,
     };
   });
 
@@ -222,10 +228,10 @@
   function handleThresholdsUpdated() {
     const loaded = getThresholds();
     customThresholds = {
-      courseHighPercent: loaded.courseHighPercent ?? 80,
-      courseLowPercent: loaded.courseLowPercent ?? 30,
-      standardHighPercent: loaded.standardHighPercent ?? 80,
-      standardLowPercent: loaded.standardLowPercent ?? 30,
+      courseHighPercent: loaded.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
+      courseLowPercent: loaded.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
+      standardHighPercent: loaded.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT,
+      standardLowPercent: loaded.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT,
     };
   }
 
@@ -252,7 +258,7 @@
 
   // Load data when component mounts or data type changes
   $effect(() => {
-    if (activeDataType === "csvUpload" || activeDataType === "capteUpload") return;
+    if (activeDataType === "csvUpload" || activeDataType === "capteUpload" || activeDataType === "syllabusUpload") return;
     loadData(activeDataType);
   });
 
@@ -581,7 +587,6 @@
     successMessage = null;
 
     try {
-      console.log("token preview", token?.slice(0, 20), "parts", token?.split(".").length);
       const response = await fetch(`${API_BASE}/courses/import-csv`, {
         method: "POST",
         headers: {
@@ -823,10 +828,19 @@
       if (!token) throw new Error("Not authenticated");
 
       const endpoint = getEndpoint(modalType);
-      const url =
-        modalMode === "create"
+
+      // For objectives, the URL uses course_id (parent doc) instead of objective doc ID
+      let url: string;
+      if (modalType === 'objective') {
+        const courseId = formData.course_id || editingItem?._course_id;
+        url = modalMode === "create"
+          ? `${API_BASE}${endpoint}`
+          : `${API_BASE}${endpoint}/${courseId}`;
+      } else {
+        url = modalMode === "create"
           ? `${API_BASE}${endpoint}`
           : `${API_BASE}${endpoint}/${editingItem.id}`;
+      }
 
       // Extract only canonical fields to avoid leaking alias/internal fields to Firestore
       let saveData: Record<string, any>;
@@ -839,8 +853,10 @@
       } else if (modalType === 'objective') {
         saveData = {
           Description: formData.Description,
+          // For create: course_id tells the backend which course to add to
           ...(formData.course_id ? { course_id: formData.course_id } : {}),
-          ...(formData.course_code ? { course_code: formData.course_code } : {}),
+          // For edit: objective_index tells the backend which array element to update
+          ...(editingItem?._objective_index !== undefined ? { objective_index: editingItem._objective_index } : {}),
         };
       } else {
         // standard
@@ -880,8 +896,8 @@
 
       successMessage = `${modalType.charAt(0).toUpperCase() + modalType.slice(1)} ${modalMode === "create" ? "created" : "updated"} successfully!`;
 
-      // Store course_id before closing modal
-      const courseIdToExpand = formData.course_id;
+      // Store course_id before closing modal (create uses course_id, edit uses _course_id)
+      const courseIdToExpand = formData.course_id || editingItem?._course_id;
 
       closeModal();
 
@@ -937,8 +953,17 @@
       if (!token) throw new Error("Not authenticated");
 
       const endpoint = getEndpoint(deleteType);
+
+      // For objectives, use parent course_id and objective_index instead of doc ID
+      let deleteUrl: string;
+      if (deleteType === 'objective' && itemToDelete._course_id !== undefined) {
+        deleteUrl = `${API_BASE}${endpoint}/${itemToDelete._course_id}?objective_index=${itemToDelete._objective_index}`;
+      } else {
+        deleteUrl = `${API_BASE}${endpoint}/${itemToDelete.id}`;
+      }
+
       const response = await fetch(
-        `${API_BASE}${endpoint}/${itemToDelete.id}`,
+        deleteUrl,
         {
           method: "DELETE",
           headers: {
@@ -1072,10 +1097,17 @@
     >
       AI Mappings Review
     </button>
+    <button
+      class="tab"
+      class:active={activeDataType === "syllabusUpload"}
+      onclick={() => (activeDataType = "syllabusUpload")}
+    >
+      Syllabus Upload
+    </button>
   </div>
 
   <!-- Actions Bar -->
-  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload"}
+  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload" && activeDataType !== "syllabusUpload"}
     <div class="actions-bar">
       <div class="left-actions">
         <span class="tooltip-wrapper" data-tooltip="Refresh Data — Fetches the latest data from the server. Your filters and current view stay the same.">
@@ -1132,7 +1164,7 @@
   {/if}
 
   <!-- Search -->
-  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload"}
+  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload" && activeDataType !== "syllabusUpload"}
     <div class="search-bar">
       <input
         type="text"
@@ -1321,13 +1353,13 @@
                                       <button
                                         class="action-btn edit small"
                                         onclick={() =>
-                                          openEditModal(objective, "objective")}
+                                          openEditModal({ ...objective, _course_id: course.id, _objective_index: index }, "objective")}
                                         >Edit</button
                                       >
                                       <button
                                         class="action-btn delete small"
                                         onclick={() =>
-                                          confirmDelete(objective, "objective")}
+                                          confirmDelete({ ...objective, _course_id: course.id, _objective_index: index }, "objective")}
                                         >Delete</button
                                       >
                                     </td>
@@ -1430,7 +1462,16 @@
             type="file"
             accept=".csv,text/csv"
             onchange={handleCsvFileSelected}
+            class="file-input-hidden"
           />
+          <button class="file-pick-btn" onclick={() => document.getElementById('csv-upload-input')?.click()}>
+            <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Choose CSV File
+          </button>
           {#if csvPreviewCourses.length > 0}
             <button class="clear-btn" onclick={clearCsvPreview}>Clear</button>
             <button
@@ -1504,7 +1545,16 @@
             type="file"
             accept=".pdf,application/pdf"
             onchange={handleCaptePdfSelected}
+            class="file-input-hidden"
           />
+          <button class="file-pick-btn" onclick={() => document.getElementById('capte-upload-input')?.click()}>
+            <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Choose PDF File
+          </button>
           {#if captePdfFile}
             <button class="clear-btn" onclick={clearCaptePdfSelection}>Clear</button>
             <button
@@ -1620,6 +1670,62 @@
               aiMappingsPage = 1;
             }}
           />
+        {/if}
+      </div>
+    {:else if activeDataType === "syllabusUpload"}
+      <div class="section">
+        <h3 class="admin-section-title">Syllabus Upload</h3>
+        <p class="section-hint">
+          Upload course syllabi as PDF files for reference and analysis.
+        </p>
+
+        <div class="csv-upload-controls">
+          <input
+            id="syllabus-upload-input"
+            type="file"
+            accept=".pdf,application/pdf"
+            multiple
+            onchange={(e) => {
+              const input = e.target as HTMLInputElement;
+              if (input.files) {
+                syllabusFiles = [...syllabusFiles, ...Array.from(input.files)];
+                input.value = '';
+              }
+            }}
+            class="file-input-hidden"
+          />
+          <button class="file-pick-btn" onclick={() => document.getElementById('syllabus-upload-input')?.click()}>
+            <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Choose PDF Files
+          </button>
+          {#if syllabusFiles.length > 0}
+            <button class="clear-btn" onclick={() => (syllabusFiles = [])}>Clear All</button>
+          {/if}
+        </div>
+
+        {#if syllabusFiles.length > 0}
+          <table class="admin-table" style="margin-top: 1rem;">
+            <thead><tr><th>File</th><th>Size</th><th class="actions-col">Actions</th></tr></thead>
+            <tbody>
+              {#each syllabusFiles as file, i}
+                <tr>
+                  <td>{file.name}</td>
+                  <td style="color: var(--admin-gray-500)">{(file.size / 1024).toFixed(0)} KB</td>
+                  <td class="actions-cell">
+                    <button class="delete-btn" onclick={() => (syllabusFiles = syllabusFiles.filter((_, idx) => idx !== i))}>Remove</button>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {:else}
+          <div class="empty-state">
+            <p>No syllabi selected yet. Click "Choose PDF Files" to add files.</p>
+          </div>
         {/if}
       </div>
     {/if}
@@ -2293,6 +2399,40 @@
     align-items: center;
     padding: 0 1.5rem 1rem;
     flex-wrap: wrap;
+  }
+
+  .file-input-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .file-pick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .file-pick-btn:hover {
+    background: #2563eb;
+  }
+
+  .file-pick-icon {
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
   .csv-meta {

@@ -20,6 +20,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
+	import { fetchFromAPI } from '$lib/api';
 
 	interface User {
 		uid: string;
@@ -44,6 +45,11 @@
 	let editingUserId = $state<string | null>(null);
 	let selectedRole = $state<'admin' | 'viewer'>('viewer');
 	let actionInProgress = $state(false);
+
+	// Confirmation dialog state
+	let confirmingUser = $state<User | null>(null);
+	let confirmText = $state('');
+	let confirmingRole = $state<'admin' | 'viewer'>('viewer');
 
 	// Pagination state
 	let currentPage = $state(1);
@@ -90,26 +96,7 @@
 		error = null;
 
 		try {
-			const token = $authStore.token;
-			if (!token) {
-				throw new Error('Not authenticated');
-			}
-
-			const response = await fetch(
-				'https://us-central1-engr49x-kspt.cloudfunctions.net/api/admin/users',
-				{
-					headers: {
-						Authorization: `Bearer ${token}`
-					}
-				}
-			);
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || 'Failed to load users');
-			}
-
-			const data = await response.json();
+			const data = await fetchFromAPI<{ users: User[] }>('/admin/users');
 			users = data.users;
 			logger.info(`Loaded ${users.length} users`);
 		} catch (err) {
@@ -129,44 +116,46 @@
 		editingUserId = null;
 	}
 
-	async function saveRole(user: User) {
+	function saveRole(user: User) {
+		if (selectedRole === user.role) {
+			editingUserId = null;
+			return;
+		}
+		confirmingUser = user;
+		confirmingRole = selectedRole;
+		confirmText = '';
+	}
+
+	function cancelConfirm() {
+		confirmingUser = null;
+		confirmText = '';
+	}
+
+	async function executeRoleChange() {
+		if (!confirmingUser || confirmText !== 'CONFIRM') return;
+
 		actionInProgress = true;
 		try {
-			const token = $authStore.token;
-			if (!token) {
-				throw new Error('Not authenticated');
-			}
+			await fetchFromAPI(`/users/${confirmingUser.uid}/role`, {
+				method: 'PUT',
+				body: JSON.stringify({ role: confirmingRole })
+			});
 
-			const response = await fetch(
-				`https://us-central1-engr49x-kspt.cloudfunctions.net/api/users/${user.uid}/role`,
-				{
-					method: 'PUT',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `Bearer ${token}`
-					},
-					body: JSON.stringify({ role: selectedRole })
-				}
+			users = users.map((u) =>
+				u.uid === confirmingUser!.uid ? { ...u, role: confirmingRole } : u
 			);
 
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || 'Failed to update role');
-			}
-
-			// Update local state
-			users = users.map((u) => (u.uid === user.uid ? { ...u, role: selectedRole } : u));
-
 			editingUserId = null;
-			logger.info(`Updated role for ${user.email} to ${selectedRole}`);
-
-			toast.success(`Successfully updated role for ${user.email} to ${selectedRole}`);
+			logger.info(`Updated role for ${confirmingUser.email} to ${confirmingRole}`);
+			toast.success(`Successfully updated role for ${confirmingUser.email} to ${confirmingRole}`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to update role';
 			toast.error(message);
 			logger.error('Error updating role:', err);
 		} finally {
 			actionInProgress = false;
+			confirmingUser = null;
+			confirmText = '';
 		}
 	}
 
@@ -187,25 +176,7 @@
 
 		actionInProgress = true;
 		try {
-			const token = $authStore.token;
-			if (!token) {
-				throw new Error('Not authenticated');
-			}
-
-			const response = await fetch(
-				`https://us-central1-engr49x-kspt.cloudfunctions.net/api/users/${user.uid}`,
-				{
-					method: 'DELETE',
-					headers: {
-						Authorization: `Bearer ${token}`
-					}
-				}
-			);
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || 'Failed to delete user');
-			}
+			await fetchFromAPI(`/users/${user.uid}`, { method: 'DELETE' });
 
 			// Remove from local state
 			users = users.filter((u) => u.uid !== user.uid);
@@ -462,6 +433,40 @@
 			{/if}
 		</div>
 	{/if}
+
+	<!-- Role Change Confirmation Dialog -->
+	{#if confirmingUser}
+		<div class="confirm-overlay" role="dialog" aria-modal="true">
+			<div class="confirm-dialog">
+				<h3>Confirm Role Change</h3>
+				<p>
+					Change <strong>{confirmingUser.email}</strong> from
+					<span class="role-badge {getRoleBadgeClass(confirmingUser.role)}">{confirmingUser.role}</span>
+					to
+					<span class="role-badge {getRoleBadgeClass(confirmingRole)}">{confirmingRole}</span>?
+				</p>
+				<p class="confirm-instruction">Type <strong>CONFIRM</strong> to proceed:</p>
+				<input
+					type="text"
+					bind:value={confirmText}
+					placeholder="Type CONFIRM"
+					class="confirm-input"
+					onkeydown={(e) => { if (e.key === 'Enter' && confirmText === 'CONFIRM') executeRoleChange(); }}
+				/>
+				<div class="confirm-actions">
+					<Button
+						onclick={executeRoleChange}
+						disabled={confirmText !== 'CONFIRM' || actionInProgress}
+					>
+						{#if actionInProgress}Updating...{:else}Change Role{/if}
+					</Button>
+					<Button variant="outline" class="role-btn-outline" onclick={cancelConfirm} disabled={actionInProgress}>
+						Cancel
+					</Button>
+				</div>
+			</div>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -699,5 +704,66 @@
 	.delete-action :global(button:hover:not(:disabled)) {
 		background: #fee2e2 !important;
 		color: #b91c1c !important;
+	}
+
+	/* Confirmation dialog */
+	.confirm-overlay {
+		position: fixed;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.5);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 50;
+	}
+
+	.confirm-dialog {
+		background: white;
+		border-radius: 0.75rem;
+		padding: 1.5rem;
+		max-width: 28rem;
+		width: 90%;
+		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+	}
+
+	.confirm-dialog h3 {
+		font-size: 1.125rem;
+		font-weight: 600;
+		margin-bottom: 0.75rem;
+		color: #111827;
+	}
+
+	.confirm-dialog p {
+		font-size: 0.875rem;
+		color: #4b5563;
+		margin-bottom: 0.5rem;
+	}
+
+	.confirm-instruction {
+		margin-top: 1rem;
+	}
+
+	.confirm-input {
+		width: 100%;
+		padding: 0.5rem 0.75rem;
+		border: 2px solid #e5e7eb;
+		border-radius: 0.375rem;
+		font-size: 0.875rem;
+		margin-top: 0.5rem;
+		margin-bottom: 1rem;
+		font-family: monospace;
+		letter-spacing: 0.05em;
+	}
+
+	.confirm-input:focus {
+		outline: none;
+		border-color: #3b82f6;
+		box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+	}
+
+	.confirm-actions {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: flex-end;
 	}
 </style>

@@ -10,7 +10,7 @@
  *
  * @module stores/auth
  */
-import { writable, derived } from 'svelte/store';
+import { writable } from 'svelte/store';
 import {
 	onAuthStateChanged,
 	signInWithPopup,
@@ -21,32 +21,14 @@ import { auth, googleProvider } from '../firebase';
 import { logger } from '../utils/logger';
 import { clearAllCache } from '../Cache';
 
-export type UserRole = 'admin' | 'viewer' | null;
+type UserRole = 'admin' | 'viewer' | null;
 
-export interface AuthState {
+interface AuthState {
 	user: User | null;
 	token: string | null;
 	role: UserRole;
 	loading: boolean;
 	error: string | null;
-}
-
-/** Permanent admin emails — these users always receive 'admin' role regardless of custom claims */
-export const ADMIN_ALLOWLIST = [
-	'portert@uindy.edu',
-	'snipesc@uindy.edu',
-	'lkim@uindy.edu',
-	'daltonam@uindy.edu'
-];
-
-/**
- * Check if a user is an allowlisted admin
- * @param email - User email to check
- * @returns true if user is in the admin allowlist
- */
-export function isAllowlistedAdmin(email: string | null | undefined): boolean {
-	if (!email) return false;
-	return ADMIN_ALLOWLIST.includes(email.toLowerCase());
 }
 
 const initialState: AuthState = {
@@ -67,10 +49,19 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 			const idTokenResult = await firebaseUser.getIdTokenResult(true);
 			const token = idTokenResult.token;
 
-			// Extract role from custom claims, but allowlisted admins always get admin role
-			let role: UserRole = (idTokenResult.claims.role as UserRole) || 'viewer';
-			if (isAllowlistedAdmin(firebaseUser.email)) {
-				role = 'admin';
+			// Try custom claims first, then ask the backend (which checks Firestore Users)
+			let role: UserRole = (idTokenResult.claims.role as UserRole) || null;
+
+			if (!role) {
+				try {
+					const { fetchFromAPI } = await import('$lib/api');
+					const me = await fetchFromAPI<{ role: string }>('/auth/me', {
+						headers: { Authorization: `Bearer ${token}` }
+					});
+					role = (me.role as UserRole) || 'viewer';
+				} catch {
+					role = 'viewer';
+				}
 			}
 
 			// Update store with authenticated state
@@ -100,8 +91,8 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 			token: null,
 			role: null,
 			loading: false,
-			error: 'Failed to retrieve authentication / role.'
-		});
+			error: null
+		}));
 	}
 });
 
@@ -111,12 +102,15 @@ export async function signInWithGoogle(): Promise<void> {
 
 	try {
 		await signInWithPopup(auth, googleProvider);
+		// onAuthStateChanged listener will update the store
 	} catch (error: unknown) {
 		let errorMessage = 'Sign in failed';
 		const code = error instanceof Error && 'code' in error ? (error as { code: string }).code : '';
 
+		// Handle specific Firebase error codes
 		switch (code) {
 			case 'auth/popup-closed-by-user':
+				// User intentionally cancelled, don't show error
 				authStore.update((state) => ({ ...state, loading: false }));
 				return;
 			case 'auth/popup-blocked':
@@ -135,13 +129,19 @@ export async function signInWithGoogle(): Promise<void> {
 				errorMessage = 'Account exists with different sign-in method';
 				break;
 			case 'auth/cancelled-popup-request':
+				// Another popup was opened, silent failure
 				authStore.update((state) => ({ ...state, loading: false }));
 				return;
 			default:
 				errorMessage = error instanceof Error ? error.message : 'Sign in failed';
 		}
 
-		authStore.update((state) => ({ ...state, loading: false, error: errorMessage }));
+		authStore.update((state) => ({
+			...state,
+			loading: false,
+			error: errorMessage
+		}));
+
 		throw new Error(errorMessage);
 	}
 }
@@ -151,41 +151,13 @@ export async function logout(): Promise<void> {
 	try {
 		clearAllCache();
 		await firebaseSignOut(auth);
+		// onAuthStateChanged listener will update the store
 	} catch (error) {
 		logger.error('Sign out error:', error);
-		authStore.update((state) => ({ ...state, error: 'Failed to sign out' }));
+		authStore.update((state) => ({
+			...state,
+			error: 'Failed to sign out'
+		}));
 	}
 }
 
-/** Force-refreshes the Firebase ID token and updates the store */
-export async function refreshToken(): Promise<string | null> {
-	const currentUser = auth.currentUser;
-	if (!currentUser) return null;
-
-	try {
-		const token = await currentUser.getIdToken(true);
-		const role = await fetchRoleFromBackend(token);
-
-		if (!role) {
-			await firebaseSignOut(auth);
-			authStore.set({
-				user: null,
-				token: null,
-				role: null,
-				loading: false,
-				error: 'Access not permitted. Contact an administrator.'
-			});
-			return null;
-		}
-
-		authStore.update((state) => ({ ...state, token, role }));
-		return token;
-	} catch (error) {
-		logger.error('Token refresh error:', error);
-		authStore.update((state) => ({ ...state, error: 'Failed to refresh token' }));
-		return null;
-	}
-}
-
-/** Derived boolean store — true when a user is signed in */
-export const isAuthenticated = derived(authStore, ($authStore) => $authStore.user !== null);

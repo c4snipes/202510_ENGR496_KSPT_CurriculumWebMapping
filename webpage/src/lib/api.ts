@@ -11,8 +11,10 @@
 import { get } from 'svelte/store';
 import { authStore } from '$lib/stores/auth';
 
-/** Cloud Functions API base URL (us-central1 region) */
-export const API_BASE = 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
+/** Cloud Functions API base URL — uses emulator in dev, production in builds */
+export const API_BASE = import.meta.env.DEV
+	? 'http://127.0.0.1:5001/engr49x-kspt/us-central1/api'
+	: 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
 
 /** Maximum retry attempts for transient failures */
 const MAX_RETRIES = 3;
@@ -31,13 +33,14 @@ const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 export async function fetchFromAPI<T>(endpoint: string, options?: RequestInit): Promise<T> {
 	const url = `${API_BASE}${endpoint}`;
 	const token = get(authStore).token;
+	const { headers: customHeaders, ...restOptions } = options ?? {};
 	const defaultOptions: RequestInit = {
+		...restOptions,
 		headers: {
 			'Content-Type': 'application/json',
 			...(token ? { Authorization: `Bearer ${token}` } : {}),
-			...options?.headers
-		},
-		...options
+			...customHeaders
+		}
 	};
 
 	for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {

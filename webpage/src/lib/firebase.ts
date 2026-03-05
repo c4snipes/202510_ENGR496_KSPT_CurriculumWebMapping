@@ -11,16 +11,15 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
 import { env } from '$env/dynamic/public';
 
+// Public Firebase config — these are NOT secrets; they ship to every browser.
+// Env vars override when set (e.g. in CI or for a custom Firebase project).
 const firebaseConfig = {
-	apiKey: env.PUBLIC_FIREBASE_API_KEY,
-	authDomain: env.PUBLIC_FIREBASE_AUTH_DOMAIN,
-	projectId: env.PUBLIC_FIREBASE_PROJECT_ID
+	apiKey: env.PUBLIC_FIREBASE_API_KEY || 'AIzaSyCOnj38Tt7gOjSfNxtCfJ5PKi4SZdTKDo8',
+	authDomain: import.meta.env.DEV
+		? 'localhost'
+		: (env.PUBLIC_FIREBASE_AUTH_DOMAIN || 'engr49x-kspt.firebaseapp.com'),
+	projectId: env.PUBLIC_FIREBASE_PROJECT_ID || 'engr49x-kspt'
 };
-
-// Validate configuration
-if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
-	throw new Error('Missing Firebase configuration. Run: npm run fetch-secrets');
-}
 
 // Log configuration in development
 if (import.meta.env.DEV) {

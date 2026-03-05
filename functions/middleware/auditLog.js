@@ -21,7 +21,13 @@ export function auditLog(action, collection) {
           const db = admin.firestore();
 
           // Get document ID from params or response body
-          const documentId = req.params.id || body.id || body.documentId;
+          const documentId =
+            req.params.id ||
+            req.params.uid ||
+            req.params.courseId ||
+            body.id ||
+            body.documentId ||
+            'unknown';
 
           // Create audit log entry
           await db.collection('audit_log').add({
@@ -51,28 +57,3 @@ export function auditLog(action, collection) {
   };
 }
 
-/**
- * Middleware to capture original document state before updates/deletes
- * Attach to req.originalDocument for audit logging
- */
-export function captureOriginal(collectionName) {
-  return async (req, res, next) => {
-    if (req.params.id) {
-      try {
-        // Get Firestore instance (lazy initialization)
-        const db = admin.firestore();
-
-        const docRef = db.collection(collectionName).doc(req.params.id);
-        const doc = await docRef.get();
-
-        if (doc.exists) {
-          req.originalDocument = { id: doc.id, ...doc.data() };
-        }
-      } catch (error) {
-        console.error('❌ Failed to capture original document:', error);
-      }
-    }
-
-    next();
-  };
-}

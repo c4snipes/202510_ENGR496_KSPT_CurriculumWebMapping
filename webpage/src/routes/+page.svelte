@@ -4,6 +4,15 @@
 	import Overview from '$lib/components/Overview.svelte';
 
 	let overviewComponent: any;
+	let capteYears: string[] = $state([]);
+	let selectedCapteYear = $state('—');
+
+	function handleCapteYearsLoaded(years: string[]) {
+		capteYears = years;
+		if (years.length > 0 && selectedCapteYear === '—') {
+			selectedCapteYear = years[0];
+		}
+	}
 
 	function handleSemesterChange(detail: { semester: string | null }) {
 		overviewComponent?.setFilters?.({ semester: detail.semester });
@@ -15,9 +24,15 @@
 </script>
 
 <div class="page-sections">
-	<FilterBar onSemesterChange={handleSemesterChange} onYearChange={handleYearChange} />
+	<FilterBar
+		{capteYears}
+		{selectedCapteYear}
+		onCapteYearChange={(y) => selectedCapteYear = y}
+		onSemesterChange={handleSemesterChange}
+		onYearChange={handleYearChange}
+	/>
 	<Alerts />
-	<Overview bind:this={overviewComponent} />
+	<Overview bind:this={overviewComponent} onCapteYearsLoaded={handleCapteYearsLoaded} />
 </div>
 
 <style>
