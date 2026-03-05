@@ -1,0 +1,388 @@
+  /* ============================================================================
+	   DataEditor Component-Specific Styles
+	   (All shared admin styles are imported from admin.css)
+	   ============================================================================ */
+
+  /* Container & Layout */
+  .data-editor {
+    background: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+  }
+
+  .editor-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .editor-header h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 0.25rem;
+  }
+
+  /* .admin-subtitle-dark provided by admin.css */
+
+  .data-type-tabs {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .data-container {
+    min-height: 300px;
+  }
+
+  .section {
+    padding: 1.5rem 0;
+  }
+
+  .section:not(:last-child) {
+    border-bottom: 2px solid #e5e7eb;
+  }
+
+  /* Override admin-section-title with component-specific padding */
+  .data-editor .admin-section-title {
+    font-size: 1.125rem;
+    padding: 0 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .section-hint {
+    font-size: 0.8125rem;
+    color: #6b7280;
+    padding: 0 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .data-table-wrapper {
+    overflow-x: auto;
+    max-height: 600px;
+    overflow-y: auto;
+  }
+
+  /* Course Expansion Specific */
+  .expand-col {
+    width: 40px;
+  }
+
+  .expand-icon {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: #6b7280;
+    transition: transform 0.2s;
+  }
+
+  .expand-icon.rotated {
+    transform: rotate(90deg);
+  }
+
+  .course-row {
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .course-row:hover {
+    background: #f3f4f6;
+  }
+
+  .course-row.expanded {
+    background: #eff6ff;
+  }
+
+  .course-row.expanded:hover {
+    background: #dbeafe;
+  }
+
+  /* Objectives Expansion */
+  .objectives-row {
+    background: #f9fafb;
+  }
+
+  .objectives-row > td {
+    padding: 0;
+    border-bottom: 2px solid #e5e7eb;
+  }
+
+  .objectives-container {
+    padding: 1rem 1.5rem 1rem 3rem;
+    background: linear-gradient(to right, #f3f4f6, #fafafa);
+    border-left: 3px solid #3b82f6;
+    margin-left: 1rem;
+  }
+
+  .objectives-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .objectives-header h4 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .action-btn.add-obj {
+    background: #10b981;
+    color: white;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .action-btn.add-obj:hover {
+    background: #059669;
+  }
+
+  .no-objectives {
+    color: #6b7280;
+    font-style: italic;
+    padding: 0.5rem 0;
+  }
+
+  /* Year Filter */
+  .year-filter-inline {
+    display: flex;
+    align-items: center;
+    padding: 0 1.5rem 1rem;
+    gap: 1.5rem;
+  }
+
+  .year-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .year-filter label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    white-space: nowrap;
+  }
+
+  .year-select {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    background: white;
+    color: #374151;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .year-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .year-info {
+    padding: 1rem 1.5rem 0;
+  }
+
+  .year-info .info-text {
+    font-size: 0.8125rem;
+    color: #6b7280;
+    font-style: italic;
+    margin: 0;
+  }
+
+  /* Row coloring classes (.row-bad/.row-warn/.row-good) are in app.css */
+
+  /* Toggle Colors Button */
+  .toggle-colors-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #d1d5db;
+    background: white;
+    color: #374151;
+  }
+
+  .toggle-colors-btn:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+  }
+
+  .toggle-colors-btn.active {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    color: #1d4ed8;
+  }
+
+  /* Modal Delete Confirmation Specific */
+  .delete-modal {
+    max-width: 400px;
+  }
+
+  .delete-warning {
+    font-size: 0.9375rem;
+    color: #374151;
+    margin-bottom: 0.75rem;
+  }
+
+  .delete-item {
+    background: #f3f4f6;
+    padding: 0.75rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    color: #1f2937;
+    margin-bottom: 0.75rem;
+  }
+
+  .delete-note {
+    font-size: 0.8125rem;
+    color: #dc2626;
+    font-weight: 500;
+  }
+
+  /* Form Info Banner */
+  .form-info {
+    padding: 0.75rem;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 0.375rem;
+    margin-bottom: 1rem;
+  }
+
+  .form-info p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #1e40af;
+  }
+
+  /* Search Bar */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .search-input {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    color: #374151;
+    background: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .search-input::placeholder {
+    color: #9ca3af;
+  }
+
+  .search-clear {
+    padding: 0.5rem 0.75rem;
+    background: white;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    color: #6b7280;
+    cursor: pointer;
+  }
+
+  .search-clear:hover {
+    background: #f3f4f6;
+    color: #374151;
+  }
+
+  .refresh-inline-btn {
+    padding: 0.25rem 0.75rem;
+    background: #f59e0b;
+    color: white;
+    border: none;
+    border-radius: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .refresh-inline-btn:hover {
+    background: #d97706;
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .objectives-container {
+      padding: 0.75rem;
+      margin-left: 0;
+    }
+
+    .year-filter {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  /* Linked Courses display in form modal */
+  .linked-courses-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0.5rem;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.375rem;
+    min-height: 2.25rem;
+    align-items: center;
+  }
+
+  .text-muted {
+    color: #9ca3af;
+    font-size: 0.8125rem;
+    font-style: italic;
+  }
+
+  /* Text wrapping fixes */
+  .description-cell {
+    max-width: 350px;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+  }
+
+  .obj-text {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+  }
+
+  .code-cell {
+    white-space: nowrap;
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+  }
+
+  .expand-cell {
+    width: 2rem;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .actions-cell {
+    white-space: nowrap;
+    text-align: right;
+  }
