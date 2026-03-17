@@ -1,27 +1,12 @@
-import * as functions from "firebase-functions/v1";
 import express from "express";
-import cors from "cors";
 import admin from "firebase-admin";
-import { createHash } from "crypto";
-import { inflateRawSync, inflateSync } from "zlib";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { defineSecret } from "firebase-functions/params";
-
-
 import {
   verifyToken,
   optionalAuth,
   requireRole,
   auditLog,
 } from "./middleware/auth.js";
-import { apiRateLimit, strictRateLimit } from "./middleware/rateLimiter.js";
-import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
-
-// Initialize Firebase Admin (lightweight — safe at module level)
-// This MUST run before auth middleware calls admin.auth()
-if (!admin.apps.length) {
-  admin.initializeApp();
-}
+import { strictRateLimit } from "./middleware/rateLimiter.js";
 
 // Lazy Firestore — defers heavy gRPC init to first request, avoids deploy timeout
 let _db;
@@ -32,13 +17,7 @@ function getDb() {
   return _db;
 }
 
-const app = express();
-app.use(cors({ origin: 'https://engr49x-kspt.web.app' }));
-app.options('*', cors({ origin: 'https://engr49x-kspt.web.app' }));
-app.use(express.json());
-
-// Apply rate limiting to all API routes
-app.use("/", apiRateLimit);
+const router = express.Router();
 
 // TTL Cache implementation
 function createTTLCache(ttlMs) {
@@ -67,14 +46,11 @@ function createTTLCache(ttlMs) {
 }
 
 const OBJECTIVE_TTL_MS = 10 * 60 * 1000;
-const STANDARD_TTL_MS = 10 * 60 * 1000;
 
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
-const standardCache = createTTLCache(STANDARD_TTL_MS);
-const GEMINI = defineSecret("GEMINI");
-let _pdfParse = null;
 
-app.get("/courses", optionalAuth, async (req, res) => {
+
+router.get("/courses", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
     const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -93,7 +69,7 @@ app.get("/courses", optionalAuth, async (req, res) => {
  * @route POST /courses
  * @access Private - requires admin role
  */
-app.post(
+router.post(
   "/courses",
   strictRateLimit,
   verifyToken,
@@ -144,7 +120,7 @@ app.post(
  * @route PUT /courses/:id
  * @access Private - requires admin role
  */
-app.put(
+router.put(
   "/courses/:id",
   strictRateLimit,
   verifyToken,
@@ -197,7 +173,7 @@ app.put(
  * @route DELETE /courses/:id
  * @access Private - requires admin role
  */
-app.delete(
+router.delete(
   "/courses/:id",
   strictRateLimit,
   verifyToken,
@@ -240,7 +216,7 @@ app.delete(
  * @route POST /courses/import-csv
  * @access Private - requires admin role
  */
-app.post(
+router.post(
   "/courses/import-csv",
   strictRateLimit,
   verifyToken,
@@ -405,3 +381,5 @@ app.post(
     }
   },
 );
+
+export default router;
