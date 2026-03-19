@@ -35,6 +35,10 @@ The admin UI upload button posts files to `/admin/uploads`, which now:
 - Creates an `Admin_Uploads` Firestore document
 - Triggers Cloud Run Job `kspt-ai-alignment` automatically
 
+For local branch testing with the Functions emulator:
+- default emulator behavior now writes to the real Firebase project and triggers the real Cloud Run job
+- set `KSPT_LOCAL_UPLOAD_MODE=1` only when you want filesystem-only testing under `.local-admin-uploads/`
+
 The job runs `run_gemini.py` in "admin upload mode" when these env vars are set:
 - `ADMIN_UPLOAD_BUCKET`
 - `ADMIN_UPLOAD_TARGET_PATH` (specific uploaded file path)

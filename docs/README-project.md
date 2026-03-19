@@ -55,6 +55,30 @@ npm --prefix webpage run check
 node --check functions/index.js
 ```
 
+### Start local functions for upload testing
+
+Run the Functions emulator without `KSPT_LOCAL_UPLOAD_MODE` when you want to test the
+full branch wiring against the real Firebase project:
+
+```bash
+FUNCTIONS_DISCOVERY_TIMEOUT=30 firebase emulators:start --only functions
+```
+
+In this default emulator mode:
+
+- Firestore writes go to the real `Admin_Uploads` collection
+- uploaded files go to the real Cloud Storage bucket under `admin_uploads/...`
+- the Cloud Run job `kspt-ai-alignment` is triggered normally
+
+If you want filesystem-only testing instead, opt in explicitly:
+
+```bash
+KSPT_LOCAL_UPLOAD_MODE=1 FUNCTIONS_DISCOVERY_TIMEOUT=30 firebase emulators:start --only functions
+```
+
+That mode keeps uploads under `.local-admin-uploads/` and logs under `.local-ai-logs/`
+instead of writing to Firebase/GCS.
+
 ## Secret Handling
 
 - Store local secret files in `.secrets/`
@@ -177,6 +201,11 @@ Use Google Cloud Shell in the console, or install gcloud locally.
 ### Upload works but no AI run starts
 
 Check `Admin_Uploads.analysis_status` and `analysis_error`; verify Functions deploy is current and IAM grants are correct.
+
+### Upload works but file only appears in `.local-admin-uploads/`
+
+The emulator was started with `KSPT_LOCAL_UPLOAD_MODE=1`.
+Restart it without that variable if you want the upload to hit real Firestore and Cloud Storage.
 
 ### Cloud Run execution times out
 

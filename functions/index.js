@@ -111,6 +111,12 @@ function sanitizeFileName(fileName = "upload") {
   return fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
+function sanitizeReportStem(stem = "report") {
+  return String(stem)
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/^_+|_+$/g, "") || "report";
+}
+
 function normalizePrefix(prefix = "") {
   return String(prefix).replace(/^\/+|\/+$/g, "");
 }
@@ -141,6 +147,113 @@ function getDefaultStorageBucketName() {
 function getAdminUploadBucket() {
   const bucketName = getDefaultStorageBucketName();
   return bucketName ? admin.storage().bucket(bucketName) : admin.storage().bucket();
+}
+
+function getAiOutputBucketName(fallbackBucketName = "") {
+  return (
+    process.env.AI_ALIGNMENT_OUTPUT_BUCKET ||
+    fallbackBucketName ||
+    getDefaultStorageBucketName()
+  );
+}
+
+function toIsoString(value) {
+  if (!value) return null;
+  if (typeof value?.toDate === "function") {
+    return value.toDate().toISOString();
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  if (typeof value === "string") {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString();
+    }
+    return value;
+  }
+  return null;
+}
+
+function parseAiMappingOutput(rawText = "") {
+  let candidate = String(rawText || "").trim();
+  if (!candidate) {
+    throw new Error("AI mapping output was empty.");
+  }
+
+  const fencedMatch = candidate.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fencedMatch?.[1]) {
+    candidate = fencedMatch[1].trim();
+  }
+
+  try {
+    return JSON.parse(candidate);
+  } catch (parseError) {
+    const objectMatch = candidate.match(/(\{[\s\S]*\})/);
+    if (objectMatch?.[1]) {
+      return JSON.parse(objectMatch[1]);
+    }
+    throw parseError;
+  }
+}
+
+function compareStorageObjects(a, b) {
+  const aTime = Date.parse(a.updatedAt || a.createdAt || "");
+  const bTime = Date.parse(b.updatedAt || b.createdAt || "");
+
+  if (!Number.isNaN(aTime) && !Number.isNaN(bTime) && aTime !== bTime) {
+    return aTime - bTime;
+  }
+
+  return String(a.name || "").localeCompare(String(b.name || ""));
+}
+
+async function getLatestAiOutputsByStem(bucket, prefix, maxResults = 500) {
+  const normalized = normalizePrefix(prefix);
+  const [files] = await bucket.getFiles({
+    prefix: normalized ? `${normalized}/` : undefined,
+    autoPaginate: false,
+    maxResults,
+  });
+
+  const latestByStem = new Map();
+
+  for (const file of files) {
+    const name = String(file.name || "");
+    if (!name || !name.endsWith(".json")) continue;
+
+    const metadata = file.metadata || {};
+    const info = {
+      file,
+      name,
+      updatedAt: metadata.updated || null,
+      createdAt: metadata.timeCreated || null,
+    };
+    const stem = sanitizeReportStem(path.posix.basename(name, ".json"));
+    const existing = latestByStem.get(stem);
+
+    if (!existing || compareStorageObjects(info, existing) > 0) {
+      latestByStem.set(stem, info);
+    }
+  }
+
+  return latestByStem;
+}
+
+async function getAiOutputFilesByStem(bucket, prefix, reportStem, maxResults = 1000) {
+  const normalized = normalizePrefix(prefix);
+  const [files] = await bucket.getFiles({
+    prefix: normalized ? `${normalized}/` : undefined,
+    autoPaginate: false,
+    maxResults,
+  });
+
+  return files.filter((file) => {
+    const name = String(file.name || "");
+    if (!name || !name.endsWith(".json")) return false;
+    const stem = sanitizeReportStem(path.posix.basename(name, ".json"));
+    return stem === reportStem;
+  });
 }
 
 function getGcloudAccessToken() {
@@ -219,10 +332,13 @@ async function triggerAiAlignmentJob({ bucketName, storagePath, documentId }) {
   const envOverrides = [
     { name: "ADMIN_UPLOAD_BUCKET", value: bucketName },
     { name: "ADMIN_UPLOAD_PREFIX", value: normalizePrefix(AI_ALIGNMENT_INPUT_PREFIX) },
-    { name: "ADMIN_UPLOAD_TARGET_PATH", value: storagePath },
     { name: "GCS_OUTPUT_BUCKET", value: outputBucket },
     { name: "GCS_OUTPUT_PREFIX", value: outputPrefix },
   ];
+
+  if (storagePath) {
+    envOverrides.push({ name: "ADMIN_UPLOAD_TARGET_PATH", value: storagePath });
+  }
 
   if (documentId) {
     envOverrides.push({ name: "ADMIN_UPLOAD_DOC_ID", value: documentId });
@@ -254,6 +370,159 @@ async function triggerAiAlignmentJob({ bucketName, storagePath, documentId }) {
   return {
     ok: true,
     operationName: payload?.name || null,
+  };
+}
+
+async function triggerAiAlignmentRerunForRemainingUploads(bucketName) {
+  const snapshot = await getDb()
+    .collection("Admin_Uploads")
+    .orderBy("uploaded_at", "desc")
+    .limit(1)
+    .get();
+
+  if (snapshot.empty) {
+    return {
+      attempted: false,
+      status: "skipped_no_remaining_uploads",
+      operationName: null,
+      error: null,
+      remainingUploads: 0,
+    };
+  }
+
+  let remainingUploads = 0;
+  try {
+    const aggregate = await getDb().collection("Admin_Uploads").count().get();
+    remainingUploads = aggregate.data().count || snapshot.size;
+  } catch (countError) {
+    remainingUploads = snapshot.size;
+  }
+
+  const firstDoc = snapshot.docs[0];
+  const firstData = firstDoc.data() || {};
+  const sourceBucketName = firstData.bucket_name || bucketName || getDefaultStorageBucketName();
+
+  try {
+    const triggerResult = await triggerAiAlignmentJob({
+      bucketName: sourceBucketName,
+      storagePath: "",
+      documentId: "",
+    });
+
+    if (triggerResult.ok) {
+      return {
+        attempted: true,
+        status: "triggered",
+        operationName: triggerResult.operationName,
+        error: null,
+        remainingUploads,
+      };
+    }
+
+    return {
+      attempted: true,
+      status: "trigger_failed",
+      operationName: null,
+      error: triggerResult.error || "Unknown trigger error",
+      remainingUploads,
+    };
+  } catch (triggerError) {
+    return {
+      attempted: true,
+      status: "trigger_failed",
+      operationName: null,
+      error: triggerError?.message || "Unknown trigger error",
+      remainingUploads,
+    };
+  }
+}
+
+async function writeAuditEntry({ action, collection, documentId, user, before, after }) {
+  if (!user?.uid || !documentId) return;
+
+  try {
+    await getDb().collection("audit_log").add({
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      userId: user.uid,
+      userEmail: user.email || null,
+      action,
+      collection,
+      documentId,
+      changes: {
+        before: before || null,
+        after: after || null,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to write admin upload audit log:", error);
+  }
+}
+
+async function deleteAdminUploadResources(documentSnapshot) {
+  if (!documentSnapshot?.exists) {
+    throw new Error("Admin upload not found.");
+  }
+
+  const data = documentSnapshot.data() || {};
+  const id = documentSnapshot.id;
+  const sourceBucketName = data.bucket_name || getDefaultStorageBucketName();
+  const sourceBucket = sourceBucketName
+    ? admin.storage().bucket(sourceBucketName)
+    : getAdminUploadBucket();
+  const storagePath = String(data.storage_path || "");
+  const fallbackName = String(data.file_name || id);
+  const baseName = path.posix.basename(storagePath || fallbackName);
+  const reportStem = sanitizeReportStem(path.posix.parse(baseName).name);
+  const outputBucketName = getAiOutputBucketName(sourceBucket.name);
+  const outputBucket = outputBucketName
+    ? admin.storage().bucket(outputBucketName)
+    : admin.storage().bucket();
+  const outputPrefix = normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX);
+
+  let deletedSourceObject = false;
+  if (storagePath) {
+    try {
+      await sourceBucket.file(storagePath).delete({ ignoreNotFound: true });
+      deletedSourceObject = true;
+    } catch (deleteSourceError) {
+      console.error("Error deleting admin upload source object:", deleteSourceError);
+    }
+  }
+
+  const deletedOutputPaths = [];
+  try {
+    const outputFiles = await getAiOutputFilesByStem(
+      outputBucket,
+      outputPrefix,
+      reportStem,
+      2000,
+    );
+
+    await Promise.all(
+      outputFiles.map(async (file) => {
+        try {
+          await file.delete({ ignoreNotFound: true });
+          deletedOutputPaths.push(file.name);
+        } catch (deleteOutputError) {
+          console.error(`Error deleting AI output ${file.name}:`, deleteOutputError);
+        }
+      }),
+    );
+  } catch (listOutputError) {
+    console.error("Error listing AI output files for deletion:", listOutputError);
+  }
+
+  await documentSnapshot.ref.delete();
+
+  return {
+    id,
+    fileName: fallbackName,
+    sourceBucketName: sourceBucket.name,
+    deletedSourceObject,
+    deletedSourcePath: storagePath || null,
+    deletedOutputCount: deletedOutputPaths.length,
+    deletedOutputPaths,
+    originalDocument: { id, ...data },
   };
 }
 
@@ -1187,6 +1456,277 @@ app.get("/admin/users", verifyToken, requireRole("admin"), async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+/**
+ * Get recent AI mapping reports for admin-uploaded syllabi.
+ * @route GET /admin/ai-mappings
+ * @access Private - requires admin role
+ */
+app.get("/admin/ai-mappings", verifyToken, requireRole("admin"), async (req, res) => {
+  try {
+    const rawLimit = Array.isArray(req.query.limit)
+      ? req.query.limit[0]
+      : req.query.limit;
+    const parsedLimit = Number.parseInt(String(rawLimit || "10"), 10);
+    const limit = Number.isFinite(parsedLimit)
+      ? Math.min(Math.max(parsedLimit, 1), 25)
+      : 10;
+
+    const uploadsSnapshot = await getDb()
+      .collection("Admin_Uploads")
+      .orderBy("uploaded_at", "desc")
+      .limit(limit)
+      .get();
+
+    const uploadDocs = uploadsSnapshot.docs;
+    const uploadBucketName =
+      uploadDocs.find((doc) => doc.data()?.bucket_name)?.data()?.bucket_name || "";
+    const outputBucketName = getAiOutputBucketName(uploadBucketName);
+    const outputPrefix = normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX);
+
+    let outputWarning = null;
+    let latestOutputsByStem = new Map();
+
+    if (outputBucketName) {
+      try {
+        latestOutputsByStem = await getLatestAiOutputsByStem(
+          admin.storage().bucket(outputBucketName),
+          outputPrefix,
+          Math.max(limit * 25, 250),
+        );
+      } catch (outputError) {
+        outputWarning =
+          outputError?.message ||
+          "Unable to load AI mapping outputs from Cloud Storage.";
+        console.error("Error loading AI mapping output files:", outputError);
+      }
+    }
+
+    const uploads = await Promise.all(
+      uploadDocs.map(async (doc) => {
+        const data = doc.data() || {};
+        const storagePath = String(data.storage_path || "");
+        const fallbackName = String(data.file_name || "");
+        const baseName = path.posix.basename(storagePath || fallbackName);
+        const reportStem = sanitizeReportStem(path.posix.parse(baseName).name);
+        const outputFileInfo = latestOutputsByStem.get(reportStem) || null;
+
+        let report = null;
+        let reportError = null;
+
+        if (outputFileInfo?.file) {
+          try {
+            const [buffer] = await outputFileInfo.file.download();
+            report = parseAiMappingOutput(buffer.toString("utf8"));
+          } catch (parseError) {
+            reportError =
+              parseError?.message || "Unable to parse AI mapping output JSON.";
+          }
+        }
+
+        return {
+          id: doc.id,
+          fileName: fallbackName || baseName || doc.id,
+          fileExtension: data.file_extension || null,
+          mimeType: data.mime_type || null,
+          sizeBytes: data.size_bytes || null,
+          uploadedAt: toIsoString(data.uploaded_at),
+          uploadedByEmail: data.uploaded_by_email || null,
+          uploadedByUid: data.uploaded_by_uid || null,
+          storagePath: storagePath || null,
+          uploadBucketName: data.bucket_name || uploadBucketName || null,
+          analysisStatus: data.analysis_status || "unknown",
+          analysisOperationName: data.analysis_operation_name || null,
+          analysisError: data.analysis_error || null,
+          analysisUpdatedAt: toIsoString(data.analysis_updated_at),
+          outputPath: outputFileInfo?.name || null,
+          outputUpdatedAt: toIsoString(outputFileInfo?.updatedAt || outputFileInfo?.createdAt),
+          reportError,
+          matchedCount: Array.isArray(report?.matched_standards)
+            ? report.matched_standards.length
+            : 0,
+          report,
+        };
+      }),
+    );
+
+    const latestReport = uploads.find((upload) => upload.report);
+
+    res.json({
+      success: true,
+      latestReportId: latestReport?.id || null,
+      outputBucketName: outputBucketName || null,
+      outputPrefix,
+      outputWarning,
+      uploads,
+    });
+  } catch (error) {
+    console.error("Error loading AI mapping reports:", error);
+    res.status(500).json({
+      error: "Failed to load AI mapping reports",
+      message:
+        error?.message || "Unable to load AI mapping reports at this time.",
+    });
+  }
+});
+
+/**
+ * Delete an admin-uploaded syllabus, its Firestore record, and its AI output files.
+ * Then rerun AI analysis for remaining uploads, if any.
+ * @route DELETE /admin/uploads/:id
+ * @access Private - requires admin role
+ */
+app.delete(
+  "/admin/uploads/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const documentRef = getDb().collection("Admin_Uploads").doc(id);
+      const documentSnapshot = await documentRef.get();
+
+      if (!documentSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Admin upload not found.",
+        });
+      }
+
+      const deletion = await deleteAdminUploadResources(documentSnapshot);
+      await writeAuditEntry({
+        action: "delete",
+        collection: "Admin_Uploads",
+        documentId: deletion.id,
+        user: req.user,
+        before: deletion.originalDocument,
+        after: null,
+      });
+
+      const rerun = await triggerAiAlignmentRerunForRemainingUploads(
+        deletion.sourceBucketName,
+      );
+
+      res.json({
+        success: true,
+        id: deletion.id,
+        deletedSourceObject: deletion.deletedSourceObject,
+        deletedSourcePath: deletion.deletedSourcePath,
+        deletedOutputCount: deletion.deletedOutputCount,
+        deletedOutputPaths: deletion.deletedOutputPaths,
+        rerun,
+        message: "Admin upload deleted successfully.",
+      });
+    } catch (error) {
+      console.error("Error deleting admin upload:", error);
+      res.status(500).json({
+        error: "Delete failed",
+        message: error?.message || "Unable to delete admin upload.",
+      });
+    }
+  },
+);
+
+/**
+ * Batch delete admin-uploaded syllabi and rerun analysis once for the remaining uploads.
+ * @route POST /admin/uploads/batch-delete
+ * @access Private - requires admin role
+ */
+app.post(
+  "/admin/uploads/batch-delete",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
+      const ids = Array.from(
+        new Set(
+          rawIds
+            .map((value) => String(value || "").trim())
+            .filter(Boolean),
+        ),
+      );
+
+      if (ids.length === 0) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "ids must contain at least one admin upload id.",
+        });
+      }
+
+      if (ids.length > 25) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "Batch delete supports up to 25 uploads at once.",
+        });
+      }
+
+      const deletedIds = [];
+      const deletedFiles = [];
+      const deletedOutputPaths = [];
+      const notFoundIds = [];
+      let rerunBucketName = "";
+
+      for (const id of ids) {
+        const documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+        if (!documentSnapshot.exists) {
+          notFoundIds.push(id);
+          continue;
+        }
+
+        const deletion = await deleteAdminUploadResources(documentSnapshot);
+        rerunBucketName = rerunBucketName || deletion.sourceBucketName;
+        deletedIds.push(deletion.id);
+        deletedFiles.push({
+          id: deletion.id,
+          fileName: deletion.fileName,
+          deletedSourcePath: deletion.deletedSourcePath,
+          deletedOutputCount: deletion.deletedOutputCount,
+        });
+        deletedOutputPaths.push(...deletion.deletedOutputPaths);
+
+        await writeAuditEntry({
+          action: "delete",
+          collection: "Admin_Uploads",
+          documentId: deletion.id,
+          user: req.user,
+          before: deletion.originalDocument,
+          after: null,
+        });
+      }
+
+      if (deletedIds.length === 0) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "None of the requested admin uploads were found.",
+          notFoundIds,
+        });
+      }
+
+      const rerun = await triggerAiAlignmentRerunForRemainingUploads(rerunBucketName);
+
+      res.json({
+        success: true,
+        deletedCount: deletedIds.length,
+        deletedIds,
+        deletedFiles,
+        deletedOutputCount: deletedOutputPaths.length,
+        deletedOutputPaths,
+        notFoundIds,
+        rerun,
+        message: "Admin uploads deleted successfully.",
+      });
+    } catch (error) {
+      console.error("Error batch deleting admin uploads:", error);
+      res.status(500).json({
+        error: "Batch delete failed",
+        message: error?.message || "Unable to batch delete admin uploads.",
+      });
+    }
+  },
+);
 
 /**
  * Update user role

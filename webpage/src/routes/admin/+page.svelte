@@ -5,6 +5,7 @@
   import Tabs from '$lib/components/Tabs.svelte';
   import DataEditor from '$lib/components/admin/DataEditor.svelte';
   import StandardsMapping from '$lib/components/admin/StandardsMapping.svelte';
+  import AiMapping from '$lib/components/admin/AiMapping.svelte';
   import KeyAlertsPanel from '$lib/components/admin/KeyAlertsPanel.svelte';
   import AuditLog from '$lib/components/admin/AuditLog.svelte';
   import '$lib/components/admin/admin.css';
@@ -23,6 +24,7 @@
   const adminTabs = [
     { id: 'data', label: 'Data Editor' },
     { id: 'standards', label: 'Standards Mapping' },
+    { id: 'ai', label: 'AI Mapping' },
     { id: 'alerts', label: 'Key Alerts' },
     { id: 'audit', label: 'Audit Log' }
   ];
@@ -258,6 +260,8 @@
       <DataEditor />
     {:else if activeTab === 'standards'}
       <StandardsMapping />
+    {:else if activeTab === 'ai'}
+      <AiMapping />
     {:else if activeTab === 'alerts'}
       <KeyAlertsPanel />
     {:else if activeTab === 'audit'}
