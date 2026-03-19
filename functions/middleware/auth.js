@@ -7,7 +7,7 @@
 import admin from "firebase-admin";
 
 // Re-export audit middleware
-export { auditLog, captureOriginal } from "./auditLog.js";
+export { auditLog } from "./auditLog.js";
 
 // Admin allowlist - permanent admins who cannot be demoted
 export const ADMIN_ALLOWLIST = ["portert@uindy.edu", "snipesc@uindy.edu", "lkim@uindy.edu", "daltonam@uindy.edu", "vizcainom@uindy.edu"];
