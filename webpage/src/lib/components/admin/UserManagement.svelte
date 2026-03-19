@@ -276,7 +276,7 @@
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each paginatedUsers as user (user.uid)}
+					{#each paginatedUsers as user (user.uid ?? user.email)}
 						{@const isCurrentUser = user.uid === $authStore.user?.uid}
 						<Table.Row class={isCurrentUser ? 'current-user-row' : ''}>
 							<!-- User Info -->
