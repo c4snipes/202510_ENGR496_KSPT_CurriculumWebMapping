@@ -86,6 +86,17 @@ async function getPdfParse() {
   return _pdfParse;
 }
 
+
+app.get("/courses", optionalAuth, async (req, res) => {
+  try {
+    const snapshot = await getDb().collection("Courses_Objectives").get();
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get("/objectives", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
@@ -734,7 +745,155 @@ app.delete(
   },
 );
 
+// =====================================================
+// COURSE CRUD OPERATIONS
+// =====================================================
 
+/**
+ * Create a new course
+ * @route POST /courses
+ * @access Private - requires admin role
+ */
+app.post(
+  "/courses",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { CourseID, CourseName, Timeline, Objectives = [] } = req.body;
+
+      if (!CourseID || !CourseName) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "CourseID and CourseName are required",
+        });
+      }
+
+      const courseData = {
+        CourseID,
+        CourseName,
+        Timeline: Timeline || null,
+        Objectives: Array.isArray(Objectives) ? Objectives : [],
+        created_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        created_by: req.user.email,
+      };
+
+      const docRef = await getDb()
+        .collection("Courses_Objectives")
+        .add(courseData);
+
+      console.log(`✅ Course created by ${req.user.email}: ${CourseID} - ${CourseName}`);
+
+      res.status(201).json({
+        success: true,
+        message: "Course created successfully",
+        course: { id: docRef.id, ...courseData },
+      });
+    } catch (err) {
+      console.error("Error creating course:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Update a course
+ * @route PUT /courses/:id
+ * @access Private - requires admin role
+ */
+app.put(
+  "/courses/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("update", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { CourseID, CourseName, Timeline, Objectives } = req.body;
+
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const doc = await docRef.get();
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Course not found",
+        });
+      }
+
+      const updateData = {
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      };
+
+      if (CourseID !== undefined) updateData.CourseID = CourseID;
+      if (CourseName !== undefined) updateData.CourseName = CourseName;
+      if (Timeline !== undefined) updateData.Timeline = Timeline;
+      if (Objectives !== undefined)
+        updateData.Objectives = Array.isArray(Objectives) ? Objectives : [];
+
+      await docRef.update(updateData);
+
+      console.log(`✅ Course updated by ${req.user.email}: ${id}`);
+
+      res.json({
+        success: true,
+        message: "Course updated successfully",
+        course: { id, ...doc.data(), ...updateData },
+      });
+    } catch (err) {
+      console.error("Error updating course:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Delete a course
+ * @route DELETE /courses/:id
+ * @access Private - requires admin role
+ */
+app.delete(
+  "/courses/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("delete", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const docRef = getDb().collection("Courses_Objectives").doc(id);
+      const doc = await docRef.get();
+
+      if (!doc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Course not found",
+        });
+      }
+
+      const courseData = doc.data();
+      await docRef.delete();
+
+      console.log(
+        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.CourseID})`,
+      );
+
+      res.json({
+        success: true,
+        message: `Course "${courseData.CourseID} - ${courseData.CourseName}" deleted successfully`,
+      });
+    } catch (err) {
+      console.error("Error deleting course:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
 
 // =====================================================
 // OBJECTIVE CRUD OPERATIONS
@@ -1024,6 +1183,177 @@ app.delete(
       });
     } catch (err) {
       console.error("Error deleting objective:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+/**
+ * Bulk import courses and objectives from CSV-transformed payload
+ * @route POST /courses/import-csv
+ * @access Private - requires admin role
+ */
+app.post(
+  "/courses/import-csv",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { courses } = req.body;
+
+      if (!Array.isArray(courses) || courses.length === 0) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "courses array is required and must not be empty",
+        });
+      }
+
+      const normalizedCourses = [];
+
+      for (const [index, rawCourse] of courses.entries()) {
+        const courseId = String(
+          rawCourse?.CourseID ?? rawCourse?.courseId ?? rawCourse?.code ?? "",
+        ).trim();
+        const courseName = String(
+          rawCourse?.CourseName ?? rawCourse?.courseName ?? rawCourse?.name ?? "",
+        ).trim();
+        const timeline = String(
+          rawCourse?.Timeline ?? rawCourse?.semester ?? "",
+        ).trim();
+        const yearRaw = rawCourse?.Year ?? rawCourse?.year ?? "";
+        let year = null;
+
+        if (yearRaw !== null && yearRaw !== undefined && String(yearRaw).trim() !== "") {
+          const parsedYear = Number.parseInt(String(yearRaw), 10);
+          if (Number.isNaN(parsedYear)) {
+            return res.status(400).json({
+              error: "Validation error",
+              message: `Invalid Year at course index ${index}: ${yearRaw}`,
+            });
+          }
+          year = parsedYear;
+        }
+
+        if (!courseId || !courseName) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: `CourseID and CourseName are required at course index ${index}`,
+          });
+        }
+        if (courseId.includes("/")) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: `CourseID cannot contain "/" at course index ${index}`,
+          });
+        }
+
+        const rawObjectives = rawCourse?.Objectives;
+        const objectiveList = Array.isArray(rawObjectives) ?
+          rawObjectives :
+          (rawObjectives && typeof rawObjectives === "object" ?
+            Object.values(rawObjectives) :
+            []);
+
+        const objectives = {};
+        let objectiveNumber = 1;
+
+        for (const rawObjective of objectiveList) {
+          const description = String(
+            rawObjective?.Description ??
+              rawObjective?.description ??
+              rawObjective?.objective_text ??
+              "",
+          ).trim();
+
+          if (!description) continue;
+
+          objectives[objectiveNumber] = {
+            Description: description,
+          };
+          objectiveNumber += 1;
+    
+        }
+
+        normalizedCourses.push({
+          CourseID: courseId,
+          CourseName: courseName,
+          Timeline: timeline || null,
+          Year: year,
+          Objectives: objectives,
+        });
+      }
+
+      let batch = getDb().batch();
+      let opsInBatch = 0;
+      let createdCount = 0;
+      let updatedCount = 0;
+      let totalObjectives = 0;
+
+      for (const course of normalizedCourses) {
+        totalObjectives += Object.keys(course.Objectives || {}).length;
+
+        const docRef = getDb()
+          .collection("Courses_Objectives")
+          .doc(course.CourseID);
+        const existing = await docRef.get();
+
+        const nowData = {
+          ...course,
+          imported_at: admin.firestore.FieldValue.serverTimestamp(),
+          imported_by: req.user.email,
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_by: req.user.email,
+        };
+
+        if (existing.exists) {
+          batch.set(docRef, nowData, { merge: true });
+          updatedCount += 1;
+        } else {
+          batch.set(docRef, {
+            ...nowData,
+            created_at: admin.firestore.FieldValue.serverTimestamp(),
+            created_by: req.user.email,
+          });
+          createdCount += 1;
+        }
+
+        opsInBatch += 1;
+
+        if (opsInBatch >= 400) {
+          await batch.commit();
+          batch = getDb().batch();
+          opsInBatch = 0;
+        }
+      }
+
+      if (opsInBatch > 0) {
+        await batch.commit();
+      }
+
+      const aiMappingSummary = await generateAiMappingsForCourses(
+        normalizedCourses,
+        req.user.email,
+      );
+
+      objectiveCache.clear();
+
+      res.json({
+        success: true,
+        message: "CSV import completed successfully",
+        summary: {
+          courses_received: normalizedCourses.length,
+          courses_created: createdCount,
+          courses_updated: updatedCount,
+          objectives_imported: totalObjectives,
+          ai_mappings_generated: aiMappingSummary.generated,
+          ai_mappings_failed: aiMappingSummary.failed,
+          ai_mapping_skipped: aiMappingSummary.skipped,
+        },
+      });
+    } catch (err) {
+      console.error("Error importing CSV courses:", err);
       res.status(500).json({ error: err.message });
     }
   },
@@ -1814,5 +2144,144 @@ app.post("/cache/clear", verifyToken, requireRole("admin"), async (req, res) => 
   res.json({ ok: true, message: "All caches cleared" });
 });
 
+
+/**
+ * Get audit logs
+ * @route GET /admin/audit-logs
+ * @access Private - Admin only
+ * @query limit - Number of logs to return (default 50, max 200)
+ * @query action - Filter by action type (create, update, delete, role_change, status_change)
+ * @query collection - Filter by collection name
+ * @query userId - Filter by user ID
+ * @query startDate - Filter logs after this date (ISO string)
+ * @query endDate - Filter logs before this date (ISO string)
+ * @returns Array of audit log entries
+ */
+app.get(
+  "/admin/audit-logs",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const {
+        limit = 50,
+        action,
+        collection,
+        userId,
+        startDate,
+        endDate,
+      } = req.query;
+
+      // Build query
+      let query = getDb().collection("audit_log").orderBy("timestamp", "desc");
+
+      // Apply filters
+      if (action) {
+        query = query.where("action", "==", action);
+      }
+      if (collection) {
+        query = query.where("collection", "==", collection);
+      }
+      if (userId) {
+        query = query.where("userId", "==", userId);
+      }
+      if (startDate) {
+        query = query.where("timestamp", ">=", new Date(startDate));
+      }
+      if (endDate) {
+        query = query.where("timestamp", "<=", new Date(endDate));
+      }
+
+      // Limit results
+      const maxLimit = Math.min(parseInt(limit) || 50, 200);
+      query = query.limit(maxLimit);
+
+      const snapshot = await query.get();
+
+      const logs = snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          // Convert Firestore timestamp to ISO string
+          timestamp: data.timestamp?.toDate?.()?.toISOString() || null,
+        };
+      });
+
+      res.json({
+        logs,
+        count: logs.length,
+        hasMore: logs.length === maxLimit,
+      });
+    } catch (error) {
+      console.error("Error fetching audit logs:", error);
+      res.status(500).json({ error: "Failed to fetch audit logs" });
+    }
+  },
+);
+
+/**
+ * Get audit log statistics
+ * @route GET /admin/audit-logs/stats
+ * @access Private - Admin only
+ * @returns Statistics about audit log entries
+ */
+app.get(
+  "/admin/audit-logs/stats",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      // Get counts by action type
+      const snapshot = await getDb()
+        .collection("audit_log")
+        .orderBy("timestamp", "desc")
+        .limit(500) // Limit for performance
+        .get();
+
+      const stats = {
+        total: snapshot.size,
+        byAction: {},
+        byCollection: {},
+        byUser: {},
+        recentActivity: [],
+      };
+
+      snapshot.docs.forEach((doc) => {
+        const data = doc.data();
+
+        // Count by action
+        stats.byAction[data.action] = (stats.byAction[data.action] || 0) + 1;
+
+        // Count by collection
+        stats.byCollection[data.collection] =
+          (stats.byCollection[data.collection] || 0) + 1;
+
+        // Count by user
+        const userKey = data.userEmail || data.userId;
+        if (userKey) {
+          stats.byUser[userKey] = (stats.byUser[userKey] || 0) + 1;
+        }
+      });
+
+      // Get last 10 entries for recent activity
+      stats.recentActivity = snapshot.docs.slice(0, 10).map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          action: data.action,
+          collection: data.collection,
+          userEmail: data.userEmail,
+          timestamp: data.timestamp?.toDate?.()?.toISOString() || null,
+        };
+      });
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching audit log stats:", error);
+      res.status(500).json({ error: "Failed to fetch audit log statistics" });
+    }
+  },
+);
 
 export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);
