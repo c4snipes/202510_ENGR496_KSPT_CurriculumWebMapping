@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import admin from "firebase-admin";
 import {
   verifyToken,
@@ -9,6 +10,8 @@ import { strictRateLimit } from "./middleware/rateLimiter.js";
 import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
 
 const router = express.Router();
+router.use(cors({ origin: true, methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"], allowedHeaders: ["Content-Type", "Authorization"] }));
+router.options("*", cors());
 
 let _db;
 function getDb() {

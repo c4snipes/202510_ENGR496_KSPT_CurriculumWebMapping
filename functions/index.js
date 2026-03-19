@@ -6,7 +6,7 @@ import { createHash } from "crypto";
 import { inflateRawSync, inflateSync } from "zlib";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { defineSecret } from "firebase-functions/params";
-
+import authRouter from "./auth.js";
 
 import {
   verifyToken,
@@ -44,6 +44,7 @@ app.use(express.json());
 
 // Apply rate limiting to all API routes
 app.use("/", apiRateLimit);
+app.use("/", authRouter);
 
 // TTL Cache implementation
 function createTTLCache(ttlMs) {
