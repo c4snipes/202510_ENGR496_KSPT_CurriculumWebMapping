@@ -32,6 +32,11 @@ STANDARDS_FILENAME = "CAPTE Standards 7- Clay - Sheet1 (1).json"
 CHUNK_WORDS = 700
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_FALLBACK_MODELS = (
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+)
 
 SYSTEM_PROMPT = (
     "You are an accreditation analyst. Use ONLY the provided syllabus text chunks. "
@@ -73,6 +78,14 @@ Course: {course_name}
 Syllabus chunks:
 {chunks_block}
 """
+
+
+class GeminiApiError(RuntimeError):
+    def __init__(self, status_code: int | None, message: str, model: str):
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+        self.model = model
 
 
 def load_env(path: pathlib.Path) -> dict:
@@ -211,7 +224,34 @@ def build_prompt_from_pages(
     return SYSTEM_PROMPT, user_prompt
 
 
-def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) -> dict:
+def parse_model_candidates(primary_model: str, fallback_models_raw: str) -> list[str]:
+    candidates: list[str] = []
+
+    for candidate in [primary_model, *fallback_models_raw.split(",")]:
+        cleaned = candidate.strip()
+        if cleaned and cleaned not in candidates:
+            candidates.append(cleaned)
+
+    if not candidates:
+        candidates.append(DEFAULT_GEMINI_MODEL)
+
+    for candidate in DEFAULT_GEMINI_FALLBACK_MODELS:
+        if candidate not in candidates:
+            candidates.append(candidate)
+
+    return candidates
+
+
+def should_fallback_model(exc: GeminiApiError) -> bool:
+    return exc.status_code in {404, 429}
+
+
+def call_gemini_single_model(
+    api_key: str,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+) -> dict:
     url = API_URL.format(model=model, key=api_key)
     payload = {
         "contents": [
@@ -236,6 +276,8 @@ def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) 
 
     ssl_context = ssl.create_default_context(cafile=certifi.where())
     max_attempts = 10
+    last_status_code: int | None = None
+    last_message = ""
 
     def parse_error_message(exc: urllib.error.HTTPError) -> str:
         try:
@@ -262,6 +304,19 @@ def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) 
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             message = parse_error_message(exc)
+            last_status_code = exc.code
+            last_message = message
+            lowered = message.lower()
+            permanent_quota_hints = (
+                "free quota",
+                "quota",
+                "quota exceeded",
+                "quota metric",
+                "resource_exhausted",
+                "resource has been exhausted",
+            )
+            if exc.code == 429 and any(hint in lowered for hint in permanent_quota_hints):
+                raise GeminiApiError(exc.code, message, model) from exc
             # Retry on transient/rate-limit errors.
             if exc.code in {429, 500, 502, 503, 504} and attempt < max_attempts:
                 retry_after = exc.headers.get("Retry-After")
@@ -277,7 +332,7 @@ def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) 
                 )
                 time.sleep(delay)
                 continue
-            raise RuntimeError(f"Gemini API HTTP {exc.code}: {message}") from exc
+            raise GeminiApiError(exc.code, message, model) from exc
         except urllib.error.URLError as exc:
             if attempt < max_attempts:
                 delay = min(120, 2 ** attempt)
@@ -287,9 +342,36 @@ def call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) 
                 )
                 time.sleep(delay)
                 continue
-            raise RuntimeError(f"Gemini API network error: {exc.reason}") from exc
+            raise GeminiApiError(None, f"Gemini API network error: {exc.reason}", model) from exc
 
-    raise RuntimeError("Gemini API failed after all retry attempts.")
+    raise GeminiApiError(last_status_code, last_message or "Gemini API failed after all retry attempts.", model)
+
+
+def call_gemini(
+    api_key: str,
+    model_candidates: list[str],
+    system_prompt: str,
+    user_prompt: str,
+) -> tuple[dict, str]:
+    errors: list[str] = []
+
+    for index, model in enumerate(model_candidates):
+        try:
+            response = call_gemini_single_model(api_key, model, system_prompt, user_prompt)
+            return response, model
+        except GeminiApiError as exc:
+            status = "network" if exc.status_code is None else f"HTTP {exc.status_code}"
+            errors.append(f"{model}: {status} ({exc.message})")
+            if should_fallback_model(exc) and index < len(model_candidates) - 1:
+                next_model = model_candidates[index + 1]
+                print(
+                    f"Gemini model {model} failed with {status}; "
+                    f"falling back to {next_model}"
+                )
+                continue
+            raise RuntimeError("; ".join(errors)) from exc
+
+    raise RuntimeError("; ".join(errors) or "No Gemini models configured.")
 
 
 def extract_text(response: dict) -> str:
@@ -297,6 +379,24 @@ def extract_text(response: dict) -> str:
         return response["candidates"][0]["content"]["parts"][0]["text"]
     except Exception:
         return ""
+
+
+def parse_model_json_output(text: str) -> dict:
+    candidate = (text or "").strip()
+    if not candidate:
+        raise ValueError("Gemini returned empty text.")
+
+    fenced_match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", candidate, re.DOTALL)
+    if fenced_match:
+        candidate = fenced_match.group(1).strip()
+
+    try:
+        return json.loads(candidate)
+    except json.JSONDecodeError:
+        object_match = re.search(r"(\{.*\})", candidate, re.DOTALL)
+        if object_match:
+            return json.loads(object_match.group(1))
+        raise
 
 
 def upload_outputs_to_gcs(
@@ -379,7 +479,23 @@ def load_blob_pages(client, bucket_name: str, blob_name: str) -> list[tuple[int 
         tmp_path.unlink(missing_ok=True)
 
 
-def run_prompt_mode(api_key: str, model: str, gcs_bucket: str, gcs_prefix: str) -> None:
+def load_local_file_pages(local_path: pathlib.Path) -> list[tuple[int | None, str]]:
+    ext = local_path.suffix.lower()
+    if ext == ".pdf":
+        return pages_from_pdf(local_path)
+    if ext == ".docx":
+        return [(None, text_from_docx(local_path))]
+    if ext == ".doc":
+        return [(None, text_from_doc(local_path))]
+    raise ValueError(f"Unsupported extension for local upload mode: {ext}")
+
+
+def run_prompt_mode(
+    api_key: str,
+    model_candidates: list[str],
+    gcs_bucket: str,
+    gcs_prefix: str,
+) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     prompt_files = sorted(PROMPT_DIR.glob("*.txt"))
@@ -394,10 +510,15 @@ def run_prompt_mode(api_key: str, model: str, gcs_bucket: str, gcs_prefix: str) 
         print("Running", path.name)
         out_path = OUT_DIR / f"{path.stem}.json"
         try:
-            response = call_gemini(api_key, model, system_prompt, user_prompt)
+            response, used_model = call_gemini(
+                api_key,
+                model_candidates,
+                system_prompt,
+                user_prompt,
+            )
             text = extract_text(response)
             try:
-                parsed = json.loads(text)
+                parsed = parse_model_json_output(text)
                 out_path.write_text(json.dumps(parsed, indent=2))
             except Exception:
                 out_path.write_text(text or json.dumps(response, indent=2))
@@ -409,13 +530,15 @@ def run_prompt_mode(api_key: str, model: str, gcs_bucket: str, gcs_prefix: str) 
                         "status": "error",
                         "error": str(exc),
                         "source_prompt": path.name,
-                        "model": model,
+                        "requested_models": model_candidates,
                         "generated_at": datetime.now(timezone.utc).isoformat(),
                     },
                     indent=2,
                 )
             )
             print(f"Failed {path.name}: {exc}")
+        else:
+            print(f"Completed {path.name} with model {used_model}")
         out_files.append(out_path)
 
         time.sleep(0.5)
@@ -430,7 +553,7 @@ def run_prompt_mode(api_key: str, model: str, gcs_bucket: str, gcs_prefix: str) 
 
 def run_admin_upload_mode(
     api_key: str,
-    model: str,
+    model_candidates: list[str],
     source_bucket: str,
     source_prefix: str,
     target_blob: str,
@@ -473,10 +596,15 @@ def run_admin_upload_mode(
         out_path = OUT_DIR / f"{safe_stem}.json"
         try:
             print("Running upload", blob_name)
-            response = call_gemini(api_key, model, system_prompt, user_prompt)
+            response, used_model = call_gemini(
+                api_key,
+                model_candidates,
+                system_prompt,
+                user_prompt,
+            )
             text = extract_text(response)
             try:
-                parsed = json.loads(text)
+                parsed = parse_model_json_output(text)
                 out_path.write_text(json.dumps(parsed, indent=2))
             except Exception:
                 out_path.write_text(text or json.dumps(response, indent=2))
@@ -488,13 +616,15 @@ def run_admin_upload_mode(
                         "status": "error",
                         "error": str(exc),
                         "source_blob": blob_name,
-                        "model": model,
+                        "requested_models": model_candidates,
                         "generated_at": datetime.now(timezone.utc).isoformat(),
                     },
                     indent=2,
                 )
             )
             print(f"Failed upload {blob_name}: {exc}")
+        else:
+            print(f"Completed upload {blob_name} with model {used_model}")
         out_files.append(out_path)
         time.sleep(0.5)
 
@@ -508,20 +638,75 @@ def run_admin_upload_mode(
     print(f"Processed {len(out_files)} uploaded file(s).")
 
 
+def run_local_upload_mode(
+    api_key: str,
+    model_candidates: list[str],
+    local_upload_file: str,
+) -> None:
+    upload_path = pathlib.Path(local_upload_file).expanduser().resolve()
+    if not upload_path.exists():
+        print(f"Local upload file not found: {upload_path}")
+        sys.exit(1)
+
+    standards_json = json.dumps(load_standards(), indent=2)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    pages = load_local_file_pages(upload_path)
+    system_prompt, user_prompt = build_prompt_from_pages(
+        course_name=upload_path.name,
+        pages=pages,
+        standards_json=standards_json,
+    )
+
+    out_path = OUT_DIR / f"{sanitize_blob_stem(upload_path.stem)}.json"
+    response, used_model = call_gemini(
+        api_key,
+        model_candidates,
+        system_prompt,
+        user_prompt,
+    )
+    text = extract_text(response)
+    try:
+        parsed = parse_model_json_output(text)
+        out_path.write_text(json.dumps(parsed, indent=2))
+    except Exception:
+        out_path.write_text(text or json.dumps(response, indent=2))
+
+    print(f"Completed local upload {upload_path.name} with model {used_model}")
+    print(f"Local upload output written to {out_path}")
+
+
 def main() -> None:
     env = load_env(ENV_PATH)
     api_key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY")
-    model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL") or "gemini-2.5-pro"
+    model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
+    fallback_models = (
+        env.get("GEMINI_FALLBACK_MODELS")
+        or os.getenv("GEMINI_FALLBACK_MODELS")
+        or ""
+    )
+    model_candidates = parse_model_candidates(model, fallback_models)
     gcs_bucket = env.get("GCS_OUTPUT_BUCKET") or os.getenv("GCS_OUTPUT_BUCKET", "")
     gcs_prefix = env.get("GCS_OUTPUT_PREFIX") or os.getenv("GCS_OUTPUT_PREFIX") or "ai_alignment/outputs"
 
     admin_bucket = env.get("ADMIN_UPLOAD_BUCKET") or os.getenv("ADMIN_UPLOAD_BUCKET", "")
     admin_prefix = env.get("ADMIN_UPLOAD_PREFIX") or os.getenv("ADMIN_UPLOAD_PREFIX") or "admin_uploads/"
     admin_target = env.get("ADMIN_UPLOAD_TARGET_PATH") or os.getenv("ADMIN_UPLOAD_TARGET_PATH", "")
+    local_upload_file = env.get("LOCAL_UPLOAD_FILE") or os.getenv("LOCAL_UPLOAD_FILE", "")
 
     if not api_key:
         print("Missing GEMINI_API_KEY in .env or environment.")
         sys.exit(1)
+
+    print("Gemini model candidates:", ", ".join(model_candidates))
+
+    if local_upload_file:
+        run_local_upload_mode(
+            api_key=api_key,
+            model_candidates=model_candidates,
+            local_upload_file=local_upload_file,
+        )
+        return
 
     if admin_bucket or admin_target:
         source_bucket = admin_bucket or gcs_bucket
@@ -531,7 +716,7 @@ def main() -> None:
         output_bucket = gcs_bucket or source_bucket
         run_admin_upload_mode(
             api_key=api_key,
-            model=model,
+            model_candidates=model_candidates,
             source_bucket=source_bucket,
             source_prefix=admin_prefix,
             target_blob=admin_target,
@@ -540,7 +725,12 @@ def main() -> None:
         )
         return
 
-    run_prompt_mode(api_key=api_key, model=model, gcs_bucket=gcs_bucket, gcs_prefix=gcs_prefix)
+    run_prompt_mode(
+        api_key=api_key,
+        model_candidates=model_candidates,
+        gcs_bucket=gcs_bucket,
+        gcs_prefix=gcs_prefix,
+    )
 
 
 if __name__ == "__main__":

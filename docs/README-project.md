@@ -121,7 +121,7 @@ gcloud run jobs update kspt-ai-alignment \
   --image us-central1-docker.pkg.dev/engr49x-kspt/kspt-containers/kspt-ai-alignment:latest \
   --region us-central1 \
   --project engr49x-kspt \
-  --set-env-vars GEMINI_MODEL=gemini-2.5-pro \
+  --set-env-vars GEMINI_MODEL=gemini-2.5-flash,GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite \
   --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
 ```
 
@@ -181,3 +181,10 @@ Check `Admin_Uploads.analysis_status` and `analysis_error`; verify Functions dep
 ### Cloud Run execution times out
 
 Increase job timeout (example `--task-timeout=3600s`) and set retries appropriately.
+
+### Gemini returns `429` mentioning quota/free tier
+
+For this project, prefer `GEMINI_MODEL=gemini-2.5-flash` and keep
+`GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite` on the Cloud Run job.
+The repo's model validation notes show `gemini-2.5-pro` is the model most likely
+to hit quota blocks for the current Gemini API key/project.

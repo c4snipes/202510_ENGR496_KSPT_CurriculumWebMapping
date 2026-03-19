@@ -11,6 +11,9 @@ export { auditLog, captureOriginal } from "./auditLog.js";
 
 // Admin allowlist - permanent admins who cannot be demoted
 export const ADMIN_ALLOWLIST = ["portert@uindy.edu", "snipesc@uindy.edu", "lkim@uindy.edu", "daltonam@uindy.edu", "vizcainom@uindy.edu"];
+const LOCAL_ADMIN_BYPASS_ENABLED =
+  process.env.FUNCTIONS_EMULATOR === "true" &&
+  process.env.KSPT_LOCAL_ADMIN_BYPASS === "1";
 
 /**
  * Check if a user is an allowlisted admin
@@ -20,6 +23,27 @@ export const ADMIN_ALLOWLIST = ["portert@uindy.edu", "snipesc@uindy.edu", "lkim@
 export function isAllowlistedAdmin(email) {
   if (!email) return false;
   return ADMIN_ALLOWLIST.includes(email.toLowerCase());
+}
+
+function applyLocalAdminBypass(req, next) {
+  if (!LOCAL_ADMIN_BYPASS_ENABLED) return false;
+  if (req.headers["x-kspt-local-admin"] !== "1") return false;
+
+  const emailHeader = req.headers["x-kspt-local-admin-email"];
+  const email = typeof emailHeader === "string" && emailHeader.trim()
+    ? emailHeader.trim().toLowerCase()
+    : "local-admin@uindy.edu";
+
+  req.user = {
+    uid: `local-${email.replace(/[^a-z0-9]+/g, "-")}`,
+    email,
+    role: "admin",
+    emailVerified: true,
+  };
+
+  console.log(`🔓 Local admin bypass enabled for ${email}`);
+  next();
+  return true;
 }
 
 /**
@@ -34,6 +58,10 @@ export function isAllowlistedAdmin(email) {
  */
 export async function verifyToken(req, res, next) {
   try {
+    if (applyLocalAdminBypass(req, next)) {
+      return;
+    }
+
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -164,6 +192,10 @@ export function requireRole(...allowedRoles) {
  *   });
  */
 export async function optionalAuth(req, res, next) {
+  if (applyLocalAdminBypass(req, next)) {
+    return;
+  }
+
   const authHeader = req.headers.authorization;
 
   // If no token provided, continue without authentication

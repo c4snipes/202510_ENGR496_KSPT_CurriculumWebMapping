@@ -10,7 +10,8 @@ REPOSITORY="${REPOSITORY:-kspt-containers}"
 IMAGE="${IMAGE:-kspt-ai-alignment}"
 TAG="${TAG:-latest}"
 JOB_NAME="${JOB_NAME:-kspt-ai-alignment}"
-GEMINI_MODEL="${GEMINI_MODEL:-gemini-2.5-pro}"
+GEMINI_MODEL="${GEMINI_MODEL:-gemini-2.5-flash}"
+GEMINI_FALLBACK_MODELS="${GEMINI_FALLBACK_MODELS:-gemini-2.5-flash-lite}"
 GCS_OUTPUT_BUCKET="${GCS_OUTPUT_BUCKET:-}"
 GCS_OUTPUT_PREFIX="${GCS_OUTPUT_PREFIX:-ai_alignment/outputs}"
 ENV_FILE="${ENV_FILE:-${SCRIPT_DIR}/../.env}"
@@ -31,7 +32,7 @@ Options:
   --image <name>             Container image name (default: kspt-ai-alignment)
   --tag <tag>                Container tag (default: latest)
   --job <name>               Cloud Run Job name (default: kspt-ai-alignment)
-  --model <name>             Gemini model env value (default: gemini-2.5-pro)
+  --model <name>             Gemini model env value (default: gemini-2.5-flash)
   --bucket <name>            GCS bucket for output uploads (optional)
   --prefix <path>            GCS prefix for outputs (default: ai_alignment/outputs)
   --env-file <path>          .env path for GEMINI_API_KEY sync (default: ../.env)
@@ -110,7 +111,7 @@ gcloud builds submit "${SCRIPT_DIR}" \
   --config "${SCRIPT_DIR}/cloudbuild.yaml" \
   --substitutions=_REGION="${REGION}",_REPOSITORY="${REPOSITORY}",_IMAGE="${IMAGE}",_TAG="${TAG}"
 
-ENV_VARS="GEMINI_MODEL=${GEMINI_MODEL}"
+ENV_VARS="GEMINI_MODEL=${GEMINI_MODEL},GEMINI_FALLBACK_MODELS=${GEMINI_FALLBACK_MODELS}"
 if [[ -n "${GCS_OUTPUT_BUCKET}" ]]; then
   ENV_VARS="${ENV_VARS},GCS_OUTPUT_BUCKET=${GCS_OUTPUT_BUCKET},GCS_OUTPUT_PREFIX=${GCS_OUTPUT_PREFIX}"
 fi

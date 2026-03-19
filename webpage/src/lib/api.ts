@@ -1,8 +1,11 @@
 // src/lib/api.ts
 import { get } from 'svelte/store';
+import { env } from '$env/dynamic/public';
 import { authStore } from '$lib/stores/auth';
 
-export const API_BASE = 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
+const DEFAULT_API_BASE = 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
+
+export const API_BASE = (env.PUBLIC_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
 
 export async function fetchFromAPI<T>(endpoint: string, options?: RequestInit): Promise<T> {
 	try {

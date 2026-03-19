@@ -2,6 +2,11 @@ import * as functions from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { spawn, spawnSync } from "child_process";
+import { fileURLToPath } from "url";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { defineSecret } from "firebase-functions/params";
 
@@ -21,6 +26,22 @@ import { validateRequest, roleUpdateSchema } from "./middleware/validation.js";
 if (!admin.apps.length) {
   admin.initializeApp();
 }
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, "..");
+const LOCAL_UPLOAD_ROOT = path.join(REPO_ROOT, ".local-admin-uploads");
+const LOCAL_AI_LOG_ROOT = path.join(REPO_ROOT, ".local-ai-logs");
+const LOCAL_VENV_PYTHON = path.join(REPO_ROOT, ".venv", "bin", "python3");
+const LOCAL_AI_SCRIPT = path.join(
+  REPO_ROOT,
+  "AI",
+  "AI analysis",
+  "ai_alignment",
+  "run_gemini.py",
+);
+const IS_FUNCTIONS_EMULATOR = process.env.FUNCTIONS_EMULATOR === "true";
+const IS_LOCAL_UPLOAD_MODE = process.env.KSPT_LOCAL_UPLOAD_MODE === "1";
 
 // Lazy Firestore — defers heavy gRPC init to first request, avoids deploy timeout
 let _db;
@@ -103,25 +124,82 @@ function getProjectId() {
   );
 }
 
+function getDefaultStorageBucketName() {
+  const configuredBucket =
+    process.env.ADMIN_UPLOAD_BUCKET_NAME ||
+    process.env.STORAGE_BUCKET ||
+    admin.app().options.storageBucket;
+
+  if (configuredBucket) {
+    return configuredBucket;
+  }
+
+  const projectId = getProjectId();
+  return projectId ? `${projectId}.firebasestorage.app` : "";
+}
+
+function getAdminUploadBucket() {
+  const bucketName = getDefaultStorageBucketName();
+  return bucketName ? admin.storage().bucket(bucketName) : admin.storage().bucket();
+}
+
+function getGcloudAccessToken() {
+  const result = spawnSync("gcloud", ["auth", "print-access-token"], {
+    encoding: "utf8",
+  });
+
+  if (result.status !== 0) {
+    const details = result.stderr?.trim() || result.stdout?.trim() || "Unknown error";
+    throw new Error(`gcloud auth print-access-token failed: ${details}`);
+  }
+
+  const token = result.stdout?.trim();
+  if (!token) {
+    throw new Error("gcloud auth print-access-token returned an empty token");
+  }
+
+  return token;
+}
+
 async function getMetadataAccessToken() {
-  const response = await fetch(
-    "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
-    {
-      headers: { "Metadata-Flavor": "Google" },
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(
-      `Failed to fetch metadata token (HTTP ${response.status})`,
+  try {
+    const response = await fetch(
+      "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+      {
+        headers: { "Metadata-Flavor": "Google" },
+      },
     );
-  }
 
-  const payload = await response.json();
-  if (!payload?.access_token) {
-    throw new Error("Metadata token response did not include access_token");
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch metadata token (HTTP ${response.status})`,
+      );
+    }
+
+    const payload = await response.json();
+    if (!payload?.access_token) {
+      throw new Error("Metadata token response did not include access_token");
+    }
+    return payload.access_token;
+  } catch (metadataError) {
+    try {
+      const credential = admin.credential.applicationDefault();
+      const tokenResponse = await credential.getAccessToken();
+      if (tokenResponse?.access_token) {
+        return tokenResponse.access_token;
+      }
+    } catch (adcError) {
+      if (!IS_FUNCTIONS_EMULATOR) {
+        throw adcError;
+      }
+    }
+
+    if (IS_FUNCTIONS_EMULATOR) {
+      return getGcloudAccessToken();
+    }
+
+    throw metadataError;
   }
-  return payload.access_token;
 }
 
 async function triggerAiAlignmentJob({ bucketName, storagePath, documentId }) {
@@ -176,6 +254,51 @@ async function triggerAiAlignmentJob({ bucketName, storagePath, documentId }) {
   return {
     ok: true,
     operationName: payload?.name || null,
+  };
+}
+
+async function triggerLocalAiAlignmentJob({ fileName, fileBuffer }) {
+  await fs.promises.mkdir(LOCAL_UPLOAD_ROOT, { recursive: true });
+  await fs.promises.mkdir(LOCAL_AI_LOG_ROOT, { recursive: true });
+
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const runId = `${timestamp}_${crypto.randomBytes(4).toString("hex")}`;
+  const safeName = sanitizeFileName(fileName);
+  const localUploadPath = path.join(LOCAL_UPLOAD_ROOT, `${runId}_${safeName}`);
+  const localLogPath = path.join(LOCAL_AI_LOG_ROOT, `${runId}.log`);
+
+  await fs.promises.writeFile(localUploadPath, fileBuffer);
+  await fs.promises.access(LOCAL_AI_SCRIPT, fs.constants.R_OK);
+
+  const pythonCommand = fs.existsSync(LOCAL_VENV_PYTHON)
+    ? LOCAL_VENV_PYTHON
+    : "python3";
+
+  const stdoutFd = fs.openSync(localLogPath, "a");
+  const stderrFd = fs.openSync(localLogPath, "a");
+
+  try {
+    const child = spawn(pythonCommand, [LOCAL_AI_SCRIPT], {
+      cwd: path.dirname(LOCAL_AI_SCRIPT),
+      detached: true,
+      stdio: ["ignore", stdoutFd, stderrFd],
+      env: {
+        ...process.env,
+        LOCAL_UPLOAD_FILE: localUploadPath,
+      },
+    });
+
+    child.unref();
+  } finally {
+    fs.closeSync(stdoutFd);
+    fs.closeSync(stderrFd);
+  }
+
+  return {
+    ok: true,
+    operationName: runId,
+    storagePath: localUploadPath,
+    logPath: localLogPath,
   };
 }
 
@@ -1444,7 +1567,44 @@ app.post(
         });
       }
 
-      const bucket = admin.storage().bucket();
+      if (IS_LOCAL_UPLOAD_MODE) {
+        let analysis = {
+          status: "queued_local",
+          operationName: null,
+          error: null,
+          logPath: null,
+        };
+
+        try {
+          const triggerResult = await triggerLocalAiAlignmentJob({
+            fileName,
+            fileBuffer,
+          });
+          analysis = {
+            status: "triggered_local",
+            operationName: triggerResult.operationName,
+            error: null,
+            logPath: triggerResult.logPath,
+          };
+
+          return res.status(201).json({
+            success: true,
+            id: triggerResult.operationName,
+            storagePath: triggerResult.storagePath,
+            bucket: "local-filesystem",
+            sizeBytes: fileBuffer.length,
+            analysis,
+          });
+        } catch (triggerError) {
+          console.error("Error triggering local admin upload analysis:", triggerError);
+          return res.status(500).json({
+            error: "Upload failed",
+            message: triggerError?.message || "Unable to start local analysis.",
+          });
+        }
+      }
+
+      const bucket = getAdminUploadBucket();
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
       const randomSuffix = Math.random().toString(36).slice(2, 10);
       const safeName = sanitizeFileName(fileName);

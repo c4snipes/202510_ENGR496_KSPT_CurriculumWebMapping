@@ -14,6 +14,7 @@ python3 ai_alignment/generate_prompts.py
 ## Gemini batch runner
 Requirements:
 - `.env` with `GEMINI_API_KEY` and `GEMINI_MODEL`
+- Optional: `GEMINI_FALLBACK_MODELS` as a comma-separated list (for example `gemini-2.5-flash-lite`)
 - Optional for cloud persistence:
   - `GCS_OUTPUT_BUCKET` (bucket name)
   - `GCS_OUTPUT_PREFIX` (defaults to `ai_alignment/outputs`)
@@ -83,7 +84,7 @@ gcloud builds submit --tag us-central1-docker.pkg.dev/PROJECT_ID/REPO/kspt-ai-al
 gcloud run jobs create kspt-ai-alignment \
   --image us-central1-docker.pkg.dev/PROJECT_ID/REPO/kspt-ai-alignment:latest \
   --region us-central1 \
-  --set-env-vars GEMINI_MODEL=gemini-2.5-pro,GCS_OUTPUT_BUCKET=YOUR_BUCKET,GCS_OUTPUT_PREFIX=ai_alignment/outputs \
+  --set-env-vars GEMINI_MODEL=gemini-2.5-flash,GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,GCS_OUTPUT_BUCKET=YOUR_BUCKET,GCS_OUTPUT_PREFIX=ai_alignment/outputs \
   --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
 
 gcloud run jobs execute kspt-ai-alignment --region us-central1
@@ -130,7 +131,7 @@ gcloud builds submit "AI/AI analysis/ai_alignment" \
 gcloud run jobs update kspt-ai-alignment \
   --image us-central1-docker.pkg.dev/engr49x-kspt/kspt-containers/kspt-ai-alignment:latest \
   --region us-central1 \
-  --set-env-vars GEMINI_MODEL=gemini-2.5-pro,GCS_OUTPUT_BUCKET=YOUR_BUCKET,GCS_OUTPUT_PREFIX=ai_alignment/outputs \
+  --set-env-vars GEMINI_MODEL=gemini-2.5-flash,GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,GCS_OUTPUT_BUCKET=YOUR_BUCKET,GCS_OUTPUT_PREFIX=ai_alignment/outputs \
   --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
 
 gcloud run jobs execute kspt-ai-alignment --region us-central1
