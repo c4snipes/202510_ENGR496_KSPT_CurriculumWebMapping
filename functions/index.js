@@ -2,14 +2,15 @@ import * as functions from "firebase-functions/v1";
 import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
-import crypto from "crypto";
+import { createHash, randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
 import { spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
+import { inflateRawSync, inflateSync } from "zlib";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { defineSecret } from "firebase-functions/params";
-
+import authRouter from "./auth.js";
 
 import {
   verifyToken,
@@ -53,11 +54,17 @@ function getDb() {
 }
 
 const app = express();
-app.use(cors({ origin: true }));
-app.use(express.json({ limit: "20mb" })); // Parse JSON request bodies
+app.use(cors({
+	origin: true,
+	methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+	allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.options('*', cors());
+app.use(express.json({ limit: "20mb" }));
 
 // Apply rate limiting to all API routes
 app.use("/", apiRateLimit);
+app.use("/", authRouter);
 
 // TTL Cache implementation
 function createTTLCache(ttlMs) {
@@ -100,6 +107,14 @@ const AI_ALIGNMENT_OUTPUT_PREFIX =
 
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
+const GEMINI = defineSecret("GEMINI");
+let _pdfParse = null;
+async function getPdfParse() {
+  if (_pdfParse) return _pdfParse;
+  const mod = await import("pdf-parse");
+  _pdfParse = mod?.default || mod;
+  return _pdfParse;
+}
 
 function getFileExtension(fileName = "") {
   const idx = fileName.lastIndexOf(".");
@@ -531,7 +546,7 @@ async function triggerLocalAiAlignmentJob({ fileName, fileBuffer }) {
   await fs.promises.mkdir(LOCAL_AI_LOG_ROOT, { recursive: true });
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const runId = `${timestamp}_${crypto.randomBytes(4).toString("hex")}`;
+  const runId = `${timestamp}_${randomBytes(4).toString("hex")}`;
   const safeName = sanitizeFileName(fileName);
   const localUploadPath = path.join(LOCAL_UPLOAD_ROOT, `${runId}_${safeName}`);
   const localLogPath = path.join(LOCAL_AI_LOG_ROOT, `${runId}.log`);
@@ -607,6 +622,7 @@ async function getObjectivesBulkCached(objIds) {
   return byId;
 }
 
+
 app.get("/courses", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
@@ -646,6 +662,467 @@ app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+function decodePdfString(value) {
+  let out = "";
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch !== "\\") {
+      out += ch;
+      continue;
+    }
+
+    const next = value[i + 1];
+    if (next === undefined) break;
+
+    if (/[0-7]/.test(next)) {
+      let oct = next;
+      if (/[0-7]/.test(value[i + 2] || "")) oct += value[i + 2];
+      if (/[0-7]/.test(value[i + 3] || "")) oct += value[i + 3];
+      out += String.fromCharCode(Number.parseInt(oct, 8));
+      i += oct.length;
+      continue;
+    }
+
+    const escapes = {
+      n: "\n",
+      r: "\r",
+      t: "\t",
+      b: "\b",
+      f: "\f",
+      "(": "(",
+      ")": ")",
+      "\\": "\\",
+    };
+    out += escapes[next] ?? next;
+    i += 1;
+  }
+  return out;
+}
+
+function decodePdfHexString(value) {
+  const clean = String(value || "").replace(/\s+/g, "");
+  if (!clean) return "";
+
+  const even = clean.length % 2 === 0 ? clean : `${clean}0`;
+  let out = "";
+
+  for (let i = 0; i < even.length; i += 2) {
+    const byte = Number.parseInt(even.slice(i, i + 2), 16);
+    if (!Number.isNaN(byte)) out += String.fromCharCode(byte);
+  }
+  return out;
+}
+
+function parseUnicodeCodepoints(hexText) {
+  const clean = String(hexText || "").replace(/\s+/g, "");
+  if (!clean) return "";
+
+  let out = "";
+  for (let i = 0; i + 4 <= clean.length; i += 4) {
+    const codepoint = Number.parseInt(clean.slice(i, i + 4), 16);
+    if (!Number.isNaN(codepoint)) {
+      out += String.fromCodePoint(codepoint);
+    }
+  }
+  return out;
+}
+
+function buildToUnicodeMapFromCMap(cmapText) {
+  const map = new Map();
+  const source = String(cmapText || "");
+  if (!source) return map;
+
+  const bfcharBlockRegex = /\bbeginbfchar\b([\s\S]*?)\bendbfchar\b/g;
+  let bfcharBlock;
+  while ((bfcharBlock = bfcharBlockRegex.exec(source)) !== null) {
+    const body = bfcharBlock[1] || "";
+    const pairRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let pair;
+    while ((pair = pairRegex.exec(body)) !== null) {
+      const src = String(pair[1] || "").toUpperCase();
+      const dst = parseUnicodeCodepoints(pair[2]);
+      if (src && dst) map.set(src, dst);
+    }
+  }
+
+  const bfrangeBlockRegex = /\bbeginbfrange\b([\s\S]*?)\bendbfrange\b/g;
+  let bfrangeBlock;
+  while ((bfrangeBlock = bfrangeBlockRegex.exec(source)) !== null) {
+    const body = bfrangeBlock[1] || "";
+
+    const directRangeRegex =
+      /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let directRange;
+    while ((directRange = directRangeRegex.exec(body)) !== null) {
+      const startHex = String(directRange[1] || "").toUpperCase();
+      const endHex = String(directRange[2] || "").toUpperCase();
+      const baseHex = String(directRange[3] || "").toUpperCase();
+
+      const start = Number.parseInt(startHex, 16);
+      const end = Number.parseInt(endHex, 16);
+      const base = Number.parseInt(baseHex, 16);
+      const width = startHex.length;
+
+      if (Number.isNaN(start) || Number.isNaN(end) || Number.isNaN(base) || end < start) {
+        continue;
+      }
+
+      for (let i = 0; i <= end - start; i += 1) {
+        const src = (start + i).toString(16).toUpperCase().padStart(width, "0");
+        const dst = String.fromCodePoint(base + i);
+        map.set(src, dst);
+      }
+    }
+
+    const arrayRangeRegex =
+      /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]*?)\]/g;
+    let arrayRange;
+    while ((arrayRange = arrayRangeRegex.exec(body)) !== null) {
+      const startHex = String(arrayRange[1] || "").toUpperCase();
+      const endHex = String(arrayRange[2] || "").toUpperCase();
+      const arrBody = String(arrayRange[3] || "");
+
+      const start = Number.parseInt(startHex, 16);
+      const end = Number.parseInt(endHex, 16);
+      const width = startHex.length;
+      if (Number.isNaN(start) || Number.isNaN(end) || end < start) continue;
+
+      const dstCodes = arrBody.match(/<([0-9A-Fa-f]+)>/g) || [];
+      for (let i = 0; i < dstCodes.length && start + i <= end; i += 1) {
+        const src = (start + i).toString(16).toUpperCase().padStart(width, "0");
+        const rawDst = dstCodes[i].slice(1, -1);
+        const dst = parseUnicodeCodepoints(rawDst);
+        if (dst) map.set(src, dst);
+      }
+    }
+  }
+
+  return map;
+}
+
+function decodePdfHexStringWithMap(value, unicodeMap) {
+  const clean = String(value || "").replace(/\s+/g, "").toUpperCase();
+  if (!clean) return "";
+  const keyLengths = unicodeMap ?
+    Array.from(new Set(Array.from(unicodeMap.keys()).map((k) => k.length)))
+      .filter((n) => n > 0)
+      .sort((a, b) => b - a) :
+    [4, 2];
+
+  let out = "";
+  let i = 0;
+  while (i < clean.length) {
+    let mapped = false;
+    for (const width of keyLengths) {
+      const candidate = clean.slice(i, i + width);
+      if (candidate.length === width && unicodeMap?.has(candidate)) {
+        out += unicodeMap.get(candidate);
+        i += width;
+        mapped = true;
+        break;
+      }
+    }
+    if (mapped) continue;
+
+    const chunk4 = clean.slice(i, i + 4);
+    const chunk2 = clean.slice(i, i + 2);
+
+    if (chunk4.length === 4) {
+      const cp = Number.parseInt(chunk4, 16);
+      if (!Number.isNaN(cp)) {
+        out += String.fromCodePoint(cp);
+        i += 4;
+        continue;
+      }
+    }
+
+    const cp = Number.parseInt(chunk2, 16);
+    if (!Number.isNaN(cp)) out += String.fromCharCode(cp);
+    i += 2;
+  }
+
+  return out;
+}
+
+async function extractPdfTextWithPdfParse(pdfBuffer) {
+  const parse = await getPdfParse();
+  const parsed = await parse(pdfBuffer);
+  return String(parsed?.text || "");
+}
+
+function scoreExtractedTextReadability(rows) {
+  const sampleText = rows
+    .slice(0, 25)
+    .map((row) => String(row?.objective_text || ""))
+    .join(" ");
+  const total = sampleText.length;
+  if (!total) return { score: 0, total: 0 };
+
+  const lettersDigits = (sampleText.match(/[A-Za-z0-9]/g) || []).length;
+  const controlChars = (sampleText.match(/[\x00-\x08\x0E-\x1F\x7F]/g) || []).length;
+  const punctuation = (sampleText.match(/[^\w\s]/g) || []).length;
+
+  const score =
+    lettersDigits / total -
+    punctuation / total * 0.35 -
+    controlChars / total * 1.5;
+  return { score, total };
+}
+
+function extractTextFromPdfOperators(source, unicodeMap) {
+  const output = [];
+  const textBlocks = source.match(/BT[\s\S]*?ET/g) || [];
+
+  for (const block of textBlocks) {
+    const scalarMatches =
+      block.match(/\((?:\\.|[^\\)])*\)\s*(?:Tj|')/g) || [];
+    for (const match of scalarMatches) {
+      const literal = match.match(/\(([\s\S]*)\)\s*(?:Tj|')/)?.[1] || "";
+      output.push(decodePdfString(literal));
+    }
+
+    const hexScalarMatches = block.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/g) || [];
+    for (const match of hexScalarMatches) {
+      const hex = match.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/)?.[1] || "";
+      output.push(decodePdfHexStringWithMap(hex, unicodeMap) || decodePdfHexString(hex));
+    }
+
+    const arrayMatches = block.match(/\[(.*?)\]\s*(?:TJ|")/gs) || [];
+    for (const match of arrayMatches) {
+      const content = match.match(/\[(.*?)\]\s*(?:TJ|")/s)?.[1] || "";
+      const parts = content.match(/\((?:\\.|[^\\)])*\)|<([0-9A-Fa-f\s]+)>/g) || [];
+      for (const part of parts) {
+        if (part.startsWith("(")) {
+          output.push(decodePdfString(part.slice(1, -1)));
+        } else if (part.startsWith("<")) {
+          const hex = part.slice(1, -1);
+          output.push(decodePdfHexStringWithMap(hex, unicodeMap) || decodePdfHexString(hex));
+        }
+      }
+    }
+  }
+
+  return output.join("\n");
+}
+
+function extractPdfText(pdfBuffer) {
+  const raw = pdfBuffer.toString("latin1");
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  const extracted = [];
+  const decodedStreams = [];
+  let match;
+
+  while ((match = streamRegex.exec(raw)) !== null) {
+    const streamRaw = match[1];
+    const streamBuffer = Buffer.from(streamRaw, "latin1");
+
+    let decoded = streamRaw;
+    try {
+      decoded = inflateSync(streamBuffer).toString("latin1");
+    } catch {
+      try {
+        decoded = inflateRawSync(streamBuffer).toString("latin1");
+      } catch {
+        decoded = streamRaw;
+      }
+    }
+
+    decodedStreams.push(decoded);
+  }
+
+  const unicodeMap = new Map();
+  for (const decoded of decodedStreams) {
+    if (!decoded.includes("begincmap")) continue;
+    const cmap = buildToUnicodeMapFromCMap(decoded);
+    for (const [k, v] of cmap.entries()) {
+      unicodeMap.set(k, v);
+    }
+  }
+
+  for (const decoded of decodedStreams) {
+    const text = extractTextFromPdfOperators(decoded, unicodeMap);
+    if (text.trim()) extracted.push(text);
+  }
+
+  if (extracted.length === 0) {
+    const fallback = extractTextFromPdfOperators(raw, unicodeMap);
+    if (fallback.trim()) extracted.push(fallback);
+  }
+
+  return extracted.join("\n");
+}
+
+function parseCapteStandardsFromText(pdfText) {
+  const standardsData = {};
+  const standardPattern = /^\s*(?<code>\d+[A-Z]+[\w.]*)\s+(?<text>.*)$/;
+  const looseStandardPattern =
+    /^\s*(?<code>(?:\d\s*){1,4}(?:[A-Z]\s*){1,4}(?:[\d.]\s*){0,12})\s+(?<text>.*)$/;
+  const bulletPattern = /^\s*[•\-–o]\s+(?<itemText>.*)$/;
+
+  let currentCode = null;
+  let currentPreamble = [];
+  let currentListItems = [];
+  let isCollectingBullets = false;
+
+  const normalizeCandidateCode = (rawCode) => {
+    const compact = String(rawCode || "")
+      .toUpperCase()
+      .replace(/\s+/g, "")
+      .replace(/\.+/g, ".");
+    return compact;
+  };
+
+  const normalizeObjectiveText = (rawText) =>
+    String(rawText || "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const saveStandard = (code, preambleLines, listItems) => {
+    const normalizedCode = normalizeCandidateCode(code);
+    const fullPreamble = normalizeObjectiveText(preambleLines.join(" "));
+
+    if (!normalizedCode || !fullPreamble) return;
+
+    if (!listItems.length) {
+      standardsData[normalizedCode] = {
+        objective_text: fullPreamble,
+        objective_code: normalizedCode,
+      };
+      return;
+    }
+
+    for (let i = 0; i < listItems.length; i += 1) {
+      const subCode = `${normalizedCode}.${String(i + 1).padStart(2, "0")}`;
+      const combinedText = normalizeObjectiveText(`${fullPreamble} ${listItems[i]}`);
+      standardsData[subCode] = {
+        objective_text: combinedText,
+        objective_code: subCode,
+      };
+    }
+  };
+
+  const lines = String(pdfText || "")
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd());
+
+  for (const line of lines) {
+    const stdMatch = line.match(standardPattern);
+    const looseStdMatch = line.match(looseStandardPattern);
+    const bulletMatch = line.match(bulletPattern);
+
+    if (stdMatch?.groups || looseStdMatch?.groups) {
+      if (currentCode) {
+        saveStandard(currentCode, currentPreamble, currentListItems);
+      }
+
+      const codeRaw = stdMatch?.groups?.code || looseStdMatch?.groups?.code || "";
+      currentCode = normalizeCandidateCode(codeRaw);
+      const initialText = normalizeObjectiveText(
+        stdMatch?.groups?.text || looseStdMatch?.groups?.text || "",
+      );
+      currentPreamble = initialText ? [initialText] : [];
+      currentListItems = [];
+      isCollectingBullets = false;
+      continue;
+    }
+
+    if (bulletMatch?.groups && currentCode) {
+      isCollectingBullets = true;
+      currentListItems.push(String(bulletMatch.groups.itemText || "").trim());
+      continue;
+    }
+
+    if (!currentCode) continue;
+    const cleanLine = line.trim();
+    if (!cleanLine) continue;
+
+    if (isCollectingBullets && currentListItems.length > 0) {
+      currentListItems[currentListItems.length - 1] += ` ${cleanLine}`;
+    } else {
+      currentPreamble.push(cleanLine);
+    }
+  }
+
+  if (currentCode) {
+    saveStandard(currentCode, currentPreamble, currentListItems);
+  }
+
+  let rows = Object.values(standardsData).filter(
+    (row) => row?.objective_code && row?.objective_text,
+  );
+
+  if (rows.length > 0) return rows;
+
+  // Fallback parser for PDFs where extracted text is flattened without line structure.
+  const flattened = String(pdfText || "").replace(/\s+/g, " ").trim();
+  if (!flattened) return [];
+
+  const codeRegex = /\b(?<code>\d+[A-Z]+(?:\d+)?(?:\.\d+)?)\b/g;
+  const looseCodeRegex =
+    /\b(?<code>(?:\d\s*){1,4}(?:[A-Z]\s*){1,4}(?:[\d.]\s*){0,12})\b/g;
+  const matches = [];
+  let match;
+  while ((match = codeRegex.exec(flattened)) !== null) {
+    const code = normalizeCandidateCode(match.groups?.code || "");
+    if (code) matches.push({ code, index: match.index });
+  }
+  while ((match = looseCodeRegex.exec(flattened)) !== null) {
+    const code = normalizeCandidateCode(match.groups?.code || "");
+    if (code) matches.push({ code, index: match.index });
+  }
+  matches.sort((a, b) => a.index - b.index);
+
+  const fallbackRows = [];
+  for (let i = 0; i < matches.length; i += 1) {
+    const current = matches[i];
+    const next = matches[i + 1];
+    if (!current.code) continue;
+
+    const textStart = current.index + current.code.length;
+    const textEnd = next ? next.index : flattened.length;
+    const objectiveText = normalizeObjectiveText(flattened.slice(textStart, textEnd));
+
+    if (!objectiveText) continue;
+    fallbackRows.push({
+      objective_code: current.code,
+      objective_text: objectiveText,
+    });
+  }
+
+  // De-duplicate repeated captures by code+text signature.
+  const dedup = new Map();
+  for (const row of fallbackRows) {
+    const key = `${row.objective_code}::${row.objective_text}`;
+    if (!dedup.has(key)) dedup.set(key, row);
+  }
+  rows = Array.from(dedup.values());
+  return rows;
+}
+
+async function clearCollection(collectionName) {
+  const snapshot = await getDb().collection(collectionName).get();
+  if (snapshot.empty) return;
+
+  let batch = getDb().batch();
+  let ops = 0;
+
+  for (const doc of snapshot.docs) {
+    batch.delete(doc.ref);
+    ops += 1;
+
+    if (ops >= 400) {
+      await batch.commit();
+      batch = getDb().batch();
+      ops = 0;
+    }
+  }
+
+  if (ops > 0) {
+    await batch.commit();
+  }
+}
 
 app.get("/client_mappings", optionalAuth, async (req, res) => {
   try {
@@ -821,21 +1298,20 @@ app.post(
   auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { code, name, semester, year, objectives = [] } = req.body;
+      const { CourseID, CourseName, Timeline, Objectives = [] } = req.body;
 
-      if (!code || !name) {
+      if (!CourseID || !CourseName) {
         return res.status(400).json({
           error: "Validation error",
-          message: "Course code and name are required",
+          message: "CourseID and CourseName are required",
         });
       }
 
       const courseData = {
-        code,
-        name,
-        semester: semester || null,
-        year: year || null,
-        objectives: Array.isArray(objectives) ? objectives : [],
+        CourseID,
+        CourseName,
+        Timeline: Timeline || null,
+        Objectives: Array.isArray(Objectives) ? Objectives : [],
         created_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
         created_by: req.user.email,
@@ -845,7 +1321,7 @@ app.post(
         .collection("Courses_Objectives")
         .add(courseData);
 
-      console.log(`✅ Course created by ${req.user.email}: ${code} - ${name}`);
+      console.log(`✅ Course created by ${req.user.email}: ${CourseID} - ${CourseName}`);
 
       res.status(201).json({
         success: true,
@@ -873,7 +1349,7 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const { code, name, semester, year, objectives } = req.body;
+      const { CourseID, CourseName, Timeline, Objectives } = req.body;
 
       const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
@@ -890,11 +1366,11 @@ app.put(
         updated_by: req.user.email,
       };
 
-      if (code !== undefined) updateData.code = code;
-      if (name !== undefined) updateData.name = name;
-      if (semester !== undefined) updateData.semester = semester;
-      if (year !== undefined) updateData.year = year;
-      if (objectives !== undefined) updateData.objectives = objectives;
+      if (CourseID !== undefined) updateData.CourseID = CourseID;
+      if (CourseName !== undefined) updateData.CourseName = CourseName;
+      if (Timeline !== undefined) updateData.Timeline = Timeline;
+      if (Objectives !== undefined)
+        updateData.Objectives = Array.isArray(Objectives) ? Objectives : [];
 
       await docRef.update(updateData);
 
@@ -941,12 +1417,12 @@ app.delete(
       await docRef.delete();
 
       console.log(
-        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.code})`,
+        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.CourseID})`,
       );
 
       res.json({
         success: true,
-        message: `Course "${courseData.code} - ${courseData.name}" deleted successfully`,
+        message: `Course "${courseData.CourseID} - ${courseData.CourseName}" deleted successfully`,
       });
     } catch (err) {
       console.error("Error deleting course:", err);
@@ -957,12 +1433,69 @@ app.delete(
 
 // =====================================================
 // OBJECTIVE CRUD OPERATIONS
+// Objectives are embedded objects inside a course document's
+// Objectives array: [{ Description, CAPTEStandards[] }].
+// These endpoints modify the parent course doc AND sync
+// the matching Client_Mappings document.
 // =====================================================
 
 /**
- * Create a new objective
+ * Sync Objectives from Courses_Objectives → Client_Mappings.
+ * Preserves existing CAPTEStandards on matching objectives.
+ */
+async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail) {
+  try {
+    const courseDoc = await getDb().collection("Courses_Objectives").doc(courseId).get();
+    if (!courseDoc.exists) return;
+    const courseCode = courseDoc.data().CourseID;
+    if (!courseCode) return;
+
+    const cmSnap = await getDb()
+      .collection("Client_Mappings")
+      .where("CourseID", "==", courseCode)
+      .limit(1)
+      .get();
+
+    if (cmSnap.empty) return;
+
+    const cmDoc = cmSnap.docs[0];
+    const existing = Array.isArray(cmDoc.data().Objectives)
+      ? cmDoc.data().Objectives
+      : (cmDoc.data().Objectives ? Object.values(cmDoc.data().Objectives) : []);
+
+    // Lookup existing CAPTEStandards by Description
+    const byDesc = new Map();
+    for (const obj of existing) {
+      if (obj.Description) byDesc.set(obj.Description, obj.CAPTEStandards || []);
+    }
+
+    // Merge: new Descriptions list, preserve CAPTEStandards where Description matches
+    const merged = newObjectives.map((obj) => ({
+      Description: obj.Description,
+      CAPTEStandards: byDesc.get(obj.Description) || obj.CAPTEStandards || [],
+    }));
+
+    await cmDoc.ref.update({
+      Objectives: merged,
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      updated_by: userEmail,
+    });
+
+    console.log(`✅ Synced ${merged.length} objectives to Client_Mappings for ${courseCode}`);
+  } catch (err) {
+    console.warn(`⚠️ Client_Mappings sync failed for ${courseId}:`, err.message);
+  }
+}
+
+// =====================================================
+// =====================================================
+
+/**
+ * Add an objective to a course's embedded Objectives array
  * @route POST /objectives
  * @access Private - requires admin role
+ * @body {string} Description - The objective text (required)
+ * @body {string} course_id   - Parent course document ID (required)
  */
 app.post(
   "/objectives",
@@ -971,50 +1504,62 @@ app.post(
   auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { objective_number, objective_text, course_id } = req.body;
+      const { Description, course_id } = req.body;
 
-      if (!objective_text) {
+      if (!Description) {
         return res.status(400).json({
           error: "Validation error",
-          message: "Objective text is required",
+          message: "Description is required",
         });
       }
 
-      const objectiveData = {
-        objective_number: objective_number || null,
-        objective_text,
-        course_id: course_id || null,
-        imported_at: admin.firestore.FieldValue.serverTimestamp(),
-        created_by: req.user.email,
-      };
-
-      const docRef = await getDb()
-        .collection("Courses_Objectives")
-        .add(objectiveData);
-      // Fetches courses + standards from API, normalizes Objectives arrays
-      // (handles both array and object shapes from Firestore), and timestamps the load
-      // If course_id is provided, add this objective to the course's objectives array
-      if (course_id) {
-        const courseRef = getDb()
-          .collection("Courses_Objectives")
-          .doc(course_id);
-        await courseRef.update({
-          objectives: admin.firestore.FieldValue.arrayUnion(docRef.id),
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_by: req.user.email,
+      if (!course_id) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "course_id is required — objectives are embedded in course documents",
         });
-        console.log(`✅ Added objective ${docRef.id} to course ${course_id}`);
       }
+
+      const courseRef = getDb().collection("Courses_Objectives").doc(course_id);
+      const courseDoc = await courseRef.get();
+
+      if (!courseDoc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Parent course not found",
+        });
+      }
+
+      // Get the current Objectives array and append the new objective
+      const courseData = courseDoc.data();
+      const currentObjectives = Array.isArray(courseData.Objectives)
+        ? courseData.Objectives
+        : (courseData.Objectives ? Object.values(courseData.Objectives) : []);
+
+      const newObjective = { Description };
+      currentObjectives.push(newObjective);
+
+      await courseRef.update({
+        Objectives: currentObjectives,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      });
+
+      // Sync to Client_Mappings
+      await syncObjectivesToClientMappings(course_id, currentObjectives, req.user.email);
 
       // Clear cache
       objectiveCache.clear();
 
-      console.log(`✅ Objective created by ${req.user.email}: ${docRef.id}`);
+      console.log(
+        `✅ Objective added to course ${course_id} by ${req.user.email}: "${Description.substring(0, 50)}"`,
+      );
 
       res.status(201).json({
         success: true,
-        message: "Objective created successfully",
-        objective: { id: docRef.id, ...objectiveData },
+        message: "Objective added to course successfully",
+        objective: newObjective,
+        objective_index: currentObjectives.length - 1,
       });
     } catch (err) {
       console.error("Error creating objective:", err);
@@ -1024,51 +1569,76 @@ app.post(
 );
 
 /**
- * Update an objective
- * @route PUT /objectives/:id
+ * Update an embedded objective within a course's Objectives array
+ * @route PUT /objectives/:courseId
  * @access Private - requires admin role
+ * @param {string} courseId        - Parent course document ID
+ * @body  {string} Description    - Updated objective text
+ * @body  {number} objective_index - Zero-based index in the Objectives array
  */
 app.put(
-  "/objectives/:id",
+  "/objectives/:courseId",
   verifyToken,
   requireRole("admin"),
   auditLog("update", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { id } = req.params;
-      const { objective_number, objective_text } = req.body;
+      const { courseId } = req.params;
+      const { Description, objective_index } = req.body;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
-      const doc = await docRef.get();
-
-      if (!doc.exists) {
-        return res.status(404).json({
-          error: "Not found",
-          message: "Objective not found",
+      if (objective_index === undefined || objective_index === null) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "objective_index is required",
         });
       }
 
-      const updateData = {
+      const courseRef = getDb().collection("Courses_Objectives").doc(courseId);
+      const courseDoc = await courseRef.get();
+
+      if (!courseDoc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Course not found",
+        });
+      }
+
+      const courseData = courseDoc.data();
+      const objectives = Array.isArray(courseData.Objectives)
+        ? [...courseData.Objectives]
+        : (courseData.Objectives ? Object.values(courseData.Objectives) : []);
+
+      const idx = Number(objective_index);
+      if (idx < 0 || idx >= objectives.length) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: `objective_index ${idx} out of range (0-${objectives.length - 1})`,
+        });
+      }
+
+      // Update the specific objective in the array
+      if (Description !== undefined) objectives[idx].Description = Description;
+
+      await courseRef.update({
+        Objectives: objectives,
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_by: req.user.email,
-      };
+      });
 
-      if (objective_number !== undefined)
-        updateData.objective_number = objective_number;
-      if (objective_text !== undefined)
-        updateData.objective_text = objective_text;
+      // Sync to Client_Mappings
+      await syncObjectivesToClientMappings(courseId, objectives, req.user.email);
 
-      await docRef.update(updateData);
+      // Clear cache
+      objectiveCache.clear();
 
-      // Clear cache for this objective
-      objectiveCache.delete(id);
-
-      console.log(`✅ Objective updated by ${req.user.email}: ${id}`);
+      console.log(
+        `✅ Objective ${idx} updated in course ${courseId} by ${req.user.email}`,
+      );
 
       res.json({
         success: true,
         message: "Objective updated successfully",
-        objective: { id, ...doc.data(), ...updateData },
+        objective: objectives[idx],
       });
     } catch (err) {
       console.error("Error updating objective:", err);
@@ -1078,55 +1648,74 @@ app.put(
 );
 
 /**
- * Delete an objective
- * @route DELETE /objectives/:id
+ * Remove an embedded objective from a course's Objectives array
+ * @route DELETE /objectives/:courseId
  * @access Private - requires admin role
+ * @param {string} courseId         - Parent course document ID
+ * @query {number} objective_index  - Zero-based index in the Objectives array
  */
 app.delete(
-  "/objectives/:id",
+  "/objectives/:courseId",
   verifyToken,
   requireRole("admin"),
   auditLog("delete", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { id } = req.params;
+      const { courseId } = req.params;
+      const objective_index =
+        req.query.objective_index ?? req.body?.objective_index;
 
-      const docRef = getDb().collection("Courses_Objectives").doc(id);
-      const doc = await docRef.get();
+      if (objective_index === undefined || objective_index === null) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "objective_index is required",
+        });
+      }
 
-      if (!doc.exists) {
+      const courseRef = getDb().collection("Courses_Objectives").doc(courseId);
+      const courseDoc = await courseRef.get();
+
+      if (!courseDoc.exists) {
         return res.status(404).json({
           error: "Not found",
-          message: "Objective not found",
+          message: "Course not found",
         });
       }
 
-      const objectiveData = doc.data();
-      const course_id = objectiveData.course_id;
+      const courseData = courseDoc.data();
+      const objectives = Array.isArray(courseData.Objectives)
+        ? [...courseData.Objectives]
+        : (courseData.Objectives ? Object.values(courseData.Objectives) : []);
 
-      await docRef.delete();
-
-      // If this objective was linked to a course, remove it from the course's objectives array
-      if (course_id) {
-        const courseRef = getDb()
-          .collection("Courses_Objectives")
-          .doc(course_id);
-        await courseRef.update({
-          objectives: admin.firestore.FieldValue.arrayRemove(id),
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_by: req.user.email,
+      const idx = Number(objective_index);
+      if (idx < 0 || idx >= objectives.length) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: `objective_index ${idx} out of range (0-${objectives.length - 1})`,
         });
-        console.log(`✅ Removed objective ${id} from course ${course_id}`);
       }
+
+      const removed = objectives.splice(idx, 1)[0];
+
+      await courseRef.update({
+        Objectives: objectives,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      });
+
+      // Sync to Client_Mappings
+      await syncObjectivesToClientMappings(courseId, objectives, req.user.email);
 
       // Clear cache
-      objectiveCache.delete(id);
+      objectiveCache.clear();
 
-      console.log(`✅ Objective deleted by ${req.user.email}: ${id}`);
+      console.log(
+        `✅ Objective ${idx} removed from course ${courseId} by ${req.user.email}: "${(removed.Description || "").substring(0, 50)}"`,
+      );
 
       res.json({
         success: true,
-        message: "Objective deleted successfully",
+        message: "Objective removed from course successfully",
       });
     } catch (err) {
       console.error("Error deleting objective:", err);
@@ -1135,9 +1724,335 @@ app.delete(
   },
 );
 
+/**
+ * Bulk import courses and objectives from CSV-transformed payload
+ * @route POST /courses/import-csv
+ * @access Private - requires admin role
+ */
+app.post(
+  "/courses/import-csv",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Courses_Objectives"),
+  async (req, res) => {
+    try {
+      const { courses } = req.body;
+
+      if (!Array.isArray(courses) || courses.length === 0) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "courses array is required and must not be empty",
+        });
+      }
+
+      const normalizedCourses = [];
+
+      for (const [index, rawCourse] of courses.entries()) {
+        const courseId = String(
+          rawCourse?.CourseID ?? rawCourse?.courseId ?? rawCourse?.code ?? "",
+        ).trim();
+        const courseName = String(
+          rawCourse?.CourseName ?? rawCourse?.courseName ?? rawCourse?.name ?? "",
+        ).trim();
+        const timeline = String(
+          rawCourse?.Timeline ?? rawCourse?.semester ?? "",
+        ).trim();
+        const yearRaw = rawCourse?.Year ?? rawCourse?.year ?? "";
+        let year = null;
+
+        if (yearRaw !== null && yearRaw !== undefined && String(yearRaw).trim() !== "") {
+          const parsedYear = Number.parseInt(String(yearRaw), 10);
+          if (Number.isNaN(parsedYear)) {
+            return res.status(400).json({
+              error: "Validation error",
+              message: `Invalid Year at course index ${index}: ${yearRaw}`,
+            });
+          }
+          year = parsedYear;
+        }
+
+        if (!courseId || !courseName) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: `CourseID and CourseName are required at course index ${index}`,
+          });
+        }
+        if (courseId.includes("/")) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: `CourseID cannot contain "/" at course index ${index}`,
+          });
+        }
+
+        const rawObjectives = rawCourse?.Objectives;
+        const objectiveList = Array.isArray(rawObjectives) ?
+          rawObjectives :
+          (rawObjectives && typeof rawObjectives === "object" ?
+            Object.values(rawObjectives) :
+            []);
+
+        const objectives = {};
+        let objectiveNumber = 1;
+
+        for (const rawObjective of objectiveList) {
+          const description = String(
+            rawObjective?.Description ??
+              rawObjective?.description ??
+              rawObjective?.objective_text ??
+              "",
+          ).trim();
+
+          if (!description) continue;
+
+          objectives[objectiveNumber] = {
+            Description: description,
+          };
+          objectiveNumber += 1;
+    
+        }
+
+        normalizedCourses.push({
+          CourseID: courseId,
+          CourseName: courseName,
+          Timeline: timeline || null,
+          Year: year,
+          Objectives: objectives,
+        });
+      }
+
+      let batch = getDb().batch();
+      let opsInBatch = 0;
+      let createdCount = 0;
+      let updatedCount = 0;
+      let totalObjectives = 0;
+
+      for (const course of normalizedCourses) {
+        totalObjectives += Object.keys(course.Objectives || {}).length;
+
+        const docRef = getDb()
+          .collection("Courses_Objectives")
+          .doc(course.CourseID);
+        const existing = await docRef.get();
+
+        const nowData = {
+          ...course,
+          imported_at: admin.firestore.FieldValue.serverTimestamp(),
+          imported_by: req.user.email,
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_by: req.user.email,
+        };
+
+        if (existing.exists) {
+          batch.set(docRef, nowData, { merge: true });
+          updatedCount += 1;
+        } else {
+          batch.set(docRef, {
+            ...nowData,
+            created_at: admin.firestore.FieldValue.serverTimestamp(),
+            created_by: req.user.email,
+          });
+          createdCount += 1;
+        }
+
+        opsInBatch += 1;
+
+        if (opsInBatch >= 400) {
+          await batch.commit();
+          batch = getDb().batch();
+          opsInBatch = 0;
+        }
+      }
+
+      if (opsInBatch > 0) {
+        await batch.commit();
+      }
+
+      const aiMappingSummary = await generateAiMappingsForCourses(
+        normalizedCourses,
+        req.user.email,
+      );
+
+      objectiveCache.clear();
+
+      res.json({
+        success: true,
+        message: "CSV import completed successfully",
+        summary: {
+          courses_received: normalizedCourses.length,
+          courses_created: createdCount,
+          courses_updated: updatedCount,
+          objectives_imported: totalObjectives,
+          ai_mappings_generated: aiMappingSummary.generated,
+          ai_mappings_failed: aiMappingSummary.failed,
+          ai_mapping_skipped: aiMappingSummary.skipped,
+        },
+      });
+    } catch (err) {
+      console.error("Error importing CSV courses:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
 // =====================================================
 // CAPTE STANDARDS CRUD OPERATIONS
 // =====================================================
+
+/**
+ * Convert an uploaded CAPTE PDF to JSON and import to Capte_Standards
+ * @route POST /capte/import-pdf
+ * @access Private - requires admin role
+ * @body { storagePath: string, bucket?: string, clearExisting?: boolean }
+ */
+app.post(
+  "/capte/import-pdf",
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "Capte_Standards"),
+  async (req, res) => {
+    const {
+      storagePath,
+      fileName,
+      pdfBase64,
+      bucket,
+      clearExisting = false,
+    } = req.body || {};
+
+    const hasStoragePath = typeof storagePath === "string" && storagePath.trim() !== "";
+    const hasInlinePdf = typeof pdfBase64 === "string" && pdfBase64.trim() !== "";
+
+    if (!hasStoragePath && !hasInlinePdf) {
+      return res.status(400).json({
+        error: "Validation error",
+        message: "Provide either storagePath or pdfBase64",
+      });
+    }
+
+    if (hasStoragePath && !storagePath.toLowerCase().endsWith(".pdf")) {
+      return res.status(400).json({
+        error: "Validation error",
+        message: "storagePath must point to a .pdf file",
+      });
+    }
+
+    if (hasInlinePdf) {
+      const inferredName = String(fileName || "uploaded-capte.pdf");
+      if (!inferredName.toLowerCase().endsWith(".pdf")) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "fileName must end with .pdf when using pdfBase64",
+        });
+      }
+    }
+
+    try {
+      let pdfBuffer;
+
+      if (hasStoragePath) {
+        const storage = admin.storage();
+        const activeBucket = bucket ?
+          storage.bucket(bucket) :
+          storage.bucket();
+        const [downloaded] = await activeBucket.file(storagePath).download();
+        pdfBuffer = downloaded;
+      } else {
+        const sanitizedBase64 = String(pdfBase64)
+          .replace(/^data:application\/pdf;base64,/, "")
+          .trim();
+        pdfBuffer = Buffer.from(sanitizedBase64, "base64");
+        if (!pdfBuffer.length) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: "pdfBase64 is empty or invalid",
+          });
+        }
+      }
+
+      let extractedText = "";
+      try {
+        extractedText = await extractPdfTextWithPdfParse(pdfBuffer);
+      } catch (pdfParseErr) {
+        console.warn("pdf-parse failed, using low-level fallback:", pdfParseErr?.message);
+        extractedText = extractPdfText(pdfBuffer);
+      }
+      const standards = parseCapteStandardsFromText(extractedText);
+      const readability = scoreExtractedTextReadability(standards);
+
+      if (standards.length === 0 || readability.score < 0.35) {
+        const normalizedPreview = String(extractedText || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 400);
+        return res.status(422).json({
+          error: "No data extracted",
+          message:
+            standards.length === 0 ?
+              "The PDF was processed but no CAPTE standards were extracted." :
+              "Extracted CAPTE text appears unreadable. Likely a font-encoding/CID mapping issue.",
+          diagnostics: {
+            extracted_text_length: String(extractedText || "").length,
+            extracted_text_preview: normalizedPreview,
+            parsed_rows: standards.length,
+            readability_score: Number(readability.score.toFixed(3)),
+          },
+        });
+      }
+
+      if (clearExisting) {
+        await clearCollection("Capte_Standards");
+      }
+
+      let batch = getDb().batch();
+      let ops = 0;
+
+      for (const standard of standards) {
+        const safeId = standard.objective_code.replaceAll("/", "_");
+        const ref = getDb().collection("Capte_Standards").doc(safeId);
+
+        batch.set(ref, {
+          ...standard,
+          source_pdf: hasStoragePath ?
+            storagePath :
+            String(fileName || "uploaded-capte.pdf"),
+          imported_by: req.user.email,
+          imported_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+        ops += 1;
+
+        if (ops >= 400) {
+          await batch.commit();
+          batch = getDb().batch();
+          ops = 0;
+        }
+      }
+
+      if (ops > 0) {
+        await batch.commit();
+      }
+
+      return res.json({
+        success: true,
+        message: "CAPTE PDF parsed and imported successfully",
+        summary: {
+          source: hasStoragePath ?
+            storagePath :
+            String(fileName || "uploaded-capte.pdf"),
+          imported_count: standards.length,
+          clear_existing: Boolean(clearExisting),
+          target_collection: "Capte_Standards",
+        },
+      });
+    } catch (err) {
+      console.error("Error converting/importing CAPTE PDF:", err);
+      return res.status(500).json({
+        error: "Import failed",
+        message: err.message,
+      });
+    }
+  },
+);
 
 /**
  * Create a new CAPTE standard
@@ -1303,106 +2218,463 @@ app.get("/course_objectives", optionalAuth, async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
-const GEMINI = defineSecret("GEMINI");
 
+function sanitizeJsonResponse(rawText) {
+  if (typeof rawText !== "string") return "{}";
+  const trimmed = rawText.trim();
+  const fenced = trimmed.match(/```json\s*([\s\S]*?)\s*```/i);
+  if (fenced && fenced[1]) return fenced[1].trim();
+  return trimmed.replace(/^```[\w-]*\s*/i, "").replace(/\s*```$/i, "").trim();
+}
 
-// Callable Cloud Function
-export const runAiMapping = functions.runWith({ secrets: [GEMINI] }).https.onCall(async (data, context) => {
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        "unauthenticated",
-        "Authentication required"
-      );
-    }
+function normalizeConfidence(value) {
+  const parsed = Number.parseFloat(String(value));
+  if (Number.isNaN(parsed)) return 0;
+  return Math.max(0, Math.min(1, parsed));
+}
 
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI);
+async function getCapteStandardsForMapping() {
+  const snapshot = await getDb().collection("Capte_Standards").get();
+  return snapshot.docs.map((doc) => ({
+    id: doc.id,
+    objective_code: String(doc.data().objective_code || "").trim(),
+    objective_text: String(doc.data().objective_text || "").trim(),
+  }));
+}
 
-
-  const { objectiveId } = data;
-  if (!objectiveId) {
-    throw new functions.https.HttpsError(
-      "invalid-argument",
-      "objectiveId is required",
-    );
+async function runGeminiMapping(objectiveText, standards) {
+  const apiKey = process.env.GEMINI;
+  if (!apiKey) {
+    throw new Error("GEMINI secret is not configured");
+  }
+  if (!Array.isArray(standards) || standards.length === 0) {
+    throw new Error("No CAPTE standards available for AI mapping");
   }
 
-  // Fetch the objective
-  const objSnap = await getDb()
-    .collection("Courses_Objectives")
-    .doc(objectiveId)
-    .get();
-  if (!objSnap.exists) {
-    throw new functions.https.HttpsError("not-found", "Objective not found");
-  }
-  const objective = objSnap.data();
-
-  // Guard: do not overwrite human-finalized mappings
-  const finalSnap = await getDb()
-    .collection("Finalized_Mappings")
-    .doc(objectiveId)
-    .get();
-  if (finalSnap.exists && finalSnap.data().source === "human") {
-    return { skipped: true };
-  }
-
-  // Run Gemini AI mapping
-  const aiResult = await runGeminiMapping(objective.text);
-
-  // Save AI output to Firestore
-  await getDb()
-    .collection("AI_Mappings")
-    .doc(objectiveId)
-    .set({
-      ...aiResult,
-      generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-
-  return { success: true };
-});
-
-// Helper function: Gemini call
-async function runGeminiMapping(objectiveText) {
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.5-pro",
-  });
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+  const standardsContext = standards
+    .map(
+      (s) =>
+        `- id: ${s.id}\n  code: ${s.objective_code}\n  text: ${s.objective_text}`,
+    )
+    .join("\n");
 
   const prompt = `
-You are an expert in accreditation mapping.
+You map course objectives to CAPTE standards.
 
-Map the following course objective to the most relevant CAPTE standard.
-
-Return ONLY valid JSON:
+Choose the best single standard from the list below.
+Return ONLY valid JSON with this shape:
 {
-  "standardId": "CAPTE_7D",
-  "confidence": 0.0-1.0,
+  "standard_id": "firestore-document-id",
+  "standard_code": "objective_code",
+  "confidence": 0.0,
   "rationale": "short explanation"
 }
 
-Objective:
-"${objectiveText}"
+CAPTE standards:
+${standardsContext}
+
+Course objective:
+${objectiveText}
 `;
 
   const result = await model.generateContent(prompt);
   const responseText = result.response.text();
+  const jsonText = sanitizeJsonResponse(responseText);
 
   let parsed;
   try {
-    parsed = JSON.parse(responseText);
-  } catch (e) {
+    parsed = JSON.parse(jsonText);
+  } catch (err) {
     console.error("Gemini raw output:", responseText);
     throw new Error("Gemini returned invalid JSON");
   }
 
   return {
-    standardId: parsed.standardId,
-    confidence: parsed.confidence,
-    rationale: parsed.rationale,
-    model: "gemini-2.5-pro",
-    promptVersion: "v1",
+    standard_id: String(parsed.standard_id || "").trim(),
+    standard_code: String(parsed.standard_code || "").trim(),
+    confidence: normalizeConfidence(parsed.confidence),
+    rationale: String(parsed.rationale || "").trim(),
+    model: "gemini-2.5-flash",
+    prompt_version: "v2",
   };
 }
+
+function resolveMappedStandard(aiResult, standards) {
+  const byId = standards.find((s) => s.id === aiResult.standard_id);
+  if (byId) return byId;
+
+  const targetCode = aiResult.standard_code.toLowerCase();
+  if (!targetCode) return null;
+
+  return (
+    standards.find((s) => s.objective_code.toLowerCase() === targetCode) || null
+  );
+}
+
+function buildAiMappingId(courseId, objectiveNumber, objectiveText) {
+  const signature = `${courseId}::${objectiveNumber}::${objectiveText}`;
+  const digest = createHash("sha256").update(signature).digest("hex").slice(0, 24);
+  return `ai_${digest}`;
+}
+
+async function upsertAiMapping(mappingInput, actorEmail) {
+  const mappingId = buildAiMappingId(
+    mappingInput.CourseID,
+    mappingInput.objective_number,
+    mappingInput.objective_text,
+  );
+  const mappingRef = getDb().collection("AI_Mappings").doc(mappingId);
+
+  const payload = {
+    course_id: mappingInput.CourseID,
+    course_name: mappingInput.CourseName || null,
+    timeline: mappingInput.Timeline || null,
+    year: mappingInput.Year ?? null,
+    objective_number: mappingInput.objective_number,
+    objective_text: mappingInput.objective_text,
+    standard_id: mappingInput.standard_id || null,
+    standard_code: mappingInput.standard_code || null,
+    standard_text: mappingInput.standard_text || null,
+    confidence: normalizeConfidence(mappingInput.confidence),
+    rationale: mappingInput.rationale || "",
+    source: mappingInput.source || "ai",
+    status: "pending_review",
+    model: mappingInput.model || null,
+    prompt_version: mappingInput.prompt_version || null,
+    generated_at: admin.firestore.FieldValue.serverTimestamp(),
+    updated_at: admin.firestore.FieldValue.serverTimestamp(),
+    updated_by: actorEmail,
+  };
+
+  const existing = await mappingRef.get();
+  if (existing.exists) {
+    await mappingRef.set(payload, { merge: true });
+  } else {
+    await mappingRef.set({
+      ...payload,
+      created_at: admin.firestore.FieldValue.serverTimestamp(),
+      created_by: actorEmail,
+    });
+  }
+}
+
+async function generateAiMappingsForCourses(courses, actorEmail) {
+  const result = { generated: 0, failed: 0, skipped: 0 };
+  if (!Array.isArray(courses) || courses.length === 0) return result;
+
+  const standards = await getCapteStandardsForMapping();
+  if (standards.length === 0) {
+    result.skipped = courses.reduce(
+      (acc, c) => acc + Object.keys(c.Objectives || {}).length,
+      0,
+    );
+    return result;
+  }
+
+  for (const course of courses) {
+    const objectiveEntries = Object.entries(course.Objectives || {});
+    for (const [objectiveNumber, objectiveData] of objectiveEntries) {
+      const objectiveText = String(objectiveData?.Description || "").trim();
+      if (!objectiveText) {
+        result.skipped += 1;
+        continue;
+      }
+
+      try {
+        const aiResult = await runGeminiMapping(objectiveText, standards);
+        const standard = resolveMappedStandard(aiResult, standards);
+
+        await upsertAiMapping(
+          {
+            ...course,
+            objective_number: Number.parseInt(String(objectiveNumber), 10) || 0,
+            objective_text: objectiveText,
+            standard_id: standard?.id || null,
+            standard_code: standard?.objective_code || aiResult.standard_code || null,
+            standard_text: standard?.objective_text || null,
+            confidence: aiResult.confidence,
+            rationale: aiResult.rationale,
+            source: "ai",
+            model: aiResult.model,
+            prompt_version: aiResult.prompt_version,
+          },
+          actorEmail,
+        );
+        result.generated += 1;
+      } catch (err) {
+        console.error(
+          `AI mapping failed for ${course.CourseID} objective ${objectiveNumber}:`,
+          err.message,
+        );
+        result.failed += 1;
+      }
+    }
+  }
+
+  return result;
+}
+
+app.get("/ai_mappings", verifyToken, requireRole("admin"), async (req, res) => {
+  try {
+    const snapshot = await getDb().collection("AI_Mappings").get();
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    res.json(data);
+  } catch (err) {
+    console.error("Error loading AI mappings:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post(
+  "/ai_mappings",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const {
+        course_id,
+        course_name,
+        timeline,
+        year,
+        objective_number,
+        objective_text,
+        standard_id,
+        standard_code,
+        standard_text,
+        confidence,
+        rationale,
+      } = req.body;
+
+      if (!objective_text) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "objective_text is required",
+        });
+      }
+
+      const numericObjectiveNumber = Number.parseInt(String(objective_number), 10);
+
+      const data = {
+        CourseID: String(course_id || "").trim(),
+        CourseName: String(course_name || "").trim(),
+        Timeline: String(timeline || "").trim(),
+        Year: year ?? null,
+        objective_number: Number.isNaN(numericObjectiveNumber) ?
+          0 :
+          numericObjectiveNumber,
+        objective_text: String(objective_text || "").trim(),
+        standard_id: standard_id || null,
+        standard_code: standard_code || null,
+        standard_text: standard_text || null,
+        confidence: normalizeConfidence(confidence),
+        rationale: String(rationale || "").trim(),
+        source: "admin",
+      };
+
+      await upsertAiMapping(data, req.user.email);
+
+      res.status(201).json({
+        success: true,
+        message: "AI mapping added successfully",
+      });
+    } catch (err) {
+      console.error("Error creating AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+app.put(
+  "/ai_mappings/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("update", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const {
+        course_id,
+        course_name,
+        timeline,
+        year,
+        objective_number,
+        objective_text,
+        standard_id,
+        standard_code,
+        standard_text,
+        confidence,
+        rationale,
+      } = req.body;
+
+      const docRef = getDb().collection("AI_Mappings").doc(id);
+      const existing = await docRef.get();
+
+      if (!existing.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "AI mapping not found",
+        });
+      }
+
+      const updateData = {
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+        source: "admin",
+      };
+
+      if (course_id !== undefined) updateData.course_id = String(course_id).trim();
+      if (course_name !== undefined)
+        updateData.course_name = String(course_name).trim();
+      if (timeline !== undefined) updateData.timeline = String(timeline).trim();
+      if (year !== undefined) updateData.year = year;
+      if (objective_number !== undefined) {
+        const parsed = Number.parseInt(String(objective_number), 10);
+        updateData.objective_number = Number.isNaN(parsed) ? 0 : parsed;
+      }
+      if (objective_text !== undefined)
+        updateData.objective_text = String(objective_text).trim();
+      if (standard_id !== undefined) updateData.standard_id = standard_id || null;
+      if (standard_code !== undefined)
+        updateData.standard_code = standard_code || null;
+      if (standard_text !== undefined)
+        updateData.standard_text = standard_text || null;
+      if (confidence !== undefined)
+        updateData.confidence = normalizeConfidence(confidence);
+      if (rationale !== undefined) updateData.rationale = String(rationale || "");
+
+      await docRef.update(updateData);
+
+      res.json({
+        success: true,
+        message: "AI mapping updated successfully",
+      });
+    } catch (err) {
+      console.error("Error updating AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+app.delete(
+  "/ai_mappings/:id",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("delete", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const docRef = getDb().collection("AI_Mappings").doc(id);
+      const existing = await docRef.get();
+
+      if (!existing.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "AI mapping not found",
+        });
+      }
+
+      await docRef.delete();
+      res.json({ success: true, message: "AI mapping deleted successfully" });
+    } catch (err) {
+      console.error("Error deleting AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+app.post(
+  "/ai_mappings/:id/approve",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("approve", "AI_Mappings"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const aiRef = getDb().collection("AI_Mappings").doc(id);
+      const aiSnap = await aiRef.get();
+
+      if (!aiSnap.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "AI mapping not found",
+        });
+      }
+
+      const data = aiSnap.data();
+      const finalizedRef = getDb().collection("Finalized_Mappings").doc(id);
+      await finalizedRef.set({
+        ...data,
+        status: "finalized",
+        finalized_at: admin.firestore.FieldValue.serverTimestamp(),
+        finalized_by: req.user.email,
+      });
+
+      await aiRef.delete();
+
+      res.json({
+        success: true,
+        message: "Mapping approved and moved to Finalized_Mappings",
+      });
+    } catch (err) {
+      console.error("Error approving AI mapping:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
+// Callable Cloud Function
+export const runAiMapping = functions
+  .runWith({ secrets: [GEMINI] })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        "unauthenticated",
+        "Authentication required",
+      );
+    }
+
+    // Only admins can run AI mappings (consumes Gemini API credits)
+    const role = context.auth.token?.role;
+    if (role !== "admin") {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "Admin role required to run AI mappings",
+      );
+    }
+
+    const objectiveText = String(data?.objectiveText || "").trim();
+    if (!objectiveText) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "objectiveText is required",
+      );
+    }
+
+    const standards = await getCapteStandardsForMapping();
+    const aiResult = await runGeminiMapping(objectiveText, standards);
+    const standard = resolveMappedStandard(aiResult, standards);
+
+    return {
+      standard_id: standard?.id || aiResult.standard_id || null,
+      standard_code: standard?.objective_code || aiResult.standard_code || null,
+      standard_text: standard?.objective_text || null,
+      confidence: aiResult.confidence,
+      rationale: aiResult.rationale,
+      model: aiResult.model,
+      prompt_version: aiResult.prompt_version,
+    };
+  });
 // Cache management endpoint
-app.post("/cache/clear", async (req, res) => {
+app.post("/cache/clear", verifyToken, requireRole("admin"), async (req, res) => {
   objectiveCache.clear();
   standardCache.clear();
   res.json({ ok: true, message: "All caches cleared" });
@@ -2237,5 +3509,4 @@ app.post(
     }
   },
 );
-
 export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);

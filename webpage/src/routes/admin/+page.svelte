@@ -8,8 +8,10 @@
   import AiMapping from '$lib/components/admin/AiMapping.svelte';
   import KeyAlertsPanel from '$lib/components/admin/KeyAlertsPanel.svelte';
   import AuditLog from '$lib/components/admin/AuditLog.svelte';
+  import UserManagement from '$lib/components/admin/UserManagement.svelte';
   import '$lib/components/admin/admin.css';
   import './admin-page.css';
+  import { getAdminNav, setAdminNav } from '$lib/stores/adminNav.svelte';
 
   const ALLOWED_UPLOAD_EXTENSIONS = new Set(['pdf', 'doc', 'docx']);
   const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
@@ -26,6 +28,7 @@
     { id: 'standards', label: 'Standards Mapping' },
     { id: 'ai', label: 'AI Mapping' },
     { id: 'alerts', label: 'Key Alerts' },
+    { id: 'users', label: 'User Management' },
     { id: 'audit', label: 'Audit Log' }
   ];
 
@@ -183,6 +186,16 @@
       goto('/');
     }
   });
+
+  // Watch for cross-component navigation from KeyAlertsPanel (e.g., DataEditor → Standards Mapping)
+  // Consume the signal once then clear it so the user can navigate away freely
+  $effect(() => {
+    const nav = getAdminNav();
+    if (nav) {
+      activeTab = 'standards';
+      setAdminNav(null);
+    }
+  });
 </script>
 
 {#if $authStore.loading}
@@ -266,6 +279,8 @@
       <KeyAlertsPanel />
     {:else if activeTab === 'audit'}
       <AuditLog />
+    {:else if activeTab === 'users'}
+      <UserManagement />
     {/if}
   </main>
 </div>

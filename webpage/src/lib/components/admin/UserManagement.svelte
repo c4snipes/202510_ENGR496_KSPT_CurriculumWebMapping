@@ -15,10 +15,12 @@
 	import { authStore } from '$lib/stores/auth';
 	import { logger } from '$lib/utils/logger';
 	import { Button } from '$lib/components/ui/button';
-	import { Badge } from '$lib/components/ui/badge';
+	// Badge removed — shadcn theme tokens (--destructive, --secondary) are undefined,
+	// causing invisible white text. Using explicit styled spans instead.
 	import * as Table from '$lib/components/ui/table';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
+	import { fetchFromAPI } from '$lib/api';
 
 	interface User {
 		uid: string;
@@ -43,6 +45,11 @@
 	let editingUserId = $state<string | null>(null);
 	let selectedRole = $state<'admin' | 'viewer'>('viewer');
 	let actionInProgress = $state(false);
+
+	// Confirmation dialog state
+	let confirmingUser = $state<User | null>(null);
+	let confirmText = $state('');
+	let confirmingRole = $state<'admin' | 'viewer'>('viewer');
 
 	// Pagination state
 	let currentPage = $state(1);
@@ -89,26 +96,7 @@
 		error = null;
 
 		try {
-			const token = $authStore.token;
-			if (!token) {
-				throw new Error('Not authenticated');
-			}
-
-			const response = await fetch(
-				'https://us-central1-engr49x-kspt.cloudfunctions.net/api/admin/users',
-				{
-					headers: {
-						Authorization: `Bearer ${token}`
-					}
-				}
-			);
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || 'Failed to load users');
-			}
-
-			const data = await response.json();
+			const data = await fetchFromAPI<{ users: User[] }>('/admin/users');
 			users = data.users;
 			logger.info(`Loaded ${users.length} users`);
 		} catch (err) {
@@ -128,44 +116,46 @@
 		editingUserId = null;
 	}
 
-	async function saveRole(user: User) {
+	function saveRole(user: User) {
+		if (selectedRole === user.role) {
+			editingUserId = null;
+			return;
+		}
+		confirmingUser = user;
+		confirmingRole = selectedRole;
+		confirmText = '';
+	}
+
+	function cancelConfirm() {
+		confirmingUser = null;
+		confirmText = '';
+	}
+
+	async function executeRoleChange() {
+		if (!confirmingUser || confirmText !== 'CONFIRM') return;
+
 		actionInProgress = true;
 		try {
-			const token = $authStore.token;
-			if (!token) {
-				throw new Error('Not authenticated');
-			}
+			await fetchFromAPI(`/users/${confirmingUser.uid}/role`, {
+				method: 'PUT',
+				body: JSON.stringify({ role: confirmingRole })
+			});
 
-			const response = await fetch(
-				`https://us-central1-engr49x-kspt.cloudfunctions.net/api/users/${user.uid}/role`,
-				{
-					method: 'PUT',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `Bearer ${token}`
-					},
-					body: JSON.stringify({ role: selectedRole })
-				}
+			users = users.map((u) =>
+				u.uid === confirmingUser!.uid ? { ...u, role: confirmingRole } : u
 			);
 
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || 'Failed to update role');
-			}
-
-			// Update local state
-			users = users.map((u) => (u.uid === user.uid ? { ...u, role: selectedRole } : u));
-
 			editingUserId = null;
-			logger.info(`Updated role for ${user.email} to ${selectedRole}`);
-
-			toast.success(`Successfully updated role for ${user.email} to ${selectedRole}`);
+			logger.info(`Updated role for ${confirmingUser.email} to ${confirmingRole}`);
+			toast.success(`Successfully updated role for ${confirmingUser.email} to ${confirmingRole}`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to update role';
 			toast.error(message);
 			logger.error('Error updating role:', err);
 		} finally {
 			actionInProgress = false;
+			confirmingUser = null;
+			confirmText = '';
 		}
 	}
 
@@ -186,25 +176,7 @@
 
 		actionInProgress = true;
 		try {
-			const token = $authStore.token;
-			if (!token) {
-				throw new Error('Not authenticated');
-			}
-
-			const response = await fetch(
-				`https://us-central1-engr49x-kspt.cloudfunctions.net/api/users/${user.uid}`,
-				{
-					method: 'DELETE',
-					headers: {
-						Authorization: `Bearer ${token}`
-					}
-				}
-			);
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || 'Failed to delete user');
-			}
+			await fetchFromAPI(`/users/${user.uid}`, { method: 'DELETE' });
 
 			// Remove from local state
 			users = users.filter((u) => u.uid !== user.uid);
@@ -232,8 +204,8 @@
 		});
 	}
 
-	function getRoleBadgeVariant(role: string): 'default' | 'secondary' | 'destructive' | 'outline' {
-		return role === 'admin' ? 'destructive' : 'secondary';
+	function getRoleBadgeClass(role: string): string {
+		return role === 'admin' ? 'role-admin' : 'role-viewer';
 	}
 </script>
 
@@ -304,14 +276,14 @@
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each paginatedUsers as user (user.uid)}
+					{#each paginatedUsers as user (user.uid ?? user.email)}
 						{@const isCurrentUser = user.uid === $authStore.user?.uid}
 						<Table.Row class={isCurrentUser ? 'current-user-row' : ''}>
 							<!-- User Info -->
 							<Table.Cell class="font-medium">
 								{user.displayName || 'No name'}
 								{#if isCurrentUser}
-									<Badge variant="default" class="ml-2">You</Badge>
+									<span class="role-badge role-you">You</span>
 								{/if}
 							</Table.Cell>
 
@@ -326,9 +298,9 @@
 										<option value="viewer">Viewer</option>
 									</select>
 								{:else}
-									<Badge variant={getRoleBadgeVariant(user.role)}>
-										{user.role}
-									</Badge>
+									<span class="role-badge {getRoleBadgeClass(user.role)}">
+										{user.role || 'viewer'}
+									</span>
 								{/if}
 							</Table.Cell>
 
@@ -377,6 +349,7 @@
 										<Button
 											size="sm"
 											variant="outline"
+											class="role-btn-outline"
 											onclick={cancelEditing}
 											disabled={actionInProgress}
 										>
@@ -386,6 +359,7 @@
 										<Button
 											size="sm"
 											variant="outline"
+											class="role-btn-outline"
 											onclick={() => startEditing(user)}
 											disabled={actionInProgress}
 											title="Edit user role"
@@ -401,7 +375,7 @@
 											Role
 										</Button>
 
-										<Button
+										<span class="delete-action"><Button
 											size="sm"
 											variant="destructive"
 											onclick={() => deleteUser(user)}
@@ -417,7 +391,7 @@
 												/>
 											</svg>
 											Delete
-										</Button>
+										</Button></span>
 									{/if}
 								</div>
 							</Table.Cell>
@@ -459,6 +433,40 @@
 			{/if}
 		</div>
 	{/if}
+
+	<!-- Role Change Confirmation Dialog -->
+	{#if confirmingUser}
+		<div class="confirm-overlay" role="dialog" aria-modal="true">
+			<div class="confirm-dialog">
+				<h3>Confirm Role Change</h3>
+				<p>
+					Change <strong>{confirmingUser.email}</strong> from
+					<span class="role-badge {getRoleBadgeClass(confirmingUser.role)}">{confirmingUser.role}</span>
+					to
+					<span class="role-badge {getRoleBadgeClass(confirmingRole)}">{confirmingRole}</span>?
+				</p>
+				<p class="confirm-instruction">Type <strong>CONFIRM</strong> to proceed:</p>
+				<input
+					type="text"
+					bind:value={confirmText}
+					placeholder="Type CONFIRM"
+					class="confirm-input"
+					onkeydown={(e) => { if (e.key === 'Enter' && confirmText === 'CONFIRM') executeRoleChange(); }}
+				/>
+				<div class="confirm-actions">
+					<Button
+						onclick={executeRoleChange}
+						disabled={confirmText !== 'CONFIRM' || actionInProgress}
+					>
+						{#if actionInProgress}Updating...{:else}Change Role{/if}
+					</Button>
+					<Button variant="outline" class="role-btn-outline" onclick={cancelConfirm} disabled={actionInProgress}>
+						Cancel
+					</Button>
+				</div>
+			</div>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -485,7 +493,7 @@
 		font-size: 1.5rem;
 		font-weight: 600;
 		margin-bottom: 0.25rem;
-		color: #111827;
+		color: white;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -536,8 +544,8 @@
 
 	.search-input:focus {
 		outline: none;
-		border-color: hsl(var(--ring));
-		box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2);
+		border-color: #3b82f6;
+		box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
 	}
 
 	.filter-select {
@@ -569,8 +577,8 @@
 	.spinner {
 		width: 2rem;
 		height: 2rem;
-		border: 3px solid hsl(var(--muted));
-		border-top-color: hsl(var(--primary));
+		border: 3px solid #e5e7eb;
+		border-top-color: #3b82f6;
 		border-radius: 50%;
 		animation: spin 1s linear infinite;
 		margin: 0 auto 1rem;
@@ -583,7 +591,7 @@
 	}
 
 	.error {
-		color: hsl(var(--destructive));
+		color: #dc2626;
 	}
 
 	.verified {
@@ -592,7 +600,7 @@
 	}
 
 	.not-verified {
-		color: hsl(var(--destructive));
+		color: #dc2626;
 	}
 
 	/* Discord-style status indicator */
@@ -629,7 +637,7 @@
 	.empty-state {
 		text-align: center;
 		padding: 2rem;
-		color: hsl(var(--muted-foreground));
+		color: #6b7280;
 	}
 
 	.stats {
@@ -653,10 +661,109 @@
 	}
 
 	:global(.current-user-row) {
-		background: hsl(var(--primary) / 0.05) !important;
+		background: rgba(59, 130, 246, 0.05) !important;
 	}
 
 	:global(.current-user-row:hover) {
-		background: hsl(var(--primary) / 0.1) !important;
+		background: rgba(59, 130, 246, 0.1) !important;
+	}
+
+	/* Ensure outline buttons are legible in the table */
+	.actions :global(button) {
+		border-color: #3b82f6 !important;
+		color: #1d4ed8 !important;
+		background: #eff6ff !important;
+		font-weight: 500 !important;
+	}
+
+	.actions :global(button:hover:not(:disabled)) {
+		background: #dbeafe !important;
+		color: #1e40af !important;
+	}
+
+	/* Role badges — explicit colors since shadcn theme tokens are undefined */
+	.role-badge {
+		display: inline-flex;
+		padding: 0.125rem 0.5rem;
+		border-radius: 9999px;
+		font-size: 0.75rem;
+		font-weight: 500;
+		line-height: 1.25rem;
+	}
+	.role-admin { background: #fee2e2; color: #dc2626; }
+	.role-viewer { background: #e5e7eb; color: #374151; }
+	.role-you { background: #dbeafe; color: #2563eb; margin-left: 0.5rem; }
+
+	/* Keep destructive (delete) buttons red */
+	.delete-action :global(button) {
+		border-color: #ef4444 !important;
+		color: #dc2626 !important;
+		background: #fef2f2 !important;
+	}
+
+	.delete-action :global(button:hover:not(:disabled)) {
+		background: #fee2e2 !important;
+		color: #b91c1c !important;
+	}
+
+	/* Confirmation dialog */
+	.confirm-overlay {
+		position: fixed;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.5);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 50;
+	}
+
+	.confirm-dialog {
+		background: white;
+		border-radius: 0.75rem;
+		padding: 1.5rem;
+		max-width: 28rem;
+		width: 90%;
+		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+	}
+
+	.confirm-dialog h3 {
+		font-size: 1.125rem;
+		font-weight: 600;
+		margin-bottom: 0.75rem;
+		color: #111827;
+	}
+
+	.confirm-dialog p {
+		font-size: 0.875rem;
+		color: #4b5563;
+		margin-bottom: 0.5rem;
+	}
+
+	.confirm-instruction {
+		margin-top: 1rem;
+	}
+
+	.confirm-input {
+		width: 100%;
+		padding: 0.5rem 0.75rem;
+		border: 2px solid #e5e7eb;
+		border-radius: 0.375rem;
+		font-size: 0.875rem;
+		margin-top: 0.5rem;
+		margin-bottom: 1rem;
+		font-family: monospace;
+		letter-spacing: 0.05em;
+	}
+
+	.confirm-input:focus {
+		outline: none;
+		border-color: #3b82f6;
+		box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+	}
+
+	.confirm-actions {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: flex-end;
 	}
 </style>

@@ -1,4 +1,11 @@
-<!-- src/lib/components/KeyMetrics.svelte -->
+<!--
+  @component KeyMetrics — Tone-colored metric card with detail drawer
+
+  Displays a single accreditation metric (title, value, subtitle) with
+  tone-based styling (good=green, warn=amber, bad=red, neutral=gray).
+  Clicking the card opens a Drawer with a searchable/filterable detail table.
+
+  -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Drawer from './Drawer.svelte';
@@ -159,7 +166,9 @@
 >
 	<div class="topRow">
 		<div class="title">{title}</div>
-		<div class="pill">{effectiveTone}</div>
+		{#if effectiveTone !== 'neutral'}
+			<span class="pill">{effectiveTone}</span>
+		{/if}
 	</div>
 
 	<div class="value">{effectiveValue}</div>
@@ -386,13 +395,6 @@
 	}
 	.select {
 		max-width: 180px;
-	}
-	.empty {
-		border: 1px dashed #ddd;
-		border-radius: 14px;
-		padding: 18px;
-		color: #666;
-		font-size: 13px;
 	}
 	.tableWrap {
 		border: 1px solid #eee;

@@ -1,5 +1,16 @@
-// webpage/src/lib/stores/auth.ts
-import { writable, derived, get } from 'svelte/store';
+/**
+ * Authentication Store — Firebase Auth state management
+ *
+ * Manages the full auth lifecycle: sign-in (Google popup), sign-out,
+ * token refresh, and role determination. The store is the single source
+ * of truth for user identity across the app. 
+ *
+ * The `onAuthStateChanged` listener auto-updates the store whenever
+ * the Firebase auth state changes (login, logout, token refresh).
+ *
+ * @module stores/auth
+ */
+import { writable } from 'svelte/store';
 import {
 	onAuthStateChanged,
 	signInWithPopup,
@@ -8,56 +19,29 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { logger } from '../utils/logger';
+import { clearAllCache } from '../Cache';
 
-// Type definitions
-export type UserRole = 'admin' | 'viewer' | null;
+type UserRole = 'admin' | 'viewer' | null;
 
-export interface AuthState {
+interface AuthState {
 	user: User | null;
 	token: string | null;
-	role: UserRole; // Actual role from Firebase custom claims
-	viewingAs: UserRole; // Current view mode (for role impersonation)
+	role: UserRole;
 	loading: boolean;
 	error: string | null;
 }
 
-// Admin allowlist - permanent admins who cannot be demoted
-export const ADMIN_ALLOWLIST = [
-	'portert@uindy.edu',
-	'snipesc@uindy.edu',
-	'lkim@uindy.edu',
-	'daltonam@uindy.edu',
-	'vizcainom@uindy.edu'
-];
-
-/**
- * Check if a user is an allowlisted admin
- * @param email - User email to check
- * @returns true if user is in the admin allowlist
- */
-export function isAllowlistedAdmin(email: string | null | undefined): boolean {
-	if (!email) return false;
-	return ADMIN_ALLOWLIST.includes(email.toLowerCase());
-}
-
-// Load viewingAs from localStorage on init (for persistence across page reloads)
-const savedViewingAs =
-	typeof window !== 'undefined' ? (localStorage.getItem('viewingAs') as UserRole) : null;
-
-// Initial state
 const initialState: AuthState = {
 	user: null,
 	token: null,
 	role: null,
-	viewingAs: savedViewingAs || null,
 	loading: true,
 	error: null
 };
 
-// Create writable store
 export const authStore = writable<AuthState>(initialState);
 
-// Initialize auth state listener
+// Firebase auth state listener — fires on login, logout, and token refresh
 onAuthStateChanged(auth, async (firebaseUser) => {
 	if (firebaseUser) {
 		try {
@@ -65,15 +49,20 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 			const idTokenResult = await firebaseUser.getIdTokenResult(true);
 			const token = idTokenResult.token;
 
-			// Extract role from custom claims, but allowlisted admins always get admin role
-			let role: UserRole = (idTokenResult.claims.role as UserRole) || 'viewer';
-			if (isAllowlistedAdmin(firebaseUser.email)) {
-				role = 'admin';
-			}
+			// Try custom claims first, then ask the backend (which checks Firestore Users)
+			let role: UserRole = (idTokenResult.claims.role as UserRole) || null;
 
-			// Initialize viewingAs to match actual role if not set
-			const currentState = get(authStore);
-			const viewingAs = currentState.viewingAs || role;
+			if (!role) {
+				try {
+					const { fetchFromAPI } = await import('$lib/api');
+					const me = await fetchFromAPI<{ role: string }>('/auth/me', {
+						headers: { Authorization: `Bearer ${token}` }
+					});
+					role = (me.role as UserRole) || 'viewer';
+				} catch {
+					role = 'viewer';
+				}
+			}
 
 			// Update store with authenticated state
 			authStore.update((state) => ({
@@ -81,7 +70,6 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 				user: firebaseUser,
 				token,
 				role,
-				viewingAs,
 				loading: false,
 				error: null
 			}));
@@ -97,24 +85,18 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 			}));
 		}
 	} else {
-		// User signed out - clear viewingAs from localStorage
-		if (typeof window !== 'undefined') {
-			localStorage.removeItem('viewingAs');
-		}
-
 		authStore.update((state) => ({
 			...state,
 			user: null,
 			token: null,
 			role: null,
-			viewingAs: null,
 			loading: false,
 			error: null
 		}));
 	}
 });
 
-// Sign in with Google
+/** Opens a Google sign-in popup. The onAuthStateChanged listener handles the result. */
 export async function signInWithGoogle(): Promise<void> {
 	authStore.update((state) => ({ ...state, loading: true, error: null }));
 
@@ -135,7 +117,13 @@ export async function signInWithGoogle(): Promise<void> {
 				errorMessage = 'Popup blocked. Please allow popups for this site.';
 				break;
 			case 'auth/network-request-failed':
-				errorMessage = 'Network error. Check your connection.';
+				errorMessage = 'Network error. Check your connection and try again.';
+				break;
+			case 'auth/too-many-requests':
+				errorMessage = 'Too many sign-in attempts. Please wait a few minutes and try again.';
+				break;
+			case 'auth/internal-error':
+				errorMessage = 'Authentication service temporarily unavailable. Please try again.';
 				break;
 			case 'auth/account-exists-with-different-credential':
 				errorMessage = 'Account exists with different sign-in method';
@@ -158,9 +146,10 @@ export async function signInWithGoogle(): Promise<void> {
 	}
 }
 
-// Sign out
+/** Signs the user out of Firebase. Clears the SWR cache to prevent cross-user data leaks. */
 export async function logout(): Promise<void> {
 	try {
+		clearAllCache();
 		await firebaseSignOut(auth);
 		// onAuthStateChanged listener will update the store
 	} catch (error) {
@@ -171,54 +160,3 @@ export async function logout(): Promise<void> {
 		}));
 	}
 }
-
-// Refresh token
-export async function refreshToken(): Promise<string | null> {
-	const currentUser = auth.currentUser;
-
-	if (!currentUser) {
-		return null;
-	}
-
-	try {
-		const token = await currentUser.getIdToken(true); // Force refresh
-		authStore.update((state) => ({ ...state, token }));
-		return token;
-	} catch (error) {
-		logger.error('Token refresh error:', error);
-		authStore.update((state) => ({
-			...state,
-			error: 'Failed to refresh token'
-		}));
-		return null;
-	}
-}
-
-/**
- * Set the viewing role (for admin role impersonation)
- * Admins can switch between admin and viewer views to test permissions
- * @param role - Role to view as ('admin' or 'viewer')
- */
-export function setViewingAs(role: UserRole): void {
-	authStore.update((state) => {
-		// Only allow admins to impersonate
-		if (state.role !== 'admin') {
-			logger.warn('Only admins can switch viewing roles');
-			return state;
-		}
-
-		// Persist to localStorage
-		if (typeof window !== 'undefined' && role) {
-			localStorage.setItem('viewingAs', role);
-		}
-
-		return { ...state, viewingAs: role };
-	});
-}
-
-// Derived stores for permissions (use viewingAs for role impersonation support)
-export const isAuthenticated = derived(authStore, ($authStore) => $authStore.user !== null);
-
-export const canEdit = derived(authStore, ($authStore) => $authStore.viewingAs === 'admin');
-
-export const canDelete = derived(authStore, ($authStore) => $authStore.viewingAs === 'admin');

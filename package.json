@@ -4,25 +4,25 @@
   "private": true,
   "description": "KSPT - CAPTE accreditation standards tracking system",
   "scripts": {
-    "setup": "node setup.js",
+    "setup": "node scripts/setup.js",
+    "predev": "npm run predev --prefix webpage",
     "dev": "npm run dev --prefix webpage",
     "build": "npm run build --prefix webpage",
     "preview": "npm run preview --prefix webpage",
     "check": "npm run check --prefix webpage",
-    "lint": "npm run lint --prefix webpage",
-    "format": "npm run format --prefix webpage",
     "functions:serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy",
     "deploy:hosting": "firebase deploy --only hosting",
     "deploy:functions": "firebase deploy --only functions",
     "clean": "rm -rf node_modules webpage/node_modules functions/node_modules webpage/build webpage/.svelte-kit",
-    "fresh-install": "npm run clean && npm install && cd webpage && npm install && cd ../functions && npm install"
+    "fresh-install": "npm run clean && npm install && cd webpage && npm install && cd ../functions && npm install",
+    "doctor": "node scripts/doctor.js"
   },
   "dependencies": {
     "firebase-admin": "^13.5.0"
   },
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=20.0.0",
     "npm": ">=9.0.0"
   }
 }

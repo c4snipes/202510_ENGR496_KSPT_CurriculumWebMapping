@@ -1,3 +1,10 @@
+<!--
+  @component Tabs — Simple horizontal tab bar
+
+  Renders a row of tab buttons with an active underline indicator.
+  Used by Overview for switching between "By Accreditation Standard"
+  and "By Course" views.
+-->
 <script lang="ts">
   interface Props {
     tabs?: string[];

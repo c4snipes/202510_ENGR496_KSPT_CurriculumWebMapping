@@ -84,15 +84,50 @@ export async function verifyToken(req, res, next) {
     // Verify the ID token
     const decodedToken = await admin.auth().verifyIdToken(token);
 
-    // Determine user role:
-    // 1. Allowlisted admins always get admin role
-    // 2. Otherwise use custom claim role
-    // 3. Default to viewer if no role set
-    let userRole = decodedToken.role || "viewer";
+    // Role from custom claims first
+    let userRole = decodedToken.role;
 
-    if (isAllowlistedAdmin(decodedToken.email)) {
-      userRole = "admin";
-      console.log(`🔑 Allowlisted admin detected: ${decodedToken.email}`);
+    // Fallback: check Firestore Users collection if no custom claim
+    if (!userRole) {
+      const db = admin.firestore();
+      const usersSnap = await db
+        .collection("Users")
+        .where("email", "==", decodedToken.email)
+        .limit(1)
+        .get();
+
+      if (!usersSnap.empty) {
+        const docData = usersSnap.docs[0].data();
+        userRole = docData.role || "viewer";
+
+        // Backfill uid if missing on legacy docs
+        if (!docData.uid) {
+          await usersSnap.docs[0].ref.update({ uid: decodedToken.uid });
+        }
+
+        // Sync the custom claim so future requests are fast
+        await admin
+          .auth()
+          .setCustomUserClaims(decodedToken.uid, { role: userRole });
+        console.log(
+          `🔄 Synced role from Firestore: ${decodedToken.email} → ${userRole}`,
+        );
+      } else {
+        // Auto-create Users doc for first-time sign-in
+        userRole = "viewer";
+        await db.collection("Users").add({
+          email: decodedToken.email,
+          uid: decodedToken.uid,
+          role: userRole,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        await admin
+          .auth()
+          .setCustomUserClaims(decodedToken.uid, { role: userRole });
+        console.log(
+          `📝 Auto-created Users doc: ${decodedToken.email} (viewer)`,
+        );
+      }
     }
 
     // Attach user info to request object
@@ -209,14 +244,46 @@ export async function optionalAuth(req, res, next) {
     const token = authHeader.split("Bearer ")[1];
     const decodedToken = await admin.auth().verifyIdToken(token);
 
+    let userRole = decodedToken.role;
+
+    // Fallback: check Firestore Users collection if no custom claim
+    if (!userRole) {
+      const db = admin.firestore();
+      const usersSnap = await db
+        .collection("Users")
+        .where("email", "==", decodedToken.email)
+        .limit(1)
+        .get();
+
+      if (!usersSnap.empty) {
+        const docData = usersSnap.docs[0].data();
+        userRole = docData.role || "viewer";
+        if (!docData.uid) {
+          await usersSnap.docs[0].ref.update({ uid: decodedToken.uid });
+        }
+        await admin
+          .auth()
+          .setCustomUserClaims(decodedToken.uid, { role: userRole });
+      } else {
+        userRole = "viewer";
+        await db.collection("Users").add({
+          email: decodedToken.email,
+          uid: decodedToken.uid,
+          role: userRole,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        await admin
+          .auth()
+          .setCustomUserClaims(decodedToken.uid, { role: userRole });
+      }
+    }
+
     req.user = {
       uid: decodedToken.uid,
       email: decodedToken.email,
-      role: decodedToken.role || "viewer",
+      role: userRole,
       emailVerified: decodedToken.email_verified,
     };
-
-    console.log(`✅ Optional auth: ${req.user.email} (${req.user.role})`);
   } catch (error) {
     // Invalid token - treat as anonymous
     console.log(
@@ -226,51 +293,4 @@ export async function optionalAuth(req, res, next) {
   }
 
   next();
-}
-
-/**
- * Role hierarchy helper
- * Checks if a user's role meets or exceeds a required permission level
- *
- * Hierarchy: admin > viewer
- */
-export function hasRoleLevel(userRole, requiredRole) {
-  const hierarchy = {
-    admin: 2,
-    viewer: 1,
-  };
-
-  const userLevel = hierarchy[userRole] || 0;
-  const requiredLevel = hierarchy[requiredRole] || 0;
-
-  return userLevel >= requiredLevel;
-}
-
-/**
- * Require minimum role level (hierarchical)
- * Allows roles at or above the specified level
- *
- * Usage:
- *   app.put("/courses/:id", verifyToken, requireMinRole('viewer'), (req, res) => {
- *     // Both 'viewer' and 'admin' can access
- *   });
- */
-export function requireMinRole(minRole) {
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({
-        error: "Unauthorized",
-        message: "Authentication required.",
-      });
-    }
-
-    if (!hasRoleLevel(req.user.role, minRole)) {
-      return res.status(403).json({
-        error: "Forbidden",
-        message: `Insufficient permissions. Minimum required role: ${minRole}. Your role: ${req.user.role}.`,
-      });
-    }
-
-    next();
-  };
 }

@@ -19,7 +19,7 @@
     timestamp: string;
     userId: string;
     userEmail: string;
-    action: "create" | "update" | "delete" | "role_change";
+    action: "create" | "update" | "delete" | "role_change"| "upload";
     collection: string;
     documentId: string;
     changes?: {
@@ -49,11 +49,18 @@
   // Expanded row for viewing changes
   let expandedId = $state<string | null>(null);
 
+  // Client-side paginated view of fetched logs
+  let paginatedLogs = $derived.by(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return logs.slice(start, start + itemsPerPage);
+  });
+
   const actionColors: Record<string, string> = {
     create: "#16a34a",
     update: "#2563eb",
     delete: "#dc2626",
     role_change: "#9333ea",
+    upload: "#d97706",
   };
 
   const actionLabels: Record<string, string> = {
@@ -61,6 +68,7 @@
     update: "Update",
     delete: "Delete",
     role_change: "Role Change",
+    upload: "Upload",
   };
 
   onMount(async () => {
@@ -133,12 +141,12 @@
   }
 
   const collectionLabels: Record<string, string> = {
-    courses: "Courses",
-    objectives: "Objectives",
-    capte_standards_v2: "CAPTE Standards",
-    course_objectives: "Course Mappings",
-    users: "Users",
-    accreditation_settings: "Settings",
+    Admin_Uploads: "Admin Uploads",
+    Capte_Standards: "CAPTE Standards",
+    Client_Mappings: "Client Mappings",
+    Courses_Objectives: "Course Objectives",
+    Users: "Users",
+    AI_Mappings: "AI Mappings",
   };
 
   function friendlyCollection(collection: string): string {
@@ -173,7 +181,17 @@
     }
   }
 
+  function handlePageChange(page: number) {
+    currentPage = page;
+  }
+
+  function handleItemsPerPageChange(size: number) {
+    itemsPerPage = size;
+    currentPage = 1;
+  }
+
   function applyFilters() {
+    currentPage = 1;
     loadLogs();
   }
 
@@ -183,6 +201,7 @@
     filterUser = "";
     startDate = "";
     endDate = "";
+    currentPage = 1;
     loadLogs();
   }
 
@@ -368,7 +387,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each logs as log (log.id)}
+            {#each paginatedLogs as log (log.id)}
               <tr class:expanded={expandedId === log.id}>
                 <td class="timestamp">{formatTimestamp(log.timestamp)}</td>
                 <td class="user">{log.userEmail}</td>
@@ -415,9 +434,15 @@
         </table>
       </div>
 
-      <div class="footer">
-        <span class="count">Showing {logs.length} entries</span>
-        {#if hasMore}
+      <Pagination
+        totalItems={logs.length}
+        {currentPage}
+        {itemsPerPage}
+        onPageChange={handlePageChange}
+        onItemsPerPageChange={handleItemsPerPageChange}
+      />
+      {#if hasMore}
+        <div class="load-more">
           <button
             class="load-more-btn"
             onclick={() => {
@@ -425,10 +450,10 @@
               loadLogs();
             }}
           >
-            Load More
+            Load more entries from server
           </button>
-        {/if}
-      </div>
+        </div>
+      {/if}
     {/if}
   {/if}
 </div>
@@ -541,13 +566,10 @@
     overflow-y: auto;
   }
 
-  /* Override admin.css .footer (simpler styling for audit log) */
-  .footer {
-    background: none;
-    color: inherit;
-    margin-top: 1rem;
-    padding: 1rem 0 0 0;
-    border-top: 1px solid #e5e7eb;
+  .load-more {
+    display: flex;
+    justify-content: center;
+    padding: 0.75rem 0;
   }
 
   /* Responsive overrides */

@@ -1,3 +1,10 @@
+<!--
+  @component StandardCell — Expandable CAPTE standard description
+
+  Renders a standard's full description text with HTML sanitization (DOMPurify).
+  Long descriptions are clamped to 4 lines with a "Show more/less" toggle.
+
+-->
 <script lang="ts">
 	import DOMPurify from 'dompurify';
 
