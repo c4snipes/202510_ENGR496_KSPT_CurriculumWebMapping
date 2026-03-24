@@ -19,7 +19,7 @@
     "doctor": "node scripts/doctor.js"
   },
   "dependencies": {
-    "firebase-admin": "^13.5.0"
+    "firebase-admin": "^13.7.0"
   },
   "engines": {
     "node": ">=20.0.0",
