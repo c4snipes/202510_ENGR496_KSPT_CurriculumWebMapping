@@ -41,6 +41,10 @@
 	let searchQuery = $state('');
 	let filterRole = $state<'all' | 'admin' | 'viewer'>('all');
 
+	let showAddUserModal = $state(false);
+	let addUserForm = $state({ email: '', role: 'viewer' as 'admin' | 'viewer' });
+	let addUserError = $state('');
+
 	// Track which user is being edited
 	let editingUserId = $state<string | null>(null);
 	let selectedRole = $state<'admin' | 'viewer'>('viewer');
@@ -131,6 +135,27 @@
 		confirmText = '';
 	}
 
+	function openAddUserModal() {
+	addUserForm = { email: '', role: 'viewer' };
+	addUserError = '';
+	showAddUserModal = true;
+}
+
+async function submitAddUser() {
+	if (!addUserForm.email.trim()) { addUserError = 'Email is required'; return; }
+	try {
+		const data = await fetchFromAPI<{ user: User }>('/admin/users', {
+			method: 'POST',
+			body: JSON.stringify({ email: addUserForm.email.trim(), role: addUserForm.role }),
+		});
+		users = [data.user, ...users];
+		toast.success(`User ${data.user.email} created`);
+		showAddUserModal = false;
+	} catch (err) {
+		addUserError = err instanceof Error ? err.message : 'Failed to create user';
+	}
+}
+
 	async function executeRoleChange() {
 		if (!confirmingUser || confirmText !== 'CONFIRM') return;
 
@@ -215,17 +240,16 @@
 			<h2>User Management</h2>
 			<p class="subtitle">Manage user roles and permissions</p>
 		</div>
-		<Button onclick={loadUsers} disabled={loading || actionInProgress}>
+		<div style="display:flex;gap:0.5rem;">
+		<Button onclick={openAddUserModal} disabled={loading}>Add User</Button>
+		<Button onclick={loadUsers} disabled={loading}>
 			<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="2"
-					d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-				/>
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+					d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
 			</svg>
 			Refresh
 		</Button>
+</div>
 	</div>
 
 	<!-- Controls -->
@@ -463,6 +487,37 @@
 					<Button variant="outline" class="role-btn-outline" onclick={cancelConfirm} disabled={actionInProgress}>
 						Cancel
 					</Button>
+				</div>
+			</div>
+		</div>
+	{/if}
+
+	{#if showAddUserModal}
+		<div class="confirm-overlay" role="dialog" aria-modal="true">
+			<div class="confirm-dialog">
+				<h3>Add New User</h3>
+
+				<div style="margin-bottom:1rem;">
+					<label style="display:block;font-size:0.875rem;margin-bottom:0.375rem;" for="new-email">Email</label>
+					<input id="new-email" type="email" bind:value={addUserForm.email}
+						placeholder="user@example.com" class="confirm-input" style="margin:0;font-family:inherit;letter-spacing:normal;"/>
+				</div>
+
+				<div style="margin-bottom:1rem;">
+					<label style="display:block;font-size:0.875rem;margin-bottom:0.375rem;">Role</label>
+					<select bind:value={addUserForm.role} class="filter-select" style="width:100%;">
+						<option value="viewer">Viewer</option>
+						<option value="admin">Admin</option>
+					</select>
+				</div>
+
+				{#if addUserError}
+					<p style="color:#dc2626;font-size:0.875rem;margin-bottom:0.75rem;">{addUserError}</p>
+				{/if}
+
+				<div class="confirm-actions">
+					<Button onclick={submitAddUser}>Create User</Button>
+					<Button variant="outline" class="role-btn-outline" onclick={() => showAddUserModal = false}>Cancel</Button>
 				</div>
 			</div>
 		</div>

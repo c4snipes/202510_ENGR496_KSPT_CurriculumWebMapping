@@ -41,6 +41,63 @@ router.get("/auth/me", verifyToken, async (req, res) => {
   }
 });
 
+router.post(
+  "/admin/users",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", "users"),
+  async (req, res) => {
+    try {
+      const { email, role = "viewer" } = req.body;
+
+      if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
+      if (!["admin", "viewer"].includes(role)) {
+        return res.status(400).json({ error: "Role must be admin or viewer" });
+      }
+
+      // Check for duplicate
+      const existing = await getDb()
+        .collection("Users")
+        .where("email", "==", email)
+        .limit(1)
+        .get();
+
+      if (!existing.empty) {
+        return res.status(409).json({ error: "A user with this email already exists" });
+      }
+
+      await getDb().collection("Users").add({
+        email,
+        role,
+        status: "active",
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      console.log(`✅ User pre-provisioned by ${req.user.email}: ${email} (${role})`);
+      res.status(201).json({
+        success: true,
+        user: {
+          uid: null,
+          email,
+          displayName: null,
+          role,
+          status: "active",
+          emailVerified: false,
+          disabled: false,
+          createdAt: new Date().toISOString(),
+          lastSignIn: null,
+        },
+      });
+    } catch (err) {
+      console.error("Error creating user:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
+
 /**
  * List all users
  * @route GET /admin/users
