@@ -9,12 +9,14 @@
  * @module api
  */
 import { get } from 'svelte/store';
+import { env } from '$env/dynamic/public';
 import { authStore } from '$lib/stores/auth';
 
-/** Cloud Functions API base URL — uses emulator in dev, production in builds */
-export const API_BASE = import.meta.env.DEV
+const DEFAULT_API_BASE = import.meta.env.DEV
 	? 'http://127.0.0.1:5001/engr49x-kspt/us-central1/api'
 	: 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
+
+export const API_BASE = (env.PUBLIC_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
 
 /** Maximum retry attempts for transient failures */
 const MAX_RETRIES = 3;

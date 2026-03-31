@@ -45,12 +45,12 @@ function createRateLimitMiddleware(rateLimiter, { message = "Too many requests" 
 
 /** General API rate limiter (300 requests per 15 minutes) */
 export const apiRateLimit = createRateLimitMiddleware(
-  createRateLimiter({ points: 300, duration: 15 * 60, keyPrefix: "api_" }),
-  { message: "Too many requests from this IP, please try again after 15 minutes." },
+  createRateLimiter({ points: 400, duration: 1 * 60, keyPrefix: "api_" }),
+  { message: "Too many requests from this IP, please try again after 1 minute." },
 );
 
 /** Strict rate limiter for sensitive operations (10 requests per hour) */
 export const strictRateLimit = createRateLimitMiddleware(
-  createRateLimiter({ points: 10, duration: 60 * 60, keyPrefix: "strict_" }),
-  { message: "Too many sensitive admin operations. Please try again after 1 hour." },
+  createRateLimiter({ points: 50, duration: 5 * 60, keyPrefix: "strict_" }),
+  { message: "Too many sensitive admin operations. Please try again after 5 minutes." },
 );

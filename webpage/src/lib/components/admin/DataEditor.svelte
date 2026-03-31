@@ -21,6 +21,7 @@
 
 <script lang="ts">
   import "./admin.css";
+  import "./DataEditor.css";
   import { authStore } from "$lib/stores/auth";
   import { API_BASE, fetchFromAPI } from "$lib/api";
   import { logger } from "$lib/utils/logger";

@@ -1,0 +1,119 @@
+{
+   "7D2": {
+      "Description": "Evaluate data from the examination (history, health record, systems review, and tests and measures) to make clinical judgments."
+   },
+   "7D3": {
+      "Description": "Describe a patient’s or client’s impairments to body functions and structures, activity limitations, and participation restrictions according to the International Classification of Function, Disability, and Health (ICF)."
+   },
+   "7D4": {
+      "Description": "Determine a diagnosis that guides future patient and client management."
+   },
+   "7D5": {
+      "Description": "Determine a prognosis that includes patient and client goals and expected outcomes within available resources (including applicable payment sources) and specify expected length of time to achieve the goals and outcomes."
+   },
+   "7D6": {
+      "Description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals."
+   },
+   "7D7A": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on team-based care. "
+   },
+   "7D7B": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the needs of the patient or client. "
+   },
+   "7D7C": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on the education, training, and competence of the PTA. "
+   },
+   "7D7D": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on jurisdictional law and payor policies. "
+   },
+   "7D7E": {
+      "Description": "Determine and supervise the components of the plan of care that may be directed to the physical therapist assistant based on facility policies."
+   },
+   "7D8A": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the needs of the patient or client."
+   },
+   "7D8B": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on the education, training, and competence of the unlicensed personnel. "
+   },
+   "7D8C": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on jurisdictional law and payor policies. "
+   },
+   "7D8D": {
+      "Description": "Determine and supervise activities that may be directed to unlicensed support personnel based on facility policies."
+   },
+   "7D9": {
+      "Description": "Create a discontinuation of the episode of care plan that optimizes success for the patient in moving along the continuum of care."
+   },
+   "7D10A": {
+      "Description": "Select and perform physical therapy interventions for cardiovascular conditions to achieve patient and client goals and outcomes."
+   },
+   "7D10B": {
+      "Description": "Select and perform physical therapy interventions for pulmonary conditions to achieve patient and client goals and outcomes."
+   },
+   "7D10C": {
+      "Description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes."
+   },
+   "7D10D": {
+      "Description": "Select and perform physical therapy interventions for musculoskeletal conditions to achieve patient and client goals and outcomes."
+   },
+   "7D10E": {
+      "Description": "Select and perform physical therapy interventions for integumentary and lymphatic conditions to achieve patient and client goals and outcomes."
+   },
+   "7D10F": {
+      "Description": "Select and perform physical therapy interventions for metabolic conditions to achieve patient and client goals and outcomes."
+   },
+   "7D10G": {
+      "Description": "Select and perform physical therapy interventions for human development to achieve patient and client goals and outcomes."
+   },
+   "7D10H": {
+      "Description": "Select and perform physical therapy interventions for pain and pain experiences to achieve patient and client goals and outcomes."
+   },
+   "7D11": {
+      "Description": "Monitor and adjust the plan of care to optimize patient or client health outcomes."
+   },
+   "7D12": {
+      "Description": "Assess patient outcomes, including the use of appropriate standardized tests and measures that address impairments of body functions and structures, activity limitations, and participation restrictions."
+   },
+   "7D13": {
+      "Description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education."
+   },
+   "7D14": {
+      "Description": "Manage the delivery of care consistent with administrative policies and procedures of the practice environment, including environmental emergencies.*"
+   },
+   "7D15": {
+      "Description": "Complete documentation related to Elements 7D1-7D13 that follows guidelines and specific documentation formats required by jurisdiction’s practice act, the practice setting, and other regulatory agencies."
+   },
+   "7D16": {
+      "Description": "Participate in the case management process."
+   },
+   "7D17": {
+      "Description": "Participate in activities for ongoing assessment and improvement of quality services."
+   },
+   "7D18": {
+      "Description": "Participate in patient-centered interprofessional collaborative practice."
+   },
+   "7D19": {
+      "Description": "Use health informatics* in the health care environment."
+   },
+   "7D20": {
+      "Description": "Assess health care policies and their potential impact on the ever-changing health care environment and practice."
+   },
+   "7D21": {
+      "Description": "Provide physical therapy services informed by cultural humility that address primary,* secondary,* and tertiary* prevention, health promotion, and wellness to individuals, groups, and communities."
+   },
+   "7D22": {
+      "Description": "Provide physical therapy services that address health care disparities* and social determinants of health."
+   },
+   "7D23A": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider  by designing and implementing strategies to improve safety in the health care setting as an\nindividual and as a member of the interprofessional health care team."
+   },
+   "7D23B": {
+      "Description": "Assess, document, and minimize safety risks of individuals and the health care provider following the safety policies and procedures of the facility."
+   },
+   "7D24": {
+      "Description": "Participate in the financial management of the practice setting, including accurate billing and payment for services rendered."
+   },
+   "7D25": {
+      "Description": "Participate in practice management activities that may include marketing, public relations, regulatory and legal requirements, risk management, staffing, and continuous quality improvement."
+   }
+}
