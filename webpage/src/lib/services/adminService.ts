@@ -8,6 +8,7 @@
  * @module services/adminService
  */
 import { fetchFromAPI } from '../api';
+import { auth } from '../firebase';
 
 /** A user record as returned by the admin users endpoint */
 export interface AdminUser {
@@ -64,11 +65,10 @@ export async function promoteToAdmin(uid: string): Promise<RoleUpdateResponse> {
 		method: 'PUT',
 		body: JSON.stringify({ role: 'admin' })
 	});
-
 	if (!response.success) {
 		throw new Error(response.message || 'Failed to promote user');
 	}
-
+	await auth.currentUser?.getIdToken(true);
 	return response;
 }
 
@@ -82,11 +82,11 @@ export async function demoteToViewer(uid: string): Promise<RoleUpdateResponse> {
 		method: 'PUT',
 		body: JSON.stringify({ role: 'viewer' })
 	});
-
 	if (!response.success) {
 		throw new Error(response.message || 'Failed to demote user');
 	}
-
+	// Force refresh token so new role takes effect immediately
+	await auth.currentUser?.getIdToken(true);
 	return response;
 }
 

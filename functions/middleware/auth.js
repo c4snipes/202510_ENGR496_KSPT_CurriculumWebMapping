@@ -46,48 +46,33 @@ export async function verifyToken(req, res, next) {
     // Role from custom claims first
     let userRole = decodedToken.role;
 
-    // Fallback: check Firestore Users collection if no custom claim
-    if (!userRole) {
-      const db = admin.firestore();
-      const usersSnap = await db
-        .collection("Users")
-        .where("email", "==", decodedToken.email)
-        .limit(1)
-        .get();
+if (!userRole) {
+  // Only hit Firestore if the custom claim is missing
+  const db = admin.firestore();
+  const usersSnap = await db
+    .collection("Users")
+    .where("email", "==", decodedToken.email)
+    .limit(1)
+    .get();
 
-      if (!usersSnap.empty) {
-        const docData = usersSnap.docs[0].data();
-        userRole = docData.role || "viewer";
-
-        // Backfill uid if missing on legacy docs
-        if (!docData.uid) {
-          await usersSnap.docs[0].ref.update({ uid: decodedToken.uid });
-        }
-
-        // Sync the custom claim so future requests are fast
-        await admin
-          .auth()
-          .setCustomUserClaims(decodedToken.uid, { role: userRole });
-        console.log(
-          `🔄 Synced role from Firestore: ${decodedToken.email} → ${userRole}`,
-        );
-      } else {
-        // Auto-create Users doc for first-time sign-in
-        userRole = "viewer";
-        await db.collection("Users").add({
-          email: decodedToken.email,
-          uid: decodedToken.uid,
-          role: userRole,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-        await admin
-          .auth()
-          .setCustomUserClaims(decodedToken.uid, { role: userRole });
-        console.log(
-          `📝 Auto-created Users doc: ${decodedToken.email} (viewer)`,
-        );
-      }
+  if (!usersSnap.empty) {
+    const docData = usersSnap.docs[0].data();
+    userRole = docData.role || "viewer";
+    if (!docData.uid) {
+      await usersSnap.docs[0].ref.update({ uid: decodedToken.uid });
     }
+    await admin.auth().setCustomUserClaims(decodedToken.uid, { role: userRole });
+  } else {
+    userRole = "viewer";
+    await db.collection("Users").add({
+      email: decodedToken.email,
+      uid: decodedToken.uid,
+      role: userRole,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    await admin.auth().setCustomUserClaims(decodedToken.uid, { role: userRole });
+  }
+}
 
     // Attach user info to request object
     req.user = {
@@ -198,8 +183,7 @@ export async function optionalAuth(req, res, next) {
   try {
     const token = authHeader.split("Bearer ")[1];
     const decodedToken = await admin.auth().verifyIdToken(token);
-
-    let userRole = decodedToken.role;
+    let userRole = decodedToken.role; 
 
     // Fallback: check Firestore Users collection if no custom claim
     if (!userRole) {
