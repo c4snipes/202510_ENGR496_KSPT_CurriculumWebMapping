@@ -208,7 +208,6 @@
 	let showThresholds = $state(false);
 	let thresholdSaved = $state(false);
 
-
 	let isResizing = $state(false);
 	let resizeStartX = $state(0);
 	let resizeStartWidth = $state(0);

@@ -12,7 +12,7 @@
           "quote": "Demonstrate beginning clinical reasoning and decision-making skills, including basic judgments about examination findings."
         }
       ],
-      "rationale": "The course objective explicitly requires students to make judgments based on examination findings, which is the core of this standard."
+      "rationale": "The syllabus has a learning objective that explicitly requires students to make \"basic judgments about examination findings,\" which directly aligns with this standard."
     },
     {
       "code": "7D3",
@@ -24,7 +24,7 @@
           "quote": "...diagnosis of impairments, activity limitations, and participation restrictions (according to the ICY model) as key components within in scope of physical therapist practice."
         }
       ],
-      "rationale": "The syllabus requires students to use the ICF framework (noted as ICY, likely a typo) to diagnose impairments, activity limitations, and participation restrictions."
+      "rationale": "A course objective requires students to use the concepts of impairments, activity limitations, and participation restrictions, which are the core components of this standard."
     },
     {
       "code": "7D4",
@@ -36,7 +36,7 @@
           "quote": "Use the examination findings and basic clinical reasoning to begin the process of identifying physical therapy diagnoses and prognoses."
         }
       ],
-      "rationale": "A course objective is for students to use examination findings and clinical reasoning to begin identifying physical therapy diagnoses."
+      "rationale": "A learning objective explicitly states that students will use examination findings to begin identifying physical therapy diagnoses."
     },
     {
       "code": "7D5",
@@ -49,34 +49,22 @@
         },
         {
           "chunk_id": "c001",
-          "quote": "...to begin the process of identifying physical therapy diagnoses and prognoses."
+          "quote": "...begin the process of identifying physical therapy diagnoses and prognoses."
         }
       ],
-      "rationale": "The course objectives require students to create patient goals with appropriate time frames and to identify prognoses, which are key components of this standard."
-    },
-    {
-      "code": "7D6",
-      "description": "Establish a safe and effective plan of care in collaboration with appropriate parties of interest, including patients and clients, caregivers, payers, other professionals, and other appropriate individuals.",
-      "confidence": "medium",
-      "evidence": [
-        {
-          "chunk_id": "c001",
-          "quote": "Develop effective, organized oral and written communication... with appropriate persons including patients/clients, families, caregivers, practitioners, and payers."
-        }
-      ],
-      "rationale": "The syllabus requires students to communicate findings with patients, families, caregivers, and payers, which is a key collaborative element in establishing a plan of care."
+      "rationale": "The syllabus includes learning objectives for creating measurable goals with time frames and for identifying patient prognoses, directly matching the standard's requirements."
     },
     {
       "code": "7D10C",
       "description": "Select and perform physical therapy interventions for neurological conditions to achieve patient and client goals and outcomes.",
-      "confidence": "medium",
+      "confidence": "high",
       "evidence": [
         {
           "chunk_id": "c006",
           "quote": "Neurologic Case Studies Lab"
         }
       ],
-      "rationale": "The course schedule includes a lab focused on neurologic case studies, indicating the application of patient care skills to this population."
+      "rationale": "The course schedule explicitly includes a \"Neurologic Case Studies Lab,\" indicating that students will learn and practice interventions for neurological conditions."
     },
     {
       "code": "7D10D",
@@ -84,39 +72,15 @@
       "confidence": "high",
       "evidence": [
         {
-          "chunk_id": "c001",
-          "quote": "...techniques specific to patient care skills, including bed mobility, transfers, locomotion, and wheelchair/assistive device management."
-        },
-        {
           "chunk_id": "c006",
           "quote": "Orthopedic Case Studies Lab"
-        }
-      ],
-      "rationale": "The course focuses on foundational interventions like bed mobility and transfers, and the schedule includes a lab specifically for orthopedic case studies."
-    },
-    {
-      "code": "7D11",
-      "description": "Monitor and adjust the plan of care to optimize patient or client health outcomes.",
-      "confidence": "medium",
-      "evidence": [
+        },
         {
           "chunk_id": "c001",
-          "quote": "Modify patient care techniques when the ideal technique is not practical."
+          "quote": "...techniques specific to patient care skills, including bed mobility, transfers, locomotion, and wheelchair/assistive device management."
         }
       ],
-      "rationale": "A course objective requires students to modify patient care techniques based on practical considerations, which is a form of adjusting the plan of care."
-    },
-    {
-      "code": "7D13",
-      "description": "Educate others, using teaching methods that are commensurate with the needs of the learner, including participation in the clinical education of students. Incorporate cultural humility* and social determinants of health when providing patient and/or caregiver education.",
-      "confidence": "low",
-      "evidence": [
-        {
-          "chunk_id": "c001",
-          "quote": "Develop effective, organized oral and written communication... with appropriate persons including patients/clients, families, caregivers..."
-        }
-      ],
-      "rationale": "The syllabus requires communication with patients and caregivers, which is a foundational component of patient education, although education itself is not explicitly named as an objective."
+      "rationale": "The course schedule includes an \"Orthopedic Case Studies Lab\" and covers fundamental interventions such as bed mobility, transfers, and locomotion."
     },
     {
       "code": "7D15",
@@ -129,22 +93,10 @@
         },
         {
           "chunk_id": "c001",
-          "quote": "Develop effective, organized oral and written communication of examination findings and clinical impressions..."
+          "quote": "Develop effective, organized oral and written communication of examination findings and clinical impressions with appropriate persons..."
         }
       ],
-      "rationale": "The course includes \"Mini SOAP Note Assignments\" and an objective on developing written communication of findings, which are direct applications of documentation skills."
-    },
-    {
-      "code": "7D22",
-      "description": "Provide physical therapy services that address health care disparities* and social determinants of health.",
-      "confidence": "medium",
-      "evidence": [
-        {
-          "chunk_id": "c001",
-          "quote": "...recognize personal, cultural, and biopsychosocial characteristics that may influence the effectiveness of patient/therapist interactions."
-        }
-      ],
-      "rationale": "The syllabus requires students to recognize how biopsychosocial characteristics influence patient interactions, which aligns with understanding social determinants of health."
+      "rationale": "The syllabus lists \"Mini SOAP Note Assignments\" as a graded evaluation method, directly addressing the requirement to complete documentation."
     },
     {
       "code": "7D23A",
@@ -154,9 +106,13 @@
         {
           "chunk_id": "c001",
           "quote": "Practice skills in a safe manner, minimizing risk to patients and others with all patient care skills..."
+        },
+        {
+          "chunk_id": "c002",
+          "quote": "Students should be mindful of safe practices in classroom and laboratory settings..."
         }
       ],
-      "rationale": "A primary course objective is to practice skills safely to minimize risk to patients and others, directly addressing this standard."
+      "rationale": "A content learning objective specifically requires students to practice skills in a safe manner to minimize risk, which is the core of this standard."
     }
   ]
 }

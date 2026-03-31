@@ -1,0 +1,16 @@
+.git
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+.env
+review_report*.pdf
+review_report*.html
+review_report*.csv
+review_report*.md
+review_report*.txt
+final_mapped_pretty.html
+final_mapped_pretty.pdf
+tmp_test.txt
