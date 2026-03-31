@@ -160,3 +160,21 @@ export async function logout(): Promise<void> {
 		}));
 	}
 }
+
+// Auto-refresh token when tab becomes visible again (fixes stale role in other tabs)
+if (typeof document !== 'undefined') {
+	document.addEventListener('visibilitychange', async () => {
+		if (document.visibilityState === 'visible') {
+			const currentUser = auth.currentUser;
+			if (currentUser) {
+				const idTokenResult = await currentUser.getIdTokenResult(true);
+				const role = (idTokenResult.claims.role as UserRole) || 'viewer';
+				authStore.update((state) => ({
+					...state,
+					token: idTokenResult.token,
+					role
+				}));
+			}
+		}
+	});
+}
