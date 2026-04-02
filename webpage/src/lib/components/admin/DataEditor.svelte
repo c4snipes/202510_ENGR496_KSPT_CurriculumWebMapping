@@ -20,13 +20,25 @@
 -->
 
 <script lang="ts">
+  import { onMount } from "svelte";
   import "./admin.css";
   import "./DataEditor.css";
   import { authStore } from "$lib/stores/auth";
-  import { API_BASE, fetchFromAPI } from "$lib/api";
+  import {
+    API_BASE,
+    buildAuthenticatedApiHeaders,
+    clearStoredGeminiApiKey,
+    fetchFromAPI,
+    getStoredGeminiApiKey,
+    getStoredGeminiApiKeyMode,
+    type GeminiApiKeyMode,
+    setStoredGeminiApiKey,
+    setStoredGeminiApiKeyMode,
+  } from "$lib/api";
   import { logger } from "$lib/utils/logger";
   import Pagination from "$lib/components/ui/Pagination.svelte";
   import KeyAlertsPanel from "./KeyAlertsPanel.svelte";
+  import AiMapping from "./AiMapping.svelte";
   import { setAdminNav } from '$lib/stores/adminNav.svelte';
 
   import {
@@ -46,13 +58,18 @@
 
   type DataType =
     | "curriculum"
+    | "courseReview"
     | "standards"
-    | "csvUpload"
-    | "capteUpload"
-    | "aiMappings"
-    | "syllabusUpload";
+    | "uploads"
+    | "aiMappings";
+
+  type UploadImportType = "csvUpload" | "capteUpload" | "syllabusUpload";
+
+  const ALLOWED_SYLLABUS_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
+  const MAX_SYLLABUS_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 
   let activeDataType: DataType = $state("curriculum");
+  let activeUploadType: UploadImportType = $state("csvUpload");
   let courses: any[] = $state([]);
   let objectives: any[] = $state([]);
   let standards: any[] = $state([]);
@@ -88,8 +105,17 @@
   let capteClearExisting = $state(false);
 
   // Syllabus upload state
+  let syllabusUploadInputEl = $state<HTMLInputElement | null>(null);
   let syllabusFiles: File[] = $state([]);
   let syllabusUploading = $state(false);
+  let syllabusUploadStatusMessage = $state<string | null>(null);
+  let syllabusUploadErrorMessage = $state<string | null>(null);
+  let syllabusGeminiApiKeyInput = $state("");
+  let syllabusGeminiApiKeyStatusMessage = $state<string | null>(null);
+  let syllabusGeminiApiKeyErrorMessage = $state<string | null>(null);
+  let syllabusHasSavedGeminiApiKey = $state(false);
+  let showSyllabusGeminiApiKey = $state(false);
+  let syllabusGeminiApiKeyMode = $state<GeminiApiKeyMode>("project");
 
   const filteredCourses = $derived(
     searchQuery.trim()
@@ -259,9 +285,209 @@
 
   // Load data when component mounts or data type changes
   $effect(() => {
-    if (activeDataType === "csvUpload" || activeDataType === "capteUpload" || activeDataType === "syllabusUpload") return;
+    if (
+      activeDataType === "courseReview" ||
+      activeDataType === "uploads" ||
+      activeDataType === "aiMappings"
+    ) return;
     loadData(activeDataType);
   });
+
+  onMount(() => {
+    syncStoredSyllabusGeminiApiKey();
+  });
+
+  function getFileExtension(fileName: string): string {
+    const lastDot = fileName.lastIndexOf(".");
+    if (lastDot === -1) return "";
+    return fileName.slice(lastDot + 1).toLowerCase();
+  }
+
+  function formatUploadSize(bytes: number): string {
+    if (bytes >= 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+    }
+    return `${Math.ceil(bytes / 1024)}KB`;
+  }
+
+  function openSyllabusPicker() {
+    syllabusUploadInputEl?.click();
+  }
+
+  function syncStoredSyllabusGeminiApiKey() {
+    const storedKey = getStoredGeminiApiKey();
+    syllabusGeminiApiKeyInput = storedKey;
+    syllabusHasSavedGeminiApiKey = storedKey.length > 0;
+    syllabusGeminiApiKeyMode =
+      storedKey.length > 0 ? getStoredGeminiApiKeyMode() : "project";
+  }
+
+  function saveSyllabusGeminiApiKey() {
+    const trimmedKey = syllabusGeminiApiKeyInput.trim();
+    if (!trimmedKey) {
+      syllabusGeminiApiKeyErrorMessage = "Paste a Gemini API key before saving it.";
+      syllabusGeminiApiKeyStatusMessage = null;
+      return;
+    }
+
+    setStoredGeminiApiKey(trimmedKey);
+    setStoredGeminiApiKeyMode("custom");
+    syllabusGeminiApiKeyInput = trimmedKey;
+    syllabusHasSavedGeminiApiKey = true;
+    syllabusGeminiApiKeyMode = "custom";
+    syllabusGeminiApiKeyStatusMessage =
+      "Custom AI key saved in this browser. It is now selected for new course-objective and syllabus analysis started from here.";
+    syllabusGeminiApiKeyErrorMessage = null;
+    showSyllabusGeminiApiKey = false;
+  }
+
+  function updateSyllabusGeminiApiKeyMode(mode: GeminiApiKeyMode) {
+    if (mode === "custom" && !syllabusHasSavedGeminiApiKey) {
+      syllabusGeminiApiKeyErrorMessage =
+        "Save a personal Gemini key first before switching to it.";
+      syllabusGeminiApiKeyStatusMessage = null;
+      syllabusGeminiApiKeyMode = "project";
+      return;
+    }
+
+    syllabusGeminiApiKeyMode = mode;
+    setStoredGeminiApiKeyMode(mode);
+    syllabusGeminiApiKeyErrorMessage = null;
+    syllabusGeminiApiKeyStatusMessage =
+      mode === "custom"
+        ? "New course-objective and syllabus analysis from this browser will use your saved personal key."
+        : "New course-objective and syllabus analysis from this browser will use the project backend key.";
+  }
+
+  function clearSyllabusGeminiApiKeySetting() {
+    clearStoredGeminiApiKey();
+    syllabusGeminiApiKeyInput = "";
+    syllabusHasSavedGeminiApiKey = false;
+    syllabusGeminiApiKeyMode = "project";
+    syllabusGeminiApiKeyStatusMessage =
+      "Saved personal key removed. New course-objective and syllabus analysis from this browser will use the project backend key.";
+    syllabusGeminiApiKeyErrorMessage = null;
+    showSyllabusGeminiApiKey = false;
+  }
+
+  function clearSyllabusSelection() {
+    syllabusFiles = [];
+    syllabusUploadStatusMessage = null;
+    syllabusUploadErrorMessage = null;
+    if (syllabusUploadInputEl) syllabusUploadInputEl.value = "";
+  }
+
+  function removeSyllabusFile(index: number) {
+    syllabusFiles = syllabusFiles.filter((_, fileIndex) => fileIndex !== index);
+    if (syllabusFiles.length === 0) {
+      syllabusUploadStatusMessage = null;
+    }
+  }
+
+  function handleSyllabusFileSelected(event: Event) {
+    const input = event.currentTarget as HTMLInputElement | null;
+    const files = Array.from(input?.files ?? []);
+
+    syllabusUploadStatusMessage = null;
+    syllabusUploadErrorMessage = null;
+
+    if (files.length === 0) return;
+
+    const invalidByType = files.filter(
+      (file) => !ALLOWED_SYLLABUS_EXTENSIONS.has(getFileExtension(file.name)),
+    );
+    if (invalidByType.length > 0) {
+      const invalidNames = invalidByType.map((file) => file.name).join(", ");
+      syllabusUploadErrorMessage =
+        `Unsupported file type: ${invalidNames}. Allowed: PDF, DOC, DOCX.`;
+      if (input) input.value = "";
+      return;
+    }
+
+    const invalidBySize = files.filter(
+      (file) => file.size > MAX_SYLLABUS_UPLOAD_SIZE_BYTES,
+    );
+    if (invalidBySize.length > 0) {
+      const oversizedFiles = invalidBySize
+        .map((file) => `${file.name} (${formatUploadSize(file.size)})`)
+        .join(", ");
+      syllabusUploadErrorMessage =
+        `File too large: ${oversizedFiles}. Max size is 10MB per file.`;
+      if (input) input.value = "";
+      return;
+    }
+
+    syllabusFiles = [...syllabusFiles, ...files];
+    if (input) input.value = "";
+  }
+
+  async function getUploadErrorMessage(response: Response): Promise<string> {
+    const responseUrl = response.url || `${API_BASE}/admin/uploads`;
+    try {
+      const payload = await response.json();
+      return (
+        payload.message ||
+        payload.error ||
+        `Upload failed (HTTP ${response.status}) at ${responseUrl}.`
+      );
+    } catch {
+      return `Upload failed (HTTP ${response.status}) at ${responseUrl}.`;
+    }
+  }
+
+  async function submitSyllabusFiles() {
+    if (syllabusFiles.length === 0 || syllabusUploading) return;
+
+    const uploadHeaders = await buildAuthenticatedApiHeaders("/admin/uploads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!uploadHeaders.has("Authorization")) {
+      syllabusUploadErrorMessage =
+        "Authentication token expired. Refresh the page and try again.";
+      return;
+    }
+
+    syllabusUploading = true;
+    syllabusUploadStatusMessage = null;
+    syllabusUploadErrorMessage = null;
+
+    try {
+      for (let i = 0; i < syllabusFiles.length; i += 1) {
+        const file = syllabusFiles[i];
+        syllabusUploadStatusMessage =
+          `Uploading ${i + 1}/${syllabusFiles.length}: ${file.name}`;
+
+        const fileContentBase64 = await fileToBase64(file);
+        const response = await fetch(`${API_BASE}/admin/uploads`, {
+          method: "POST",
+          headers: uploadHeaders,
+          body: JSON.stringify({
+            fileName: file.name,
+            mimeType: file.type,
+            fileContentBase64,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(await getUploadErrorMessage(response));
+        }
+      }
+
+      syllabusUploadStatusMessage =
+        `Uploaded ${syllabusFiles.length} file${syllabusFiles.length === 1 ? "" : "s"} successfully. Open Syllabus Review once processing finishes to review the queue.`;
+      syllabusFiles = [];
+      if (syllabusUploadInputEl) syllabusUploadInputEl.value = "";
+    } catch (err: any) {
+      syllabusUploadErrorMessage = err?.message || "Upload failed.";
+      logger.error("Syllabus upload failed:", err);
+    } finally {
+      syllabusUploading = false;
+    }
+  }
 
   // Fetches courses + standards from API, normalizes Objectives arrays
   // (handles both array and object shapes from Firestore), and timestamps the load
@@ -577,8 +803,14 @@
       return;
     }
 
-    const token = $authStore.token;
-    if (!token) {
+    const csvHeaders = await buildAuthenticatedApiHeaders("/courses/import-csv", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!csvHeaders.has("Authorization")) {
       error = "Authentication token expired. Please refresh the page.";
       return;
     }
@@ -590,10 +822,7 @@
     try {
       const response = await fetch(`${API_BASE}/courses/import-csv`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers: csvHeaders,
         body: JSON.stringify({ courses: csvPreviewCourses }),
       });
 
@@ -825,22 +1054,26 @@
         if (!formData.CourseName?.trim()) { error = 'Course Name is required.'; saving = false; return; }
       }
 
-      const token = $authStore.token;
-      if (!token) throw new Error("Not authenticated");
-
       const endpoint = getEndpoint(modalType);
 
       // For objectives, the URL uses course_id (parent doc) instead of objective doc ID
       let url: string;
+      let endpointPath: string;
       if (modalType === 'objective') {
         const courseId = formData.course_id || editingItem?._course_id;
+        endpointPath = modalMode === "create"
+          ? `${endpoint}`
+          : `${endpoint}/${courseId}`;
         url = modalMode === "create"
-          ? `${API_BASE}${endpoint}`
-          : `${API_BASE}${endpoint}/${courseId}`;
+          ? `${API_BASE}${endpointPath}`
+          : `${API_BASE}${endpointPath}`;
       } else {
+        endpointPath = modalMode === "create"
+          ? `${endpoint}`
+          : `${endpoint}/${editingItem.id}`;
         url = modalMode === "create"
-          ? `${API_BASE}${endpoint}`
-          : `${API_BASE}${endpoint}/${editingItem.id}`;
+          ? `${API_BASE}${endpointPath}`
+          : `${API_BASE}${endpointPath}`;
       }
 
       // Extract only canonical fields to avoid leaking alias/internal fields to Firestore
@@ -868,6 +1101,17 @@
         };
       }
 
+      const saveHeaders = await buildAuthenticatedApiHeaders(endpointPath, {
+        method: modalMode === "create" ? "POST" : "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!saveHeaders.has("Authorization")) {
+        throw new Error("Not authenticated");
+      }
+
       logger.info(`Saving ${modalType}:`, {
         url,
         method: modalMode === "create" ? "POST" : "PUT",
@@ -876,10 +1120,7 @@
 
       const response = await fetch(url, {
         method: modalMode === "create" ? "POST" : "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers: saveHeaders,
         body: JSON.stringify(saveData),
       });
 
@@ -1068,7 +1309,14 @@
       class:active={activeDataType === "curriculum"}
       onclick={() => (activeDataType = "curriculum")}
     >
-      Courses & Objectives
+      Course Objectives Review
+    </button>
+    <button
+      class="tab"
+      class:active={activeDataType === "courseReview"}
+      onclick={() => (activeDataType = "courseReview")}
+    >
+      Course Review
     </button>
     <button
       class="tab"
@@ -1079,36 +1327,22 @@
     </button>
     <button
       class="tab"
-      class:active={activeDataType === "csvUpload"}
-      onclick={() => (activeDataType = "csvUpload")}
+      class:active={activeDataType === "uploads"}
+      onclick={() => (activeDataType = "uploads")}
     >
-      CSV Upload
-    </button>
-    <button
-      class="tab"
-      class:active={activeDataType === "capteUpload"}
-      onclick={() => (activeDataType = "capteUpload")}
-    >
-      CAPTE Standards Upload
+      Uploads & Imports
     </button>
     <button
       class="tab"
       class:active={activeDataType === "aiMappings"}
       onclick={() => (activeDataType = "aiMappings")}
     >
-      AI Mappings Review
-    </button>
-    <button
-      class="tab"
-      class:active={activeDataType === "syllabusUpload"}
-      onclick={() => (activeDataType = "syllabusUpload")}
-    >
-      Syllabus Upload
+      Syllabus Review
     </button>
   </div>
 
   <!-- Actions Bar -->
-  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload" && activeDataType !== "syllabusUpload"}
+  {#if activeDataType !== "courseReview" && activeDataType !== "uploads" && activeDataType !== "aiMappings"}
     <div class="actions-bar">
       <div class="left-actions">
         <span class="tooltip-wrapper" data-tooltip="Refresh Data — Fetches the latest data from the server. Your filters and current view stay the same.">
@@ -1155,17 +1389,13 @@
           <button class="add-btn" onclick={() => openCreateModal("standard")}
             >+ Add Standard</button
           >
-        {:else if activeDataType === "aiMappings"}
-          <button class="add-btn" onclick={() => openCreateModal("aiMapping")}
-            >+ Add Mapping</button
-          >
         {/if}
       </div>
     </div>
   {/if}
 
   <!-- Search -->
-  {#if activeDataType !== "csvUpload" && activeDataType !== "capteUpload" && activeDataType !== "syllabusUpload"}
+  {#if activeDataType !== "courseReview" && activeDataType !== "uploads" && activeDataType !== "aiMappings"}
     <div class="search-bar">
       <input
         type="text"
@@ -1186,7 +1416,7 @@
   {/if}
 
   <!-- Alert Cards -->
-  {#if courses.length > 0 && standards.length > 0}
+  {#if courses.length > 0 && standards.length > 0 && activeDataType !== "courseReview" && activeDataType !== "aiMappings"}
     <div class="alert-cards">
       {#each metricsOutput.metrics as metric}
         {@const metricTotal = metric.key.startsWith('m4') || metric.key.startsWith('m5')
@@ -1225,7 +1455,7 @@
     <div class="message success">{successMessage}</div>
   {/if}
 
-  {#if dataStaleWarning && !loading && activeDataType !== "csvUpload" && activeDataType !== "capteUpload"}
+  {#if dataStaleWarning && !loading && activeDataType !== "courseReview" && activeDataType !== "uploads" && activeDataType !== "aiMappings"}
     <div class="message warning">
       ⚠️ Data loaded over 5 minutes ago.
       <button
@@ -1243,6 +1473,16 @@
       <div class="loading-state">
         <div class="spinner"></div>
         <p>Loading {activeDataType}...</p>
+      </div>
+    {:else if activeDataType === "courseReview"}
+      <div class="section">
+        <h3 class="admin-section-title">Course Review</h3>
+        <p class="section-hint">
+          This area is ready for the course review workflow. It is intentionally empty for now.
+        </p>
+        <div class="empty-state">
+          <p>Course Review is coming next.</p>
+        </div>
       </div>
     {:else if activeDataType === "curriculum"}
       <!-- Courses with Expandable Objectives -->
@@ -1450,284 +1690,334 @@
           />
         {/if}
       </div>
-    {:else if activeDataType === "csvUpload"}
+    {:else if activeDataType === "uploads"}
       <div class="section">
-        <h3 class="admin-section-title">Courses & Objectives CSV Upload</h3>
+        <h3 class="admin-section-title">Uploads & Imports</h3>
         <p class="section-hint">
-          Upload a CSV with columns: <strong>Year</strong>, <strong>Semester</strong>, <strong>Course Code</strong>, <strong>Course Name</strong>, <strong>Course Objective</strong>.
+          Upload the source files that feed the system: course objectives CSVs, CAPTE standards PDFs, and course syllabi.
         </p>
 
-        <div class="csv-upload-controls">
-          <input
-            id="csv-upload-input"
-            type="file"
-            accept=".csv,text/csv"
-            onchange={handleCsvFileSelected}
-            class="file-input-hidden"
-          />
-          <button class="file-pick-btn" onclick={() => document.getElementById('csv-upload-input')?.click()}>
-            <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            Choose CSV File
-          </button>
-          {#if csvPreviewCourses.length > 0}
-            <button class="clear-btn" onclick={clearCsvPreview}>Clear</button>
-            <button
-              class="add-btn"
-              onclick={uploadCsvPreview}
-              disabled={csvUploading}
-            >
-              {csvUploading ? "Uploading..." : "Upload to Firestore"}
-            </button>
-          {/if}
+        <div class="shared-ai-key-panel">
+          <div class="syllabus-key-panel">
+            <div class="syllabus-key-header">
+              <div>
+                <h5 class="syllabus-key-title">AI Key For Course And Syllabus Analysis</h5>
+                <p class="section-hint syllabus-key-hint">
+                  Choose whether uploads and AI remapping started from this browser should use the project backend key or your
+                  own saved Gemini key.
+                </p>
+              </div>
+              <span class:saved={syllabusHasSavedGeminiApiKey} class="syllabus-key-badge">
+                {#if syllabusGeminiApiKeyMode === "custom" && syllabusHasSavedGeminiApiKey}
+                  Personal key selected
+                {:else if syllabusHasSavedGeminiApiKey}
+                  Project key selected
+                {:else}
+                  Using project key
+                {/if}
+              </span>
+            </div>
+
+            <div class="syllabus-key-mode-row" role="radiogroup" aria-label="AI key source">
+              <button
+                type="button"
+                class:active={syllabusGeminiApiKeyMode === "project"}
+                class="syllabus-key-mode-btn"
+                onclick={() => updateSyllabusGeminiApiKeyMode("project")}
+              >
+                Use Project Backend Key
+              </button>
+              <button
+                type="button"
+                class:active={syllabusGeminiApiKeyMode === "custom"}
+                class="syllabus-key-mode-btn"
+                onclick={() => updateSyllabusGeminiApiKeyMode("custom")}
+                disabled={!syllabusHasSavedGeminiApiKey}
+              >
+                Use My Saved Key
+              </button>
+            </div>
+
+            <div class="syllabus-key-input-row">
+              <input
+                class="syllabus-key-input"
+                type={showSyllabusGeminiApiKey ? "text" : "password"}
+                bind:value={syllabusGeminiApiKeyInput}
+                placeholder="Paste Gemini API key"
+                autocomplete="off"
+                spellcheck={false}
+              />
+              <button
+                class="refresh-btn"
+                type="button"
+                onclick={() => (showSyllabusGeminiApiKey = !showSyllabusGeminiApiKey)}
+              >
+                {showSyllabusGeminiApiKey ? "Hide" : "Show"}
+              </button>
+              <button class="add-btn" type="button" onclick={saveSyllabusGeminiApiKey}>
+                Save Key
+              </button>
+              <button
+                class="clear-btn"
+                type="button"
+                onclick={clearSyllabusGeminiApiKeySetting}
+                disabled={!syllabusHasSavedGeminiApiKey}
+              >
+                Remove Saved Key
+              </button>
+            </div>
+
+            <p class="csv-meta syllabus-key-meta">
+              This applies to course-objectives CSV analysis, objective add/edit remapping, syllabus uploads, file replacements,
+              reruns, edited-copy reruns, and promoted-document reruns started from this browser.
+            </p>
+
+            {#if syllabusGeminiApiKeyErrorMessage}
+              <div class="message error">{syllabusGeminiApiKeyErrorMessage}</div>
+            {/if}
+
+            {#if syllabusGeminiApiKeyStatusMessage}
+              <div class="message success">{syllabusGeminiApiKeyStatusMessage}</div>
+            {/if}
+          </div>
         </div>
 
-        {#if csvFileName}
-          <p class="csv-meta">
-            File: <strong>{csvFileName}</strong> | Parsed rows: {csvRowsParsed} | Courses: {csvPreviewCourses.length}
-          </p>
-        {/if}
-
-        {#if csvParseIssues.length > 0}
-          <div class="csv-issues">
-            <h4>Validation Issues</h4>
-            <ul>
-              {#each csvParseIssues as issue}
-                <li>{issue}</li>
-              {/each}
-            </ul>
-          </div>
-        {/if}
-
-        {#if csvPreviewCourses.length > 0}
-          <div class="data-table-wrapper">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Course ID</th>
-                  <th>Course Name</th>
-                  <th>Timeline</th>
-                  <th>Year</th>
-                  <th>Objectives</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each csvPreviewCourses as course}
-                  <tr>
-                    <td class="code-cell">{course.CourseID}</td>
-                    <td>{course.CourseName}</td>
-                    <td>{course.Timeline || "—"}</td>
-                    <td>{course.Year || "—"}</td>
-                    <td>{Object.keys(course.Objectives || {}).length}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {:else}
-          <div class="empty-state">
-            <p>No CSV loaded yet.</p>
-          </div>
-        {/if}
-      </div>
-    {:else if activeDataType === "capteUpload"}
-      <div class="section">
-        <h3 class="admin-section-title">CAPTE Standards Upload</h3>
-        <p class="section-hint">
-          Upload a CAPTE standards PDF. The file is parsed into JSON and imported into Firestore collection <strong>Test_Capte</strong>.
-        </p>
-
-        <div class="csv-upload-controls">
-          <input
-            id="capte-upload-input"
-            type="file"
-            accept=".pdf,application/pdf"
-            onchange={handleCaptePdfSelected}
-            class="file-input-hidden"
-          />
-          <button class="file-pick-btn" onclick={() => document.getElementById('capte-upload-input')?.click()}>
-            <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            Choose PDF File
+        <div class="upload-type-tabs">
+          <button
+            class="tab"
+            class:active={activeUploadType === "csvUpload"}
+            onclick={() => (activeUploadType = "csvUpload")}
+          >
+            Course Objectives CSV
           </button>
-          {#if captePdfFile}
-            <button class="clear-btn" onclick={clearCaptePdfSelection}>Clear</button>
-            <button
-              class="add-btn"
-              onclick={uploadCaptePdf}
-              disabled={capteUploading}
-            >
-              {capteUploading ? "Uploading..." : "Upload & Import"}
-            </button>
-          {/if}
+          <button
+            class="tab"
+            class:active={activeUploadType === "capteUpload"}
+            onclick={() => (activeUploadType = "capteUpload")}
+          >
+            CAPTE Standards PDF
+          </button>
+          <button
+            class="tab"
+            class:active={activeUploadType === "syllabusUpload"}
+            onclick={() => (activeUploadType = "syllabusUpload")}
+          >
+            Syllabus Upload
+          </button>
         </div>
 
-        {#if captePdfFileName}
-          <p class="csv-meta">File: <strong>{captePdfFileName}</strong></p>
-          <div class="csv-upload-controls" style="padding-top: 0;">
-            <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #374151;">
-              <input type="checkbox" bind:checked={capteClearExisting} />
-              Clear existing documents in <strong>Test_Capte</strong> before import
-            </label>
+        {#if activeUploadType === "csvUpload"}
+          <div class="upload-panel">
+            <h4 class="admin-section-title upload-panel-title">Courses & Objectives CSV Upload</h4>
+            <p class="section-hint">
+              Upload a CSV with columns: <strong>Year</strong>, <strong>Semester</strong>, <strong>Course Code</strong>, <strong>Course Name</strong>, <strong>Course Objective</strong>.
+            </p>
+
+            <div class="csv-upload-controls">
+              <input
+                id="csv-upload-input"
+                type="file"
+                accept=".csv,text/csv"
+                onchange={handleCsvFileSelected}
+                class="file-input-hidden"
+              />
+              <button class="file-pick-btn" onclick={() => document.getElementById('csv-upload-input')?.click()}>
+                <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Choose CSV File
+              </button>
+              {#if csvPreviewCourses.length > 0}
+                <button class="clear-btn" onclick={clearCsvPreview}>Clear</button>
+                <button
+                  class="add-btn"
+                  onclick={uploadCsvPreview}
+                  disabled={csvUploading}
+                >
+                  {csvUploading ? "Uploading..." : "Upload to Firestore"}
+                </button>
+              {/if}
+            </div>
+
+            {#if csvFileName}
+              <p class="csv-meta">
+                File: <strong>{csvFileName}</strong> | Parsed rows: {csvRowsParsed} | Courses: {csvPreviewCourses.length}
+              </p>
+            {/if}
+
+            {#if csvParseIssues.length > 0}
+              <div class="csv-issues">
+                <h4>Validation Issues</h4>
+                <ul>
+                  {#each csvParseIssues as issue}
+                    <li>{issue}</li>
+                  {/each}
+                </ul>
+              </div>
+            {/if}
+
+            {#if csvPreviewCourses.length > 0}
+              <div class="data-table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Course ID</th>
+                      <th>Course Name</th>
+                      <th>Timeline</th>
+                      <th>Year</th>
+                      <th>Objectives</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {#each csvPreviewCourses as course}
+                      <tr>
+                        <td class="code-cell">{course.CourseID}</td>
+                        <td>{course.CourseName}</td>
+                        <td>{course.Timeline || "—"}</td>
+                        <td>{course.Year || "—"}</td>
+                        <td>{Object.keys(course.Objectives || {}).length}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            {:else}
+              <div class="empty-state">
+                <p>No CSV loaded yet.</p>
+              </div>
+            {/if}
           </div>
-        {:else}
-          <div class="empty-state">
-            <p>No PDF selected yet.</p>
+        {:else if activeUploadType === "capteUpload"}
+          <div class="upload-panel">
+            <h4 class="admin-section-title upload-panel-title">CAPTE Standards Upload</h4>
+            <p class="section-hint">
+              Upload a CAPTE standards PDF. The file is parsed into JSON and imported into Firestore collection <strong>Test_Capte</strong>.
+            </p>
+
+            <div class="csv-upload-controls">
+              <input
+                id="capte-upload-input"
+                type="file"
+                accept=".pdf,application/pdf"
+                onchange={handleCaptePdfSelected}
+                class="file-input-hidden"
+              />
+              <button class="file-pick-btn" onclick={() => document.getElementById('capte-upload-input')?.click()}>
+                <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Choose PDF File
+              </button>
+              {#if captePdfFile}
+                <button class="clear-btn" onclick={clearCaptePdfSelection}>Clear</button>
+                <button
+                  class="add-btn"
+                  onclick={uploadCaptePdf}
+                  disabled={capteUploading}
+                >
+                  {capteUploading ? "Uploading..." : "Upload & Import"}
+                </button>
+              {/if}
+            </div>
+
+            {#if captePdfFileName}
+              <p class="csv-meta">File: <strong>{captePdfFileName}</strong></p>
+              <div class="csv-upload-controls" style="padding-top: 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #374151;">
+                  <input type="checkbox" bind:checked={capteClearExisting} />
+                  Clear existing documents in <strong>Test_Capte</strong> before import
+                </label>
+              </div>
+            {:else}
+              <div class="empty-state">
+                <p>No PDF selected yet.</p>
+              </div>
+            {/if}
+          </div>
+        {:else if activeUploadType === "syllabusUpload"}
+          <div class="upload-panel">
+            <h4 class="admin-section-title upload-panel-title">Syllabus Upload</h4>
+            <p class="section-hint">
+              Upload course syllabi as PDF, DOCX, or DOC files. Once processing finishes, review and approve them in <strong>Syllabus Review</strong>.
+            </p>
+
+            <div class="csv-upload-controls">
+              <input
+                bind:this={syllabusUploadInputEl}
+                type="file"
+                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                multiple
+                onchange={handleSyllabusFileSelected}
+                class="file-input-hidden"
+              />
+              <button
+                class="file-pick-btn"
+                onclick={openSyllabusPicker}
+                disabled={syllabusUploading}
+              >
+                <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Select Files
+              </button>
+              <button
+                class="add-btn"
+                onclick={submitSyllabusFiles}
+                disabled={syllabusUploading || syllabusFiles.length === 0}
+              >
+                {syllabusUploading ? "Submitting..." : "Submit PDF/DOCX/DOC"}
+              </button>
+              {#if syllabusFiles.length > 0}
+                <button class="clear-btn" onclick={clearSyllabusSelection} disabled={syllabusUploading}>Clear All</button>
+              {/if}
+            </div>
+
+            {#if syllabusUploadErrorMessage}
+              <div class="message error">{syllabusUploadErrorMessage}</div>
+            {/if}
+
+            {#if syllabusUploadStatusMessage}
+              <div class="message success">{syllabusUploadStatusMessage}</div>
+            {/if}
+
+            {#if syllabusFiles.length > 0}
+              <p class="csv-meta">
+                Selected {syllabusFiles.length} file{syllabusFiles.length === 1 ? "" : "s"} for upload.
+              </p>
+            {/if}
+
+            {#if syllabusFiles.length > 0}
+              <table class="admin-table" style="margin-top: 1rem;">
+                <thead><tr><th>File</th><th>Size</th><th class="actions-col">Actions</th></tr></thead>
+                <tbody>
+                  {#each syllabusFiles as file, i}
+                    <tr>
+                      <td>{file.name}</td>
+                      <td style="color: var(--admin-gray-500)">{formatUploadSize(file.size)}</td>
+                      <td class="actions-cell">
+                        <button class="delete-btn" onclick={() => removeSyllabusFile(i)} disabled={syllabusUploading}>Remove</button>
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            {:else}
+              <div class="empty-state">
+                <p>No syllabi selected yet. Click "Select Files" to add PDF, DOCX, or DOC files.</p>
+              </div>
+            {/if}
           </div>
         {/if}
       </div>
     {:else if activeDataType === "aiMappings"}
-      <div class="section">
-        <h3 class="admin-section-title">
-          AI Mappings Pending Review ({filteredAiMappings.length}{searchQuery
-            ? ` of ${aiMappings.length}`
-            : ""})
-        </h3>
-        <p class="section-hint">
-          Review generated mappings, edit if needed, and approve to move into Finalized_Mappings.
-        </p>
-        {#if aiMappings.length === 0}
-          <div class="empty-state">
-            <p>No AI mappings pending review</p>
-            <button
-              class="add-btn small"
-              onclick={() => openCreateModal("aiMapping")}
-            >
-              Add Mapping Manually
-            </button>
-          </div>
-        {:else}
-          <div class="data-table-wrapper">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Course</th>
-                  <th>Objective</th>
-                  <th>Mapped Standard</th>
-                  <th>Confidence</th>
-                  <th>Source</th>
-                  <th class="actions-col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each paginatedAiMappings as mapping}
-                  <tr>
-                    <td>
-                      <div class="code-cell">{mapping.course_id || "—"}</div>
-                      <div class="section-hint" style="padding: 0; margin: 0;">
-                        {mapping.course_name || "—"}
-                      </div>
-                    </td>
-                    <td class="description-cell">
-                      {mapping.objective_number ? `#${mapping.objective_number} ` : ""}
-                      {mapping.objective_text || "—"}
-                    </td>
-                    <td>
-                      <div class="code-cell">{mapping.standard_code || "—"}</div>
-                      <div class="section-hint" style="padding: 0; margin: 0;">
-                        {mapping.standard_text || "No matched CAPTE text"}
-                      </div>
-                    </td>
-                    <td>{Math.round((mapping.confidence || 0) * 100)}%</td>
-                    <td>{mapping.source || "ai"}</td>
-                    <td class="actions-cell">
-                      <button
-                        class="action-btn save"
-                        onclick={() => approveAiMapping(mapping)}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        class="action-btn edit"
-                        onclick={() => openEditModal(mapping, "aiMapping")}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        class="action-btn delete"
-                        onclick={() => confirmDelete(mapping, "aiMapping")}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-          <Pagination
-            totalItems={filteredAiMappings.length}
-            currentPage={aiMappingsPage}
-            itemsPerPage={aiMappingsPerPage}
-            onPageChange={(page) => (aiMappingsPage = page)}
-            onItemsPerPageChange={(size) => {
-              aiMappingsPerPage = size;
-              aiMappingsPage = 1;
-            }}
-          />
-        {/if}
-      </div>
-    {:else if activeDataType === "syllabusUpload"}
-      <div class="section">
-        <h3 class="admin-section-title">Syllabus Upload</h3>
-        <p class="section-hint">
-          Upload course syllabi as PDF files for reference and analysis.
-        </p>
-
-        <div class="csv-upload-controls">
-          <input
-            id="syllabus-upload-input"
-            type="file"
-            accept=".pdf,application/pdf"
-            multiple
-            onchange={(e) => {
-              const input = e.target as HTMLInputElement;
-              if (input.files) {
-                syllabusFiles = [...syllabusFiles, ...Array.from(input.files)];
-                input.value = '';
-              }
-            }}
-            class="file-input-hidden"
-          />
-          <button class="file-pick-btn" onclick={() => document.getElementById('syllabus-upload-input')?.click()}>
-            <svg class="file-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            Choose PDF Files
-          </button>
-          {#if syllabusFiles.length > 0}
-            <button class="clear-btn" onclick={() => (syllabusFiles = [])}>Clear All</button>
-          {/if}
-        </div>
-
-        {#if syllabusFiles.length > 0}
-          <table class="admin-table" style="margin-top: 1rem;">
-            <thead><tr><th>File</th><th>Size</th><th class="actions-col">Actions</th></tr></thead>
-            <tbody>
-              {#each syllabusFiles as file, i}
-                <tr>
-                  <td>{file.name}</td>
-                  <td style="color: var(--admin-gray-500)">{(file.size / 1024).toFixed(0)} KB</td>
-                  <td class="actions-cell">
-                    <button class="delete-btn" onclick={() => (syllabusFiles = syllabusFiles.filter((_, idx) => idx !== i))}>Remove</button>
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {:else}
-          <div class="empty-state">
-            <p>No syllabi selected yet. Click "Choose PDF Files" to add files.</p>
-          </div>
-        {/if}
+      <div class="section data-editor-ai-review">
+        <AiMapping />
       </div>
     {/if}
   </div>
@@ -1977,6 +2267,139 @@
     color: #6b7280;
     padding: 0 1.5rem;
     margin-bottom: 1rem;
+  }
+
+  .upload-type-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0 1.5rem 1.25rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .shared-ai-key-panel {
+    padding: 0 1.5rem 1.25rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .upload-panel {
+    padding-top: 1.5rem;
+  }
+
+  .upload-panel-title {
+    margin-bottom: 0.35rem;
+  }
+
+  .syllabus-key-panel {
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid #dbe4f0;
+    border-radius: 0.875rem;
+    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  }
+
+  .syllabus-key-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .syllabus-key-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+  }
+
+  .syllabus-key-hint {
+    padding: 0;
+    margin: 0.35rem 0 0;
+  }
+
+  .syllabus-key-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .syllabus-key-badge.saved {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #166534;
+  }
+
+  .syllabus-key-input-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .syllabus-key-mode-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .syllabus-key-mode-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    border-radius: 999px;
+    padding: 0.65rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .syllabus-key-mode-btn:hover:not(:disabled) {
+    border-color: #94a3b8;
+    color: #1f2937;
+  }
+
+  .syllabus-key-mode-btn.active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+
+  .syllabus-key-mode-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .syllabus-key-input {
+    flex: 1 1 320px;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+    color: #111827;
+    background: #ffffff;
+  }
+
+  .syllabus-key-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+  }
+
+  .syllabus-key-meta {
+    margin-top: 0.75rem;
+    margin-bottom: 0;
   }
 
   .data-table-wrapper {

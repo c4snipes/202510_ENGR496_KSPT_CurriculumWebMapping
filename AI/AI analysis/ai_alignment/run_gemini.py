@@ -404,6 +404,7 @@ def upload_outputs_to_gcs(
     bucket_name: str,
     prefix: str,
     run_stamp: str | None = None,
+    metadata_by_name: dict[str, dict[str, str]] | None = None,
 ) -> None:
     try:
         from google.cloud import storage  # type: ignore
@@ -424,6 +425,11 @@ def upload_outputs_to_gcs(
     for path in out_files:
         blob_path = f"{base_prefix}/{path.name}"
         blob = bucket.blob(blob_path)
+        blob.metadata = {
+            str(key): str(value)
+            for key, value in (metadata_by_name or {}).get(path.name, {}).items()
+            if str(key).strip() and str(value).strip()
+        } or None
         blob.upload_from_filename(str(path), content_type="application/json")
         uploaded += 1
         print(f"Uploaded gs://{bucket_name}/{blob_path}")
@@ -559,6 +565,7 @@ def run_admin_upload_mode(
     target_blob: str,
     output_bucket: str,
     output_prefix: str,
+    document_id: str = "",
 ) -> None:
     try:
         from google.cloud import storage  # type: ignore
@@ -575,6 +582,7 @@ def run_admin_upload_mode(
     standards_json = json.dumps(load_standards(), indent=2)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_files: list[pathlib.Path] = []
+    output_metadata_by_name: dict[str, dict[str, str]] = {}
     failures = 0
     run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
@@ -626,13 +634,24 @@ def run_admin_upload_mode(
         else:
             print(f"Completed upload {blob_name} with model {used_model}")
         out_files.append(out_path)
+        output_metadata_by_name[out_path.name] = {
+            "admin_upload_doc_id": document_id,
+            "admin_upload_source_blob": blob_name,
+            "ai_alignment_mode": "admin_upload",
+        }
         time.sleep(0.5)
 
     if not out_files:
         print("No upload files were processed successfully.")
         return
 
-    upload_outputs_to_gcs(out_files, output_bucket, output_prefix, run_stamp=run_stamp)
+    upload_outputs_to_gcs(
+        out_files,
+        output_bucket,
+        output_prefix,
+        run_stamp=run_stamp,
+        metadata_by_name=output_metadata_by_name,
+    )
     if failures:
         print(f"Completed with {failures} failed upload(s).")
     print(f"Processed {len(out_files)} uploaded file(s).")
@@ -678,7 +697,12 @@ def run_local_upload_mode(
 
 def main() -> None:
     env = load_env(ENV_PATH)
-    api_key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY")
+    api_key = (
+        env.get("GEMINI_API_KEY_OVERRIDE")
+        or os.getenv("GEMINI_API_KEY_OVERRIDE")
+        or env.get("GEMINI_API_KEY")
+        or os.getenv("GEMINI_API_KEY")
+    )
     model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
     fallback_models = (
         env.get("GEMINI_FALLBACK_MODELS")
@@ -692,10 +716,11 @@ def main() -> None:
     admin_bucket = env.get("ADMIN_UPLOAD_BUCKET") or os.getenv("ADMIN_UPLOAD_BUCKET", "")
     admin_prefix = env.get("ADMIN_UPLOAD_PREFIX") or os.getenv("ADMIN_UPLOAD_PREFIX") or "admin_uploads/"
     admin_target = env.get("ADMIN_UPLOAD_TARGET_PATH") or os.getenv("ADMIN_UPLOAD_TARGET_PATH", "")
+    admin_document_id = env.get("ADMIN_UPLOAD_DOC_ID") or os.getenv("ADMIN_UPLOAD_DOC_ID", "")
     local_upload_file = env.get("LOCAL_UPLOAD_FILE") or os.getenv("LOCAL_UPLOAD_FILE", "")
 
     if not api_key:
-        print("Missing GEMINI_API_KEY in .env or environment.")
+        print("Missing GEMINI_API_KEY_OVERRIDE or GEMINI_API_KEY in .env or environment.")
         sys.exit(1)
 
     print("Gemini model candidates:", ", ".join(model_candidates))
@@ -722,6 +747,7 @@ def main() -> None:
             target_blob=admin_target,
             output_bucket=output_bucket,
             output_prefix=gcs_prefix,
+            document_id=admin_document_id,
         )
         return
 

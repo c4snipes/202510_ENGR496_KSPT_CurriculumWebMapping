@@ -59,6 +59,14 @@ export function toArray<T>(v: T[] | Record<string, T> | null | undefined): T[] {
 	return [];
 }
 
+function isNonNullRecord(value: unknown): value is Record<string, unknown> {
+	return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
+	return toArray(value as T[] | Record<string, T> | null | undefined).filter((item): item is T => isNonNullRecord(item)) as T[];
+}
+
 // ── Types ──────────────────────────────────────────────────
 /** Severity indicator for a metric — drives color-coding across the UI */
 export type AlertTone = 'good' | 'warn' | 'bad' | 'neutral';
@@ -162,17 +170,17 @@ export function courseLinkedCount(
 	if (clientMappings && code) {
 		const cm = clientMappings.get(code);
 		if (cm) {
-			objectives = toArray(cm.Objectives);
+			objectives = toArray(cm.Objectives).filter((objective) => objective != null);
 		}
 	}
 
 	// Fall back to course objectives if no client mapping found
 	if (objectives.length === 0) {
-		objectives = toArray(course.Objectives);
+		objectives = toArray(course.Objectives).filter((objective) => objective != null);
 	}
 
 	for (const obj of objectives) {
-		const standards = toArray(obj.CAPTEStandards);
+		const standards = toArray((obj as { CAPTEStandards?: string[] | Record<string, string> | null })?.CAPTEStandards);
 		for (const std of standards) {
 			if (std && (!validCodes || validCodes.has(String(std)))) {
 				linkedStandards.add(String(std));
@@ -228,15 +236,19 @@ export function computeMetrics(
 	customThresholds?: Partial<Thresholds> | null,
 	clientMappings?: any[]
 ): MetricsOutput {
-	const t = resolveThresholds(courses, standards, customThresholds);
+	const safeCourses = toRecordArray<Course>(courses);
+	const safeStandards = toRecordArray<CAPTEStandard>(standards);
+	const t = resolveThresholds(safeCourses, safeStandards, customThresholds);
 
 	// Build set of valid standard codes to filter out junk/legacy entries
 	const validCodes = new Set(
-		standards.filter((s) => s.objective_code).map((s) => s.objective_code)
+		safeStandards
+			.filter((s) => s.objective_code)
+			.map((s) => s.objective_code)
 	);
 
 	const totalStandards = validCodes.size || MIN_DIVISOR;
-	const totalCourses = courses.length || MIN_DIVISOR;
+	const totalCourses = safeCourses.length || MIN_DIVISOR;
 
 	// Calculate percentage thresholds as absolute numbers
 	const courseHighCount = Math.ceil((t.courseHighPercent / 100) * totalStandards);
@@ -246,29 +258,29 @@ export function computeMetrics(
 	// Build Client_Mappings lookup for mapping data
 	const clientMappingMap = new Map<string, any>();
 	if (clientMappings && Array.isArray(clientMappings)) {
-		for (const cm of clientMappings) {
-			const code = cm.CourseID ?? cm.id;
+		for (const cm of toRecordArray(clientMappings)) {
+			const code = String((cm as any).CourseID ?? (cm as any).id ?? '').trim();
 			if (code) {
 				clientMappingMap.set(code, {
 					...cm,
-					Objectives: toArray(cm.Objectives)
+					Objectives: toArray((cm as any).Objectives).filter((objective) => objective != null)
 				});
 			}
 		}
 	}
 
-	const unlinked = courses.filter((c) => courseLinkedCount(c, validCodes, clientMappingMap) === 0);
-	const overLinked = courses.filter(
+	const unlinked = safeCourses.filter((c) => courseLinkedCount(c, validCodes, clientMappingMap) === 0);
+	const overLinked = safeCourses.filter(
 		(c) => courseLinkedCount(c, validCodes, clientMappingMap) > courseHighCount
 	);
-	const underLinked = courses.filter((c) => {
+	const underLinked = safeCourses.filter((c) => {
 		const count = courseLinkedCount(c, validCodes, clientMappingMap);
 		return count > 0 && count < courseLowCount;
 	});
 
 	// Standard usage: count how many courses reference each standard
 	const usageMap = new Map<string, number>();
-	for (const c of courses) {
+	for (const c of safeCourses) {
 		// Get objectives from Client_Mappings or course
 		const code = c.CourseID ?? c.id;
 		let objectives: any[] = [];
@@ -276,18 +288,18 @@ export function computeMetrics(
 		if (code) {
 			const cm = clientMappingMap.get(code);
 			if (cm) {
-				objectives = toArray(cm.Objectives);
+				objectives = toArray(cm.Objectives).filter((objective) => objective != null);
 			}
 		}
 
 		if (objectives.length === 0) {
-			objectives = toArray(c.Objectives);
+			objectives = toArray(c.Objectives).filter((objective) => objective != null);
 		}
 
 		// Extract unique CAPTE standards
 		const linkedStandards = new Set<string>();
 		for (const obj of objectives) {
-			const standards = toArray(obj.CAPTEStandards);
+			const standards = toArray((obj as { CAPTEStandards?: string[] | Record<string, string> | null })?.CAPTEStandards);
 			for (const std of standards) {
 				if (std && validCodes.has(String(std))) {
 					linkedStandards.add(String(std));
@@ -300,10 +312,10 @@ export function computeMetrics(
 		}
 	}
 
-	const overUsed = standards.filter(
+	const overUsed = safeStandards.filter(
 		(s) => (usageMap.get(s.objective_code ?? '') ?? 0) > standardHighCount
 	);
-	const unused = standards.filter((s) => (usageMap.get(s.objective_code ?? '') ?? 0) === 0);
+	const unused = safeStandards.filter((s) => (usageMap.get(s.objective_code ?? '') ?? 0) === 0);
 
 	const tone = (val: number, warnAt: number): AlertTone =>
 		val === 0 ? 'good' : val >= warnAt ? 'bad' : 'warn';
@@ -350,7 +362,7 @@ export function computeMetrics(
 	return {
 		metrics,
 		thresholds: t,
-		totalCourses: courses.length,
+		totalCourses: safeCourses.length,
 		totalValidStandards: validCodes.size
 	};
 }
@@ -394,26 +406,27 @@ export function classifyStandard(
 	clientMappings?: Map<string, any>
 ): AlertTone {
 	const sid = standard.objective_code ?? '';
+	const safeCourses = toRecordArray<Course>(courses);
 
 	// Count how many courses link to this standard (using Client_Mappings when available)
 	let usage = 0;
-	for (const c of courses) {
+	for (const c of safeCourses) {
 		const code = c.CourseID ?? (c as any).id;
 		let objectives: any[] = [];
 
 		if (clientMappings && code) {
 			const cm = clientMappings.get(code);
 			if (cm) {
-				objectives = toArray(cm.Objectives);
+				objectives = toArray(cm.Objectives).filter((objective) => objective != null);
 			}
 		}
 
 		if (objectives.length === 0) {
-			objectives = toArray(c.Objectives);
+			objectives = toArray(c.Objectives).filter((objective) => objective != null);
 		}
 
 		for (const obj of objectives) {
-			const stds = toArray(obj.CAPTEStandards);
+			const stds = toArray((obj as { CAPTEStandards?: string[] | Record<string, string> | null })?.CAPTEStandards);
 			for (const std of stds) {
 				if (String(std) === String(sid)) {
 					usage++;
@@ -426,7 +439,7 @@ export function classifyStandard(
 	if (usage === 0) return 'bad';
 
 	const standardHighCount = Math.ceil(
-		(thresholds.standardHighPercent / 100) * (courses.length || MIN_DIVISOR)
+		(thresholds.standardHighPercent / 100) * (safeCourses.length || MIN_DIVISOR)
 	);
 	if (usage > standardHighCount) return 'warn';
 	return 'good';

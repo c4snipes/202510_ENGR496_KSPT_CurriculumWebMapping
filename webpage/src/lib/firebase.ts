@@ -7,15 +7,20 @@
  *
  * @module firebase
  */
-import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
 import { env } from '$env/dynamic/public';
+
+const USE_FIREBASE_EMULATORS =
+	String(env.PUBLIC_USE_FIREBASE_EMULATORS || '')
+		.trim()
+		.toLowerCase() === 'true' || env.PUBLIC_USE_FIREBASE_EMULATORS === '1';
 
 // Public Firebase config — these are NOT secrets; they ship to every browser.
 // Env vars override when set (e.g. in CI or for a custom Firebase project).
 const firebaseConfig = {
 	apiKey: env.PUBLIC_FIREBASE_API_KEY || 'AIzaSyCOnj38Tt7gOjSfNxtCfJ5PKi4SZdTKDo8',
-	authDomain: import.meta.env.DEV
+	authDomain: USE_FIREBASE_EMULATORS
 		? 'localhost'
 		: (env.PUBLIC_FIREBASE_AUTH_DOMAIN || 'engr49x-kspt.firebaseapp.com'),
 	projectId: env.PUBLIC_FIREBASE_PROJECT_ID || 'engr49x-kspt'
@@ -28,13 +33,14 @@ if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.proj
 // Log configuration in development
 if (import.meta.env.DEV) {
 	console.log('[Firebase] Project ID:', firebaseConfig.projectId);
+	console.log('[Firebase] Emulator mode:', USE_FIREBASE_EMULATORS ? 'enabled' : 'disabled');
 }
 
-// Initialize Firebase
-export const app: FirebaseApp = initializeApp(firebaseConfig);
+// Reuse the existing app during local HMR to avoid duplicate-app crashes.
+export const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth: Auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-if (import.meta.env.DEV) {
+if (USE_FIREBASE_EMULATORS) {
 	connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 }

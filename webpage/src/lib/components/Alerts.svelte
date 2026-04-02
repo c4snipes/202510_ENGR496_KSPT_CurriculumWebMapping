@@ -21,6 +21,14 @@
 	import { readCache } from '$lib/Cache';
 	import type { Course, CAPTEStandard } from '$lib/types';
 
+function isNonNullRecord(value: unknown): value is Record<string, unknown> {
+	return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
+	return (Array.isArray(value) ? value : []).filter(isNonNullRecord) as T[];
+}
+
 	let courses: Course[] = [];
 	let standards: CAPTEStandard[] = [];
 	let clientMappings: any[] = [];
@@ -41,8 +49,9 @@
 	function getMappedObjectives(course: Course): any[] {
 		const code = course.CourseID;
 		const cm = clientMappingByCourse.get(code);
-		if (cm?.Objectives?.length) return cm.Objectives;
-		return course.Objectives ?? [];
+		if (cm?.Objectives?.length) return cm.Objectives.filter((objective: any) => objective != null);
+		return (Array.isArray(course.Objectives) ? course.Objectives : Object.values(course.Objectives ?? {}))
+			.filter((objective: any) => objective != null);
 	}
 
 	function buildRows(m: MetricResult, courses: Course[], standards: CAPTEStandard[]) {
@@ -72,7 +81,7 @@
 			const usageMap = buildUsageMap(courses);
 			const standardHighCount = Math.ceil((resolvedThresholds.standardHighPercent / 100) * totalCourses);
 			return standards
-				.filter((s) => (usageMap.get(s.objective_code) ?? 0) > standardHighCount)
+				.filter((s) => s?.objective_code && (usageMap.get(s.objective_code) ?? 0) > standardHighCount)
 				.map((s) => ({
 					standard: s.objective_code,
 					count: usageMap.get(s.objective_code) ?? 0,
@@ -83,7 +92,7 @@
 		if (m.key === 'm5') {
 			const usageMap = buildUsageMap(courses);
 			return standards
-				.filter((s) => (usageMap.get(s.objective_code) ?? 0) === 0)
+				.filter((s) => s?.objective_code && (usageMap.get(s.objective_code) ?? 0) === 0)
 				.map((s) => ({
 					standard: s.objective_code,
 					description: s.objective_text ?? '—'
@@ -97,7 +106,9 @@
 		for (const c of courses) {
 			const objs = getMappedObjectives(c);
 			const linked = new Set(
-				objs.flatMap((o: any) => (o.CAPTEStandards ?? []).filter((s: string) => validCodes.has(s)))
+				objs.flatMap((o: any) =>
+					(Array.isArray(o?.CAPTEStandards) ? o.CAPTEStandards : []).filter((s: string) => validCodes.has(s))
+				)
 			);
 			for (const sid of linked) {
 				map.set(String(sid), (map.get(String(sid)) ?? 0) + 1);
@@ -136,9 +147,9 @@
 	};
 
 	onMount(() => {
-		courses = readCache<Course[]>('courses')?.data ?? [];
-		standards = readCache<CAPTEStandard[]>('standards')?.data ?? [];
-		const rawMappings = readCache<any[]>('client_mappings')?.data ?? [];
+		courses = toRecordArray<Course>(readCache<Course[]>('courses')?.data ?? []);
+		standards = toRecordArray<CAPTEStandard>(readCache<CAPTEStandard[]>('standards')?.data ?? []);
+		const rawMappings = toRecordArray(readCache<any[]>('client_mappings')?.data ?? []);
 		clientMappings = rawMappings.map((cm: any) => ({
 			...cm,
 			Objectives: cm.Objectives
@@ -152,7 +163,7 @@
 			const code = cm.CourseID ?? cm.id;
 			if (code) clientMappingByCourse.set(code, cm);
 		}
-		validCodes = new Set(standards.filter((s) => s.objective_code).map((s) => s.objective_code));
+		validCodes = new Set(standards.filter((s) => s?.objective_code).map((s) => s.objective_code));
 
 		const result = computeMetrics(courses, standards, getThresholds(), clientMappings);
 		metrics = result.metrics;

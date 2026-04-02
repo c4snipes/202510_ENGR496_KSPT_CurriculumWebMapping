@@ -51,6 +51,36 @@ export interface ClientMapping {
 	CourseName?: string;
 	Objectives: CourseObjective[];
 }
+
+export interface ClientSyllabyObjective extends CourseObjective {
+	matched_standard?: AiMappingMatchedStandard;
+}
+
+export interface ClientSyllabyMapping {
+	id: string;
+	CourseID?: string;
+	SectionID?: string | null;
+	CourseName?: string | null;
+	Timeline?: string | null;
+	semester?: string | null;
+	Objectives: ClientSyllabyObjective[];
+	matched_standards?: AiMappingMatchedStandard[];
+	review_status?: string;
+	mapping_source?: string;
+	source_approval_id?: string;
+	source_upload_id?: string;
+	source_course?: string | null;
+	source_output_path?: string | null;
+	source_output_updated_at?: string | null;
+	uploaded_by_email?: string | null;
+	uploaded_by_uid?: string | null;
+	uploaded_at?: string | null;
+	created_at?: string | null;
+	created_by?: string | null;
+	updated_at?: string | null;
+	updated_by?: string | null;
+}
+
 export interface AuditLogEntry {
 	id: string;
 	timestamp: string;
@@ -72,6 +102,57 @@ export interface AiMappingEvidence {
 	quote: string;
 }
 
+export interface AdminAiMappingChunkDetail {
+	chunkId: string;
+	page: number | null;
+	pageLabel: string;
+	text: string | null;
+}
+
+export interface AdminAiMappingChunkResponse {
+	success: boolean;
+	uploadId: string;
+	supported: boolean;
+	message?: string | null;
+	chunks: AdminAiMappingChunkDetail[];
+}
+
+export type AdminAiMappingSourcePreviewViewerType =
+	| 'pdf'
+	| 'html'
+	| 'text'
+	| 'csv'
+	| 'unsupported';
+
+export interface AdminAiMappingSourcePreviewResponse {
+	success: boolean;
+	uploadId: string;
+	fileName: string;
+	extension: string;
+	mimeType: string;
+	viewerType: AdminAiMappingSourcePreviewViewerType;
+	html?: string | null;
+	text?: string | null;
+	message?: string | null;
+}
+
+export type AdminAiMappingEditableEditorType = 'text' | 'unsupported';
+
+export interface AdminAiMappingEditableResponse {
+	success: boolean;
+	uploadId: string;
+	fileName: string;
+	sourceExtension: string;
+	editable: boolean;
+	editorType: AdminAiMappingEditableEditorType;
+	text?: string | null;
+	message?: string | null;
+	hasSavedCopy: boolean;
+	updatedAt?: string | null;
+	updatedBy?: string | null;
+	analysisSourceMode?: string | null;
+}
+
 export interface AiMappingMatchedStandard {
 	code: string;
 	description: string;
@@ -83,6 +164,31 @@ export interface AiMappingMatchedStandard {
 export interface AiMappingReport {
 	course: string;
 	matched_standards: AiMappingMatchedStandard[];
+}
+
+export interface AdminAiMappingApproval {
+	id: string;
+	uploadId: string;
+	course: string | null;
+	courseId?: string | null;
+	sectionId?: string | null;
+	courseName?: string | null;
+	semester?: string | null;
+	reviewStatus: 'pending' | 'approved' | 'denied' | string;
+	matchedStandards: AiMappingMatchedStandard[];
+	originalMatchedStandards: AiMappingMatchedStandard[];
+	sourceOutputPath?: string | null;
+	sourceOutputUpdatedAt?: string | null;
+	createdAt?: string | null;
+	createdBy?: string | null;
+	updatedAt?: string | null;
+	updatedBy?: string | null;
+	reviewedAt?: string | null;
+	reviewedBy?: string | null;
+	approvedAt?: string | null;
+	approvedBy?: string | null;
+	deniedAt?: string | null;
+	deniedBy?: string | null;
 }
 
 export interface AdminAiMappingUpload {
@@ -103,6 +209,8 @@ export interface AdminAiMappingUpload {
 	outputPath?: string | null;
 	outputUpdatedAt?: string | null;
 	reportError?: string | null;
+	approval?: AdminAiMappingApproval | null;
+	approvalError?: string | null;
 	matchedCount: number;
 	report?: AiMappingReport | null;
 }
@@ -124,6 +232,12 @@ export interface AdminAiMappingDeleteRerunResult {
 	remainingUploads: number;
 }
 
+export interface AdminAiMappingAnalysisResult {
+	status: string;
+	operationName?: string | null;
+	error?: string | null;
+}
+
 export interface AdminAiMappingDeleteResponse {
 	success: boolean;
 	id: string;
@@ -133,6 +247,12 @@ export interface AdminAiMappingDeleteResponse {
 	deletedOutputPaths: string[];
 	rerun: AdminAiMappingDeleteRerunResult;
 	message: string;
+}
+
+export interface AdminAiMappingApprovalMutationResponse {
+	success: boolean;
+	message: string;
+	approval: AdminAiMappingApproval;
 }
 
 export interface AdminAiMappingBatchDeleteResponse {
@@ -149,5 +269,49 @@ export interface AdminAiMappingBatchDeleteResponse {
 	deletedOutputPaths: string[];
 	notFoundIds: string[];
 	rerun: AdminAiMappingDeleteRerunResult;
+	message: string;
+}
+
+export interface AdminAiMappingReplaceResponse {
+	success: boolean;
+	id: string;
+	storagePath: string;
+	bucket: string;
+	sizeBytes: number;
+	deletedOutputCount: number;
+	deletedOutputPaths: string[];
+	analysis: AdminAiMappingAnalysisResult;
+	message: string;
+}
+
+export interface AdminAiMappingRerunResponse {
+	success: boolean;
+	id: string;
+	deletedOutputCount: number;
+	deletedOutputPaths: string[];
+	analysis: AdminAiMappingAnalysisResult;
+	message: string;
+}
+
+export interface AdminAiMappingRerunEditedResponse {
+	success: boolean;
+	id: string;
+	analysisStoragePath: string;
+	deletedOutputCount: number;
+	deletedOutputPaths: string[];
+	analysis: AdminAiMappingAnalysisResult;
+	message: string;
+}
+
+export interface AdminAiMappingPromoteEditedResponse {
+	success: boolean;
+	id: string;
+	fileName: string;
+	storagePath: string;
+	bucket: string;
+	sizeBytes: number;
+	deletedOutputCount: number;
+	deletedOutputPaths: string[];
+	analysis: AdminAiMappingAnalysisResult;
 	message: string;
 }
