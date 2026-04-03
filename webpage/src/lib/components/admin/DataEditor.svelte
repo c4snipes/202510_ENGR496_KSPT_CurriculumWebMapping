@@ -2243,7 +2243,7 @@
         activeDataType = "courseReview";
       }}
     >
-      Course Review
+      Course Directory
     </button>
     <button
       class="tab"

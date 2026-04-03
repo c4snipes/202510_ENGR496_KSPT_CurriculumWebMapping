@@ -2191,7 +2191,7 @@
 									</label>
 									{#if selectedRegisteredCourse}
 										<p class="ai-meta-hint">
-											This syllabus will be saved under <strong>{formatRegisteredCourseLabel(selectedRegisteredCourse)}</strong> in Course Review when you approve it.
+											This syllabus will be saved under <strong>{formatRegisteredCourseLabel(selectedRegisteredCourse)}</strong> in Course Directory when you approve it.
 										</p>
 									{:else if registeredCoursesError}
 										<p class="ai-meta-hint">{registeredCoursesError}</p>
@@ -2228,7 +2228,7 @@
 									</code>
 									<p class="ai-meta-hint">
 										{getReviewStatus(selectedUpload) === 'approved'
-											? 'This approved syllabus is currently saved under the course above in Course Review.'
+											? 'This approved syllabus is currently saved under the course above in Course Directory.'
 											: 'Use Editor Mode to choose the registered course this syllabus should save into before approval.'}
 									</p>
 								{/if}
