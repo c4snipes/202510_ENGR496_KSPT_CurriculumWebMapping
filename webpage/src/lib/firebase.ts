@@ -8,7 +8,13 @@
  * @module firebase
  */
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
+import {
+	getAuth,
+	type Auth,
+	GoogleAuthProvider,
+	connectAuthEmulator,
+	signInWithEmailAndPassword
+} from 'firebase/auth';
 import { env } from '$env/dynamic/public';
 
 // Public Firebase config — these are NOT secrets; they ship to every browser.
@@ -37,4 +43,12 @@ export const googleProvider = new GoogleAuthProvider();
 
 if (import.meta.env.DEV) {
 	connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+} else if (env.PUBLIC_AUTH_EMULATOR_URL) {
+	connectAuthEmulator(auth, env.PUBLIC_AUTH_EMULATOR_URL, { disableWarnings: true });
+}
+
+// Expose email/password sign-in for E2E tests when running against emulator
+if (typeof window !== 'undefined' && (import.meta.env.DEV || env.PUBLIC_AUTH_EMULATOR_URL)) {
+	(window as any).__e2e_signIn = (email: string, password: string) =>
+		signInWithEmailAndPassword(auth, email, password);
 }

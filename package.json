@@ -5,21 +5,18 @@
   "description": "KSPT - CAPTE accreditation standards tracking system",
   "scripts": {
     "setup": "node scripts/setup.js",
-    "predev": "npm run predev --prefix webpage",
+    "setup:check": "node scripts/doctor.js",
     "dev": "npm run dev --prefix webpage",
-    "build": "npm run build --prefix webpage",
+    "build": "node scripts/ensure-webpage-deps.mjs && npm run build --prefix webpage",
     "preview": "npm run preview --prefix webpage",
-    "check": "npm run check --prefix webpage",
-    "functions:serve": "firebase emulators:start --only functions",
-    "deploy": "firebase deploy",
-    "deploy:hosting": "firebase deploy --only hosting",
-    "deploy:functions": "firebase deploy --only functions",
-    "clean": "rm -rf node_modules webpage/node_modules functions/node_modules webpage/build webpage/.svelte-kit",
-    "fresh-install": "npm run clean && npm install && cd webpage && npm install && cd ../functions && npm install",
-    "doctor": "node scripts/doctor.js"
-  },
-  "dependencies": {
-    "firebase-admin": "^13.7.0"
+    "test": "npm run test --prefix functions && npm run test --prefix webpage",
+    "test:all": "npm run test && npm run test:e2e",
+    "test:watch": "npm run test:watch --prefix webpage",
+    "test:e2e": "node scripts/run-with-emulators.mjs npm run test:e2e --prefix webpage",
+    "test:e2e:ui": "node scripts/run-with-emulators.mjs npm run test:e2e:ui --prefix webpage",
+    "logs": "npm run logs --prefix functions",
+    "clean": "node -e \"const fs=require('fs');['node_modules','webpage/node_modules','functions/node_modules','webpage/build','webpage/.svelte-kit','firebase-dev.json','scripts/.ports.json'].forEach(p=>{try{fs.rmSync(p,{recursive:true,force:true})}catch{}})\"",
+    "fresh-install": "npm run clean && npm install && npm install --prefix webpage && npm install --prefix functions && npx --prefix webpage playwright install"
   },
   "engines": {
     "node": ">=20.0.0",

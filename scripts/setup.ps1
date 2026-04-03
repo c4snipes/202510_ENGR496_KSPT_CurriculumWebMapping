@@ -5,20 +5,22 @@
 
 $ErrorActionPreference = "Stop"
 
-# Change to script directory
-Set-Location $PSScriptRoot
+# Navigate to project root (one level up from scripts/)
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent $ScriptDir
+Set-Location $ProjectRoot
 
 # Logging functions
-function Write-Info { param($msg) Write-Host "ℹ $msg" -ForegroundColor Blue }
-function Write-Success { param($msg) Write-Host "✓ $msg" -ForegroundColor Green }
-function Write-Warning { param($msg) Write-Host "⚠ $msg" -ForegroundColor Yellow }
-function Write-Error-Custom { param($msg) Write-Host "✗ $msg" -ForegroundColor Red }
+function Write-Info { param($msg) Write-Host "i $msg" -ForegroundColor Blue }
+function Write-Success { param($msg) Write-Host "v $msg" -ForegroundColor Green }
+function Write-Warn { param($msg) Write-Host "! $msg" -ForegroundColor Yellow }
+function Write-Err { param($msg) Write-Host "x $msg" -ForegroundColor Red }
 function Write-Header {
     param($msg)
     Write-Host ""
-    Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor Blue
+    Write-Host ("=" * 60) -ForegroundColor Blue
     Write-Host "  $msg" -ForegroundColor Blue
-    Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor Blue
+    Write-Host ("=" * 60) -ForegroundColor Blue
     Write-Host ""
 }
 
@@ -43,50 +45,37 @@ function Test-NeedsNpmInstall {
     $packageLock = Join-Path $dir "package-lock.json"
     $nodeModules = Join-Path $dir "node_modules"
 
-    # If node_modules doesn't exist, install needed
-    if (-not (Test-Path $nodeModules)) {
-        return $true
-    }
+    if (-not (Test-Path $nodeModules)) { return $true }
+    if (-not (Test-Path $packageLock)) { return $true }
 
-    # If package-lock.json doesn't exist, install needed
-    if (-not (Test-Path $packageLock)) {
-        return $true
-    }
-
-    # If package.json is newer than package-lock.json, install needed
     $packageJsonTime = (Get-Item $packageJson).LastWriteTime
     $packageLockTime = (Get-Item $packageLock).LastWriteTime
-    if ($packageJsonTime -gt $packageLockTime) {
-        return $true
-    }
+    if ($packageJsonTime -gt $packageLockTime) { return $true }
 
-    # If package.json is newer than node_modules, install needed
     $nodeModulesTime = (Get-Item $nodeModules).LastWriteTime
-    if ($packageJsonTime -gt $nodeModulesTime) {
-        return $true
-    }
+    if ($packageJsonTime -gt $nodeModulesTime) { return $true }
 
-    # Dependencies appear up-to-date
     return $false
 }
 
 Write-Header "KSPT Development Environment Setup"
+Write-Info "Project root: $ProjectRoot"
 
 # 1. Check Node.js
-Write-Header "Checking Node.js Installation"
+Write-Header "1. Checking Node.js"
 if (Test-CommandExists node) {
     $nodeVersion = (node -v).TrimStart('v')
     if (Test-VersionGE $nodeVersion "20.0.0") {
         Write-Success "Node.js v$nodeVersion installed"
     } else {
-        Write-Error-Custom "Node.js v$nodeVersion is too old (requires v20+)"
-        Write-Host "Please upgrade Node.js to v20 or higher"
+        Write-Err "Node.js v$nodeVersion is too old (requires v20+)"
+        Write-Host "Please upgrade: https://nodejs.org/"
         exit 1
     }
 } else {
-    Write-Error-Custom "Node.js is not installed"
+    Write-Err "Node.js is not installed"
     Write-Host ""
-    Write-Host "Please install Node.js v22 or higher:"
+    Write-Host "Please install Node.js v20 or higher:"
     Write-Host "  Download from: https://nodejs.org/"
     Write-Host "  Or using winget: winget install OpenJS.NodeJS"
     exit 1
@@ -98,28 +87,41 @@ if (Test-CommandExists npm) {
     $npmVersion = npm -v
     Write-Success "npm v$npmVersion installed"
 } else {
-    Write-Error-Custom "npm is not installed (should come with Node.js)"
+    Write-Err "npm is not installed (should come with Node.js)"
     exit 1
 }
 
-# 3. Check/Install Firebase CLI
-Write-Header "Checking Firebase CLI"
+# 3. Check Java (required for Firebase emulators)
+Write-Header "2. Checking Java"
+if (Test-CommandExists java) {
+    $javaVersionOutput = java -version 2>&1 | Select-Object -First 1
+    Write-Success "Java installed: $javaVersionOutput"
+    Write-Info "Java 17+ required for Firebase emulators"
+} else {
+    Write-Warn "Java not found - required for Firebase emulators"
+    Write-Host "  Install from: https://adoptium.net/ (Temurin JDK 17)"
+    Write-Host "  Or: winget install EclipseAdoptium.Temurin.17.JDK"
+    Write-Host "  Firebase emulators will not work without Java."
+}
+
+# 4. Check/Install Firebase CLI
+Write-Header "3. Checking Firebase CLI"
 if (Test-CommandExists firebase) {
     $firebaseVersion = firebase --version
     Write-Success "Firebase CLI v$firebaseVersion installed"
 } else {
-    Write-Warning "Firebase CLI not found. Installing globally..."
+    Write-Warn "Firebase CLI not found. Installing globally..."
     npm install -g firebase-tools
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Firebase CLI installed"
     } else {
-        Write-Error-Custom "Failed to install Firebase CLI"
+        Write-Err "Failed to install Firebase CLI"
         exit 1
     }
 }
 
-# 4. Check Git configuration
-Write-Header "Checking Git Configuration"
+# 5. Check Git configuration
+Write-Header "4. Checking Git"
 if (Test-CommandExists git) {
     Write-Success "Git is installed"
 
@@ -127,7 +129,7 @@ if (Test-CommandExists git) {
     $gitEmail = git config --global user.email 2>$null
 
     if ([string]::IsNullOrEmpty($gitUser) -or [string]::IsNullOrEmpty($gitEmail)) {
-        Write-Warning "Git user not configured"
+        Write-Warn "Git user not configured"
         Write-Host ""
         $inputName = Read-Host "Enter your name for Git commits"
         $inputEmail = Read-Host "Enter your email for Git commits"
@@ -138,19 +140,19 @@ if (Test-CommandExists git) {
         Write-Success "Git configured: $gitUser <$gitEmail>"
     }
 } else {
-    Write-Error-Custom "Git is not installed"
+    Write-Err "Git is not installed"
     Write-Host "Please install Git from: https://git-scm.com/download/win"
     exit 1
 }
 
 # 5. Install dependencies
-Write-Header "Installing Dependencies"
+Write-Header "5. Installing Dependencies"
 
 if (Test-NeedsNpmInstall ".") {
     Write-Info "Installing root dependencies..."
     npm install --prefer-offline --no-audit
     if ($LASTEXITCODE -ne 0) {
-        Write-Error-Custom "Failed to install root dependencies"
+        Write-Err "Failed to install root dependencies"
         exit 1
     }
     Write-Success "Root dependencies installed"
@@ -167,7 +169,7 @@ if (Test-Path "webpage") {
         Pop-Location
 
         if ($exitCode -ne 0) {
-            Write-Warning "Initial install failed, clearing node_modules and retrying..."
+            Write-Warn "Initial install failed, clearing node_modules and retrying..."
             Remove-Item -Recurse -Force "webpage\node_modules" -ErrorAction SilentlyContinue
             Push-Location webpage
             npm install --prefer-offline --no-audit
@@ -175,7 +177,7 @@ if (Test-Path "webpage") {
             Pop-Location
 
             if ($exitCode -ne 0) {
-                Write-Error-Custom "Failed to install webpage dependencies"
+                Write-Err "Failed to install webpage dependencies"
                 exit 1
             }
         }
@@ -184,7 +186,7 @@ if (Test-Path "webpage") {
         Write-Success "Webpage dependencies already up-to-date (skipped)"
     }
 } else {
-    Write-Warning "webpage directory not found, skipping"
+    Write-Warn "webpage directory not found, skipping"
 }
 
 if (Test-Path "functions") {
@@ -196,7 +198,7 @@ if (Test-Path "functions") {
         Pop-Location
 
         if ($exitCode -ne 0) {
-            Write-Warning "Initial install failed, clearing node_modules and retrying..."
+            Write-Warn "Initial install failed, clearing node_modules and retrying..."
             Remove-Item -Recurse -Force "functions\node_modules" -ErrorAction SilentlyContinue
             Push-Location functions
             npm install --prefer-offline --no-audit
@@ -204,7 +206,7 @@ if (Test-Path "functions") {
             Pop-Location
 
             if ($exitCode -ne 0) {
-                Write-Error-Custom "Failed to install functions dependencies"
+                Write-Err "Failed to install functions dependencies"
                 exit 1
             }
         }
@@ -213,29 +215,46 @@ if (Test-Path "functions") {
         Write-Success "Functions dependencies already up-to-date (skipped)"
     }
 } else {
-    Write-Warning "functions directory not found, skipping"
+    Write-Warn "functions directory not found, skipping"
 }
 
-# 6. Setup environment files
-Write-Header "Setting Up Environment Files"
+# 6. Install Playwright browsers for E2E testing
+Write-Header "6. Installing Playwright Browsers"
+if (Test-Path "webpage\node_modules\@playwright") {
+    Write-Info "Installing Playwright browsers (Chromium, Firefox)..."
+    Push-Location webpage
+    npx playwright install chromium firefox 2>$null
+    $exitCode = $LASTEXITCODE
+    Pop-Location
+
+    if ($exitCode -eq 0) {
+        Write-Success "Playwright browsers installed"
+    } else {
+        Write-Warn "Playwright browser install failed - run 'cd webpage && npx playwright install' manually"
+    }
+} else {
+    Write-Warn "Playwright not found in webpage deps, skipping browser install"
+}
+
+# 7. Setup environment files
+Write-Header "7. Setting Up Environment Files"
 
 if (-not (Test-Path "webpage\.env")) {
     if (Test-Path "webpage\.env.example") {
         Write-Info "Creating webpage\.env from template..."
         Copy-Item "webpage\.env.example" "webpage\.env"
-        Write-Warning "Created webpage\.env - Please update with your Firebase credentials"
+        Write-Warn "Created webpage\.env - Please update with your Firebase credentials"
         Write-Host "  Edit: webpage\.env"
     } else {
-        Write-Warning ".env.example not found, skipping .env creation"
+        Write-Warn ".env.example not found, skipping .env creation"
     }
 } else {
     Write-Success "webpage\.env already exists"
 }
 
-# 7. Firebase configuration (optional - check if already logged in)
-Write-Header "Firebase Configuration"
+# 8. Firebase configuration (optional - check if already logged in)
+Write-Header "8. Firebase Configuration"
 
-# Check if already logged in and project configured
 $null = firebase projects:list 2>$null
 if ($LASTEXITCODE -eq 0) {
     Write-Success "Firebase CLI is authenticated"
@@ -252,31 +271,48 @@ if ($LASTEXITCODE -eq 0) {
         }
     }
 } else {
-    Write-Warning "Firebase CLI not authenticated. Run 'firebase login' to authenticate."
+    Write-Warn "Firebase CLI not authenticated. Run 'firebase login' to authenticate."
     Write-Info "After login, run 'firebase use --add' to select a project."
 }
 
-# 8. Build verification (quick check only)
-Write-Header "Verifying Setup"
+# 9. Verify setup
+Write-Header "9. Verifying Setup"
 
 Write-Info "Checking build configuration..."
 if ((Test-Path "webpage\vite.config.ts") -and (Test-Path "webpage\svelte.config.js")) {
     Write-Success "Build configuration looks good"
-    Write-Info "Skipping full build test to save time. Run 'npm run build' manually to test."
 } else {
-    Write-Warning "Build configuration files not found"
+    Write-Warn "Build configuration files not found"
 }
 
-# 9. Success message
+# Quick test run
+Write-Info "Running unit tests..."
+Push-Location functions
+npx vitest run 2>$null | Out-Null
+$funcResult = $LASTEXITCODE
+Pop-Location
+Push-Location webpage
+npx vitest run 2>$null | Out-Null
+$webResult = $LASTEXITCODE
+Pop-Location
+
+if ($funcResult -eq 0 -and $webResult -eq 0) {
+    Write-Success "All unit tests pass"
+} else {
+    Write-Warn "Some unit tests failed - run 'npm test' for details"
+}
+
+# 10. Success message
 Write-Header "Setup Complete!"
 
 Write-Host ""
-Write-Host "🎉 Your KSPT development environment is ready!" -ForegroundColor Green
+Write-Host "Your KSPT development environment is ready!" -ForegroundColor Green
 Write-Host ""
 Write-Host "Quick Start:"
-Write-Host "  npm run dev              - Start development server → http://localhost:5173"
-Write-Host "  npm run build            - Build for production"
-Write-Host "  npm run functions:serve  - Start Firebase emulators"
+Write-Host "  npm run dev        Start dev server + Firebase emulators (ports auto-resolved)"
+Write-Host "  npm run build      Build for production"
+Write-Host "  npm test           Run all unit tests (functions + webpage)"
+Write-Host "  npm run test:e2e   Run Playwright E2E tests (Chromium + Firefox)"
 Write-Host ""
 Write-Host "Next steps:"
 Write-Host "  1. Update Firebase credentials: webpage\.env (if not already done)"

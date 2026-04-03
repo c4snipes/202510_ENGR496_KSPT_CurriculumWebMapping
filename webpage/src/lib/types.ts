@@ -1,17 +1,27 @@
 /**
- * Shared Type Definitions — Firestore document shapes
+ * Shared Type Definitions — Firestore document shapes and API responses
  *
- * These interfaces mirror the Firestore collections returned by the
- * Cloud Functions API. Keep them in sync with functions/index.js.
+ * These interfaces mirror the Cloud Functions API responses.
+ * Keep in sync with functions/index.js and functions/auth.js.
  *
- * Collections:
- *   capte_standards  → Capte_Standards
- *   courses & objectives        → Courses_Objectives
- *   client_mappings  → ClientMapping
- *   audit_logs       → audit_log
+ * Data endpoints (functions/index.js):
+ *   GET /capte_standards_v2  → Capte_Standards
+ *   GET /courses             → Courses_Objectives
+ *   GET /client_mappings     → Client_Mappings
+ *
+ * Auth & admin endpoints (functions/auth.js):
+ *   GET  /auth/me                → current user profile
+ *   GET  /admin/users            → Firebase Auth + Users
+ *   PUT  /users/:uid/role        → update user role
+ *   PUT  /users/:uid/status      → update user status
+ *   DELETE /users/:uid           → delete user
+ *   GET  /admin/audit-logs       → audit_log
+ *   GET  /admin/audit-logs/stats → audit log statistics
  *
  * @module types
  */
+
+// ── Data Types ──
 
 /** A single CAPTE accreditation standard (e.g., "7D1", "7D2") */
 export interface CAPTEStandard {
@@ -30,42 +40,103 @@ export interface CourseObjective {
 	Description: string;
 	/** Array of objective_code strings (e.g., ["7D1", "7D2"]) */
 	CAPTEStandards: string[];
+	BloomsLevel?: string;
 }
 
 /** A DPT program course with its objectives and CAPTE mappings */
 export interface Course {
-	/** Firestore document ID (auto-generated) */
-	id?: string;
+	/** Firestore document ID */
+	id: string;
 	/** Human-readable course code (e.g., "PT 601") */
 	CourseID: string;
 	CourseName: string;
-	Timeline: string;
-	year: number;
+	Timeline?: string;
+	year?: number;
 	Objectives: CourseObjective[];
 }
 
-/** Admin-curated course→standard mapping that overrides Course.Objectives */
+/** Admin-curated course-to-standard mapping that overrides Course.Objectives */
 export interface ClientMapping {
 	id: string;
 	CourseID?: string;
 	CourseName?: string;
 	Objectives: CourseObjective[];
 }
-export interface AuditLogEntry {
+
+// ── Auth Types ──
+
+/** User role enum */
+export type UserRole = 'admin' | 'viewer' | null;
+
+/** Auth store state (Svelte writable store) */
+export interface AuthState {
+	user: unknown;
+	token: string | null;
+	role: UserRole;
+	loading: boolean;
+	error: string | null;
+}
+
+/** Response from GET /auth/me */
+export interface AuthMeResponse {
+	uid: string;
+	email: string;
+	displayName: string;
+	role: 'admin' | 'viewer';
+	emailVerified: boolean;
+}
+
+/** Valid user statuses from PUT /users/:uid/status */
+export type UserStatus = 'active' | 'inactive' | 'suspended' | 'pending';
+
+// ── Audit Types ──
+
+/** Audit log entry from GET /admin/audit-logs */
+export interface AuditEntry {
 	id: string;
-	timestamp: string;
-	user: string;
-	action: 'create' | 'update' | 'delete' | 'role_change';
+	timestamp: string | null;
+	userId: string;
+	userEmail: string;
+	action: 'create' | 'update' | 'delete' | 'role_change' | 'status_change' | 'upload';
 	collection: string;
 	documentId: string;
-	before?: Record<string, unknown>;
-	after?: Record<string, unknown>;
+	changes?: {
+		before: Record<string, unknown>;
+		after: Record<string, unknown>;
+	};
 }
+
+/** Response from GET /admin/audit-logs */
+export interface AuditLogsResponse {
+	logs: AuditEntry[];
+	count: number;
+	hasMore: boolean;
+}
+
+/** Response from GET /admin/audit-logs/stats */
+export interface AuditStatsResponse {
+	total: number;
+	byAction: Record<string, number>;
+	byCollection: Record<string, number>;
+	byUser: Record<string, number>;
+	recentActivity: {
+		id: string;
+		action: string;
+		collection: string;
+		userEmail: string;
+		timestamp: string | null;
+	}[];
+}
+
+/** Compatibility audit response */
+export type AuditLogEntry = AuditEntry;
 
 export interface AuditLogResponse {
 	success: boolean;
 	logs: AuditLogEntry[];
 }
+
+// ── AI Mapping Types ──
 
 export interface AiMappingEvidence {
 	chunk_id: string;

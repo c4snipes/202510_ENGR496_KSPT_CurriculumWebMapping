@@ -45,10 +45,9 @@ export const authStore = writable<AuthState>(initialState);
 onAuthStateChanged(auth, async (firebaseUser) => {
 	if (firebaseUser) {
 		try {
-			// Force refresh token to get latest custom claims
+		// Force refresh token to get latest custom claims
 			const idTokenResult = await firebaseUser.getIdTokenResult(true);
 			const token = idTokenResult.token;
-
 			// Try custom claims first, then ask the backend (which checks Firestore Users)
 			let role: UserRole = (idTokenResult.claims.role as UserRole) || null;
 
