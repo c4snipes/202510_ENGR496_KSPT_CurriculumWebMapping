@@ -16,11 +16,15 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
 
 import certifi
+import google.auth
 import pdfplumber
+from google.auth.transport.requests import Request as GoogleAuthRequest
+from google.oauth2 import service_account
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
@@ -32,6 +36,7 @@ STANDARDS_FILENAME = "CAPTE Standards 7- Clay - Sheet1 (1).json"
 CHUNK_WORDS = 700
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+VERTEX_AI_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_GEMINI_FALLBACK_MODELS = (
     "gemini-2.5-flash",
@@ -88,6 +93,13 @@ class GeminiApiError(RuntimeError):
         self.model = model
 
 
+@dataclass
+class VertexAIConfig:
+    credentials: object
+    project_id: str
+    location: str
+
+
 def load_env(path: pathlib.Path) -> dict:
     if not path.exists():
         return {}
@@ -99,6 +111,10 @@ def load_env(path: pathlib.Path) -> dict:
         k, v = line.split("=", 1)
         data[k.strip()] = v.strip()
     return data
+
+
+def get_env_value(env: dict, key: str, default: str = "") -> str:
+    return str(env.get(key) or os.getenv(key, default) or "").strip()
 
 
 def resolve_standards_path() -> pathlib.Path:
@@ -124,10 +140,33 @@ def resolve_standards_path() -> pathlib.Path:
 
 
 def load_standards() -> dict:
+    inline_json = os.getenv("CAPTE_STANDARDS_JSON", "").strip()
+    if inline_json:
+        return json.loads(inline_json)
     raw = resolve_standards_path().read_text()
     if not raw.strip().startswith("{"):
         raw = "{" + raw
     return json.loads(raw)
+
+
+def get_standards_set_metadata() -> dict[str, str | None]:
+    return {
+        "standards_set_id": os.getenv("CAPTE_STANDARDS_SET_ID", "").strip() or None,
+        "standards_set_name": os.getenv("CAPTE_STANDARDS_SET_NAME", "").strip() or None,
+        "standards_set_year": os.getenv("CAPTE_STANDARDS_SET_YEAR", "").strip() or None,
+    }
+
+
+def attach_standards_set_metadata(payload: object) -> object:
+    if not isinstance(payload, dict):
+        return payload
+
+    metadata = get_standards_set_metadata()
+    enriched = dict(payload)
+    for key, value in metadata.items():
+        if value and not enriched.get(key):
+            enriched[key] = value
+    return enriched
 
 
 def split_prompt(text: str) -> tuple[str, str]:
@@ -242,68 +281,113 @@ def parse_model_candidates(primary_model: str, fallback_models_raw: str) -> list
     return candidates
 
 
-def should_fallback_model(exc: GeminiApiError) -> bool:
-    return exc.status_code in {404, 429}
+def resolve_gemini_provider(env: dict) -> str:
+    provider = get_env_value(env, "GEMINI_PROVIDER", "ai_studio").lower()
+    if provider in {"vertex", "vertex_ai"}:
+        return "vertex"
+    return "ai_studio"
 
 
-def call_gemini_single_model(
-    api_key: str,
-    model: str,
-    system_prompt: str,
-    user_prompt: str,
-) -> dict:
-    url = API_URL.format(model=model, key=api_key)
-    payload = {
-        "contents": [
-            {
-                "role": "user",
-                "parts": [{"text": user_prompt}],
-            }
-        ],
-        "generationConfig": {
-            "temperature": 0.2,
-        },
-    }
-    if system_prompt:
-        payload["system_instruction"] = {"parts": [{"text": system_prompt}]}
+def load_vertex_ai_config(env: dict) -> VertexAIConfig:
+    credentials_path = get_env_value(env, "GOOGLE_APPLICATION_CREDENTIALS")
+    scoped_credentials = None
+    detected_project_id = ""
 
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
+    if credentials_path:
+        scoped_credentials = service_account.Credentials.from_service_account_file(
+            credentials_path,
+            scopes=[VERTEX_AI_SCOPE],
+        )
+        detected_project_id = str(getattr(scoped_credentials, "project_id", "") or "")
+    else:
+        scoped_credentials, detected_project_id = google.auth.default(
+            scopes=[VERTEX_AI_SCOPE],
+        )
+
+    project_id = (
+        get_env_value(env, "VERTEX_AI_PROJECT")
+        or get_env_value(env, "GOOGLE_CLOUD_PROJECT")
+        or str(detected_project_id or "")
+    )
+    location = (
+        get_env_value(env, "VERTEX_AI_LOCATION")
+        or get_env_value(env, "GOOGLE_CLOUD_LOCATION")
+        or "global"
     )
 
+    if not project_id:
+        raise RuntimeError(
+            "Vertex AI requires VERTEX_AI_PROJECT (or GOOGLE_CLOUD_PROJECT) "
+            "or a service-account credential file with a project_id."
+        )
+
+    return VertexAIConfig(
+        credentials=scoped_credentials,
+        project_id=project_id,
+        location=location,
+    )
+
+
+def get_vertex_access_token(config: VertexAIConfig) -> str:
+    credentials = config.credentials
+    if (
+        not getattr(credentials, "token", None)
+        or not getattr(credentials, "valid", False)
+        or getattr(credentials, "expired", False)
+    ):
+        credentials.refresh(GoogleAuthRequest())
+
+    token = getattr(credentials, "token", None)
+    if not token:
+        raise RuntimeError("Vertex AI authentication did not yield an access token.")
+    return str(token)
+
+
+def build_vertex_api_url(project_id: str, location: str, model: str) -> str:
+    normalized_location = (location or "global").strip() or "global"
+    host = (
+        "aiplatform.googleapis.com"
+        if normalized_location == "global"
+        else f"{normalized_location}-aiplatform.googleapis.com"
+    )
+    return (
+        f"https://{host}/v1/projects/{project_id}/locations/{normalized_location}/"
+        f"publishers/google/models/{model}:generateContent"
+    )
+
+
+def parse_http_error_message(exc: urllib.error.HTTPError) -> str:
+    try:
+        raw = exc.read().decode("utf-8", errors="replace")
+    except Exception:
+        raw = ""
+    if not raw:
+        return str(exc)
+    try:
+        payload = json.loads(raw)
+        if isinstance(payload, dict):
+            error_obj = payload.get("error")
+            if isinstance(error_obj, dict):
+                detail = error_obj.get("message")
+                if detail:
+                    return str(detail)
+    except Exception:
+        pass
+    return raw[:800]
+
+
+def execute_gemini_request(req: urllib.request.Request, model: str) -> dict:
     ssl_context = ssl.create_default_context(cafile=certifi.where())
     max_attempts = 10
     last_status_code: int | None = None
     last_message = ""
-
-    def parse_error_message(exc: urllib.error.HTTPError) -> str:
-        try:
-            raw = exc.read().decode("utf-8", errors="replace")
-        except Exception:
-            raw = ""
-        if not raw:
-            return str(exc)
-        try:
-            payload = json.loads(raw)
-            if isinstance(payload, dict):
-                error_obj = payload.get("error")
-                if isinstance(error_obj, dict):
-                    detail = error_obj.get("message")
-                    if detail:
-                        return str(detail)
-        except Exception:
-            pass
-        return raw[:800]
 
     for attempt in range(1, max_attempts + 1):
         try:
             with urllib.request.urlopen(req, timeout=120, context=ssl_context) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            message = parse_error_message(exc)
+            message = parse_http_error_message(exc)
             last_status_code = exc.code
             last_message = message
             lowered = message.lower()
@@ -317,7 +401,6 @@ def call_gemini_single_model(
             )
             if exc.code == 429 and any(hint in lowered for hint in permanent_quota_hints):
                 raise GeminiApiError(exc.code, message, model) from exc
-            # Retry on transient/rate-limit errors.
             if exc.code in {429, 500, 502, 503, 504} and attempt < max_attempts:
                 retry_after = exc.headers.get("Retry-After")
                 if retry_after and retry_after.isdigit():
@@ -344,7 +427,79 @@ def call_gemini_single_model(
                 continue
             raise GeminiApiError(None, f"Gemini API network error: {exc.reason}", model) from exc
 
-    raise GeminiApiError(last_status_code, last_message or "Gemini API failed after all retry attempts.", model)
+    raise GeminiApiError(
+        last_status_code,
+        last_message or "Gemini API failed after all retry attempts.",
+        model,
+    )
+
+
+def should_fallback_model(exc: GeminiApiError) -> bool:
+    return exc.status_code in {404, 429}
+
+
+def call_ai_studio_single_model(
+    api_key: str,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+) -> dict:
+    url = API_URL.format(model=model, key=api_key)
+    payload = {
+        "contents": [
+            {
+                "role": "user",
+                "parts": [{"text": user_prompt}],
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.2,
+        },
+    }
+    if system_prompt:
+        payload["system_instruction"] = {"parts": [{"text": system_prompt}]}
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    return execute_gemini_request(req, model)
+
+
+def call_vertex_ai_single_model(
+    vertex_config: VertexAIConfig,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+) -> dict:
+    url = build_vertex_api_url(vertex_config.project_id, vertex_config.location, model)
+    access_token = get_vertex_access_token(vertex_config)
+    payload = {
+        "contents": [
+            {
+                "role": "user",
+                "parts": [{"text": user_prompt}],
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.2,
+        },
+    }
+    if system_prompt:
+        payload["systemInstruction"] = {"parts": [{"text": system_prompt}]}
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    return execute_gemini_request(req, model)
 
 
 def call_gemini(
@@ -352,12 +507,29 @@ def call_gemini(
     model_candidates: list[str],
     system_prompt: str,
     user_prompt: str,
+    provider: str = "ai_studio",
+    vertex_config: VertexAIConfig | None = None,
 ) -> tuple[dict, str]:
     errors: list[str] = []
 
     for index, model in enumerate(model_candidates):
         try:
-            response = call_gemini_single_model(api_key, model, system_prompt, user_prompt)
+            if provider == "vertex":
+                if vertex_config is None:
+                    raise RuntimeError("Vertex AI provider selected without configuration.")
+                response = call_vertex_ai_single_model(
+                    vertex_config,
+                    model,
+                    system_prompt,
+                    user_prompt,
+                )
+            else:
+                response = call_ai_studio_single_model(
+                    api_key,
+                    model,
+                    system_prompt,
+                    user_prompt,
+                )
             return response, model
         except GeminiApiError as exc:
             status = "network" if exc.status_code is None else f"HTTP {exc.status_code}"
@@ -404,6 +576,7 @@ def upload_outputs_to_gcs(
     bucket_name: str,
     prefix: str,
     run_stamp: str | None = None,
+    metadata_by_name: dict[str, dict[str, str]] | None = None,
 ) -> None:
     try:
         from google.cloud import storage  # type: ignore
@@ -424,6 +597,11 @@ def upload_outputs_to_gcs(
     for path in out_files:
         blob_path = f"{base_prefix}/{path.name}"
         blob = bucket.blob(blob_path)
+        blob.metadata = {
+            str(key): str(value)
+            for key, value in (metadata_by_name or {}).get(path.name, {}).items()
+            if str(key).strip() and str(value).strip()
+        } or None
         blob.upload_from_filename(str(path), content_type="application/json")
         uploaded += 1
         print(f"Uploaded gs://{bucket_name}/{blob_path}")
@@ -495,6 +673,8 @@ def run_prompt_mode(
     model_candidates: list[str],
     gcs_bucket: str,
     gcs_prefix: str,
+    provider: str = "ai_studio",
+    vertex_config: VertexAIConfig | None = None,
 ) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -515,10 +695,12 @@ def run_prompt_mode(
                 model_candidates,
                 system_prompt,
                 user_prompt,
+                provider=provider,
+                vertex_config=vertex_config,
             )
             text = extract_text(response)
             try:
-                parsed = parse_model_json_output(text)
+                parsed = attach_standards_set_metadata(parse_model_json_output(text))
                 out_path.write_text(json.dumps(parsed, indent=2))
             except Exception:
                 out_path.write_text(text or json.dumps(response, indent=2))
@@ -559,6 +741,9 @@ def run_admin_upload_mode(
     target_blob: str,
     output_bucket: str,
     output_prefix: str,
+    document_id: str = "",
+    provider: str = "ai_studio",
+    vertex_config: VertexAIConfig | None = None,
 ) -> None:
     try:
         from google.cloud import storage  # type: ignore
@@ -575,6 +760,7 @@ def run_admin_upload_mode(
     standards_json = json.dumps(load_standards(), indent=2)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_files: list[pathlib.Path] = []
+    output_metadata_by_name: dict[str, dict[str, str]] = {}
     failures = 0
     run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
@@ -601,10 +787,12 @@ def run_admin_upload_mode(
                 model_candidates,
                 system_prompt,
                 user_prompt,
+                provider=provider,
+                vertex_config=vertex_config,
             )
             text = extract_text(response)
             try:
-                parsed = parse_model_json_output(text)
+                parsed = attach_standards_set_metadata(parse_model_json_output(text))
                 out_path.write_text(json.dumps(parsed, indent=2))
             except Exception:
                 out_path.write_text(text or json.dumps(response, indent=2))
@@ -626,13 +814,24 @@ def run_admin_upload_mode(
         else:
             print(f"Completed upload {blob_name} with model {used_model}")
         out_files.append(out_path)
+        output_metadata_by_name[out_path.name] = {
+            "admin_upload_doc_id": document_id,
+            "admin_upload_source_blob": blob_name,
+            "ai_alignment_mode": "admin_upload",
+        }
         time.sleep(0.5)
 
     if not out_files:
         print("No upload files were processed successfully.")
         return
 
-    upload_outputs_to_gcs(out_files, output_bucket, output_prefix, run_stamp=run_stamp)
+    upload_outputs_to_gcs(
+        out_files,
+        output_bucket,
+        output_prefix,
+        run_stamp=run_stamp,
+        metadata_by_name=output_metadata_by_name,
+    )
     if failures:
         print(f"Completed with {failures} failed upload(s).")
     print(f"Processed {len(out_files)} uploaded file(s).")
@@ -642,6 +841,8 @@ def run_local_upload_mode(
     api_key: str,
     model_candidates: list[str],
     local_upload_file: str,
+    provider: str = "ai_studio",
+    vertex_config: VertexAIConfig | None = None,
 ) -> None:
     upload_path = pathlib.Path(local_upload_file).expanduser().resolve()
     if not upload_path.exists():
@@ -664,10 +865,12 @@ def run_local_upload_mode(
         model_candidates,
         system_prompt,
         user_prompt,
+        provider=provider,
+        vertex_config=vertex_config,
     )
     text = extract_text(response)
     try:
-        parsed = parse_model_json_output(text)
+        parsed = attach_standards_set_metadata(parse_model_json_output(text))
         out_path.write_text(json.dumps(parsed, indent=2))
     except Exception:
         out_path.write_text(text or json.dumps(response, indent=2))
@@ -678,7 +881,13 @@ def run_local_upload_mode(
 
 def main() -> None:
     env = load_env(ENV_PATH)
-    api_key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY")
+    provider = resolve_gemini_provider(env)
+    api_key = (
+        env.get("GEMINI_API_KEY_OVERRIDE")
+        or os.getenv("GEMINI_API_KEY_OVERRIDE")
+        or env.get("GEMINI_API_KEY")
+        or os.getenv("GEMINI_API_KEY")
+    )
     model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
     fallback_models = (
         env.get("GEMINI_FALLBACK_MODELS")
@@ -692,12 +901,17 @@ def main() -> None:
     admin_bucket = env.get("ADMIN_UPLOAD_BUCKET") or os.getenv("ADMIN_UPLOAD_BUCKET", "")
     admin_prefix = env.get("ADMIN_UPLOAD_PREFIX") or os.getenv("ADMIN_UPLOAD_PREFIX") or "admin_uploads/"
     admin_target = env.get("ADMIN_UPLOAD_TARGET_PATH") or os.getenv("ADMIN_UPLOAD_TARGET_PATH", "")
+    admin_document_id = env.get("ADMIN_UPLOAD_DOC_ID") or os.getenv("ADMIN_UPLOAD_DOC_ID", "")
     local_upload_file = env.get("LOCAL_UPLOAD_FILE") or os.getenv("LOCAL_UPLOAD_FILE", "")
 
-    if not api_key:
-        print("Missing GEMINI_API_KEY in .env or environment.")
+    vertex_config = None
+    if provider == "vertex":
+        vertex_config = load_vertex_ai_config(env)
+    elif not api_key:
+        print("Missing GEMINI_API_KEY_OVERRIDE or GEMINI_API_KEY in .env or environment.")
         sys.exit(1)
 
+    print("Gemini provider:", provider)
     print("Gemini model candidates:", ", ".join(model_candidates))
 
     if local_upload_file:
@@ -705,6 +919,8 @@ def main() -> None:
             api_key=api_key,
             model_candidates=model_candidates,
             local_upload_file=local_upload_file,
+            provider=provider,
+            vertex_config=vertex_config,
         )
         return
 
@@ -722,6 +938,9 @@ def main() -> None:
             target_blob=admin_target,
             output_bucket=output_bucket,
             output_prefix=gcs_prefix,
+            document_id=admin_document_id,
+            provider=provider,
+            vertex_config=vertex_config,
         )
         return
 
@@ -730,6 +949,8 @@ def main() -> None:
         model_candidates=model_candidates,
         gcs_bucket=gcs_bucket,
         gcs_prefix=gcs_prefix,
+        provider=provider,
+        vertex_config=vertex_config,
     )
 
 

@@ -23,6 +23,41 @@
     margin-bottom: 0.25rem;
   }
 
+  .curriculum-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .curriculum-header-row .section-hint {
+    padding: 0;
+    margin-bottom: 0;
+    max-width: 52rem;
+  }
+
+  .curriculum-mode-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .curriculum-mode-badge.edit {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+
   /* .admin-subtitle-dark provided by admin.css */
 
   .data-type-tabs {
@@ -294,6 +329,39 @@
     color: #9ca3af;
   }
 
+  .mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.75rem;
+    background: #f9fafb;
+  }
+
+  .mode-toggle-btn {
+    border: none;
+    background: transparent;
+    color: #6b7280;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.55rem 0.9rem;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .mode-toggle-btn:hover {
+    background: #f3f4f6;
+    color: #374151;
+  }
+
+  .mode-toggle-btn.active {
+    background: white;
+    color: #111827;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+
   .search-clear {
     padding: 0.5rem 0.75rem;
     background: white;
@@ -326,6 +394,10 @@
 
   /* Responsive */
   @media (max-width: 640px) {
+    .curriculum-header-row {
+      flex-direction: column;
+    }
+
     .objectives-container {
       padding: 0.75rem;
       margin-left: 0;
@@ -334,6 +406,15 @@
     .year-filter {
       width: 100%;
       justify-content: space-between;
+    }
+
+    .mode-toggle {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .mode-toggle-btn {
+      flex: 1;
     }
   }
 
@@ -385,4 +466,533 @@
   .actions-cell {
     white-space: nowrap;
     text-align: right;
+  }
+
+  .course-review-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .course-review-header-row .section-hint {
+    padding: 0;
+    margin-bottom: 0;
+    max-width: 58rem;
+  }
+
+  .course-review-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .course-review-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    background: #f8fafc;
+  }
+
+  .course-review-mode-toggle button {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.875rem;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 0.55rem 0.95rem;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .course-review-mode-toggle button.active {
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  }
+
+  .course-review-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 0 1.5rem 1rem;
+  }
+
+  .course-review-stat-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+
+  .course-review-stat-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+
+  .course-review-stat-value {
+    font-size: 2rem;
+    line-height: 1;
+    color: #111827;
+  }
+
+  .course-review-stat-note {
+    font-size: 0.875rem;
+    color: #6b7280;
+  }
+
+  .course-review-search {
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .course-review-table {
+    min-width: 980px;
+  }
+
+  .course-review-inline-pills,
+  .course-review-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .course-review-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .course-review-pill.syllabus {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+  }
+
+  .course-review-pill.extra {
+    background: #f3f4f6;
+    border-color: #d1d5db;
+    color: #374151;
+  }
+
+  .course-review-muted,
+  .course-review-empty-note {
+    color: #6b7280;
+    font-size: 0.875rem;
+  }
+
+  .course-review-expanded-row > td {
+    padding: 0;
+  }
+
+  .course-review-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.25rem 1.5rem 1.5rem 3rem;
+    background: linear-gradient(to right, #f8fafc, #ffffff);
+    border-left: 3px solid #3b82f6;
+    margin-left: 1rem;
+  }
+
+  .course-review-panel {
+    background: white;
+    border: 1px solid #dbeafe;
+    border-radius: 0.9rem;
+    padding: 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .course-review-panel-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-start;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .course-review-panel-header h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .course-review-panel-header p {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    color: #6b7280;
+  }
+
+  .course-review-panel-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .course-review-panel-count {
+    white-space: nowrap;
+    border-radius: 999px;
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    color: #374151;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.25rem 0.65rem;
+  }
+
+  .course-review-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .course-review-objective-card,
+  .course-review-syllabus-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 0.85rem;
+    padding: 0.9rem;
+    background: #f9fafb;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .course-review-objective-card p,
+  .course-review-syllabus-card p {
+    margin: 0;
+    color: #374151;
+    line-height: 1.5;
+  }
+
+  .course-review-card-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .course-review-card-topline strong {
+    color: #111827;
+    font-size: 0.9rem;
+  }
+
+  .course-review-status {
+    white-space: nowrap;
+    border-radius: 999px;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #c2410c;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.25rem 0.65rem;
+  }
+
+  .course-review-syllabus-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .course-review-inline-btn {
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    padding: 0.55rem 0.9rem;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .course-review-inline-btn:hover:not(:disabled) {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+
+  .course-review-inline-btn.secondary {
+    background: #f8fafc;
+  }
+
+  .course-review-inline-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .course-review-syllabus-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .course-review-syllabus-standard-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 0.85rem;
+    background: #ffffff;
+    border: 1px solid #dbeafe;
+  }
+
+  .course-review-syllabus-standard-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .course-review-syllabus-standard-title {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .course-review-syllabus-standard-title strong {
+    color: #111827;
+    font-size: 0.9rem;
+  }
+
+  .course-review-confidence-badge {
+    white-space: nowrap;
+    border-radius: 999px;
+    background: #ecfdf5;
+    border: 1px solid #86efac;
+    color: #15803d;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.22rem 0.65rem;
+  }
+
+  .course-review-syllabus-rationale {
+    margin: 0;
+    color: #1f2937;
+    line-height: 1.55;
+  }
+
+  .course-review-evidence-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .course-review-evidence-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.8rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+
+  .course-review-evidence-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+  }
+
+  .course-review-evidence-item blockquote {
+    margin: 0;
+    padding-left: 0.75rem;
+    border-left: 3px solid #bfdbfe;
+    color: #1f2937;
+    line-height: 1.5;
+  }
+
+  .course-review-evidence-note {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .capte-set-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.85rem;
+    padding: 0 1.5rem 1rem;
+  }
+
+  .capte-set-summary-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    background: #f8fafc;
+    padding: 0.95rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .capte-set-summary-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #2563eb;
+  }
+
+  .capte-set-summary-meta {
+    font-size: 0.8125rem;
+    color: #64748b;
+    line-height: 1.45;
+  }
+
+  .capte-guidance-panel {
+    margin: 0 1.5rem 1rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid #dbeafe;
+    border-radius: 0.95rem;
+    background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
+  }
+
+  .capte-guidance-title {
+    margin: 0 0 0.65rem;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .capte-guidance-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: #334155;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .capte-set-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.85rem;
+    padding: 0 1.5rem 1rem;
+  }
+
+  .capte-set-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem 0;
+  }
+
+  .capte-set-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.95rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.95rem;
+    background: #fff;
+  }
+
+  .capte-set-item.active {
+    border-color: #86efac;
+    background: #f0fdf4;
+  }
+
+  .capte-set-item-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.2rem;
+  }
+
+  .capte-set-active-badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid #86efac;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 0.2rem 0.6rem;
+    white-space: nowrap;
+  }
+
+  .capte-set-item-meta {
+    font-size: 0.8125rem;
+    color: #64748b;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 640px) {
+    .course-review-header-row {
+      flex-direction: column;
+    }
+
+    .course-review-header-actions {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .course-review-summary-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .course-review-detail-grid {
+      grid-template-columns: 1fr;
+      padding: 1rem;
+      margin-left: 0;
+    }
+
+    .course-review-card-topline,
+    .course-review-panel-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .course-review-panel-header-actions,
+    .course-review-mode-toggle {
+      width: 100%;
+    }
+
+    .course-review-syllabus-standard-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .capte-set-item {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }

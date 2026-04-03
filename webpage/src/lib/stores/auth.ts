@@ -45,12 +45,25 @@ export const authStore = writable<AuthState>(initialState);
 onAuthStateChanged(auth, async (firebaseUser) => {
 	if (firebaseUser) {
 		try {
-			// Force refresh token to get latest custom claims
-			const idTokenResult = await firebaseUser.getIdTokenResult(true);
-			const token = idTokenResult.token;
+			// Start with the cached token so local previews do not fail on every network hiccup.
+			let idTokenResult = await firebaseUser.getIdTokenResult();
+			let token = idTokenResult.token;
 
 			// Try custom claims first, then ask the backend (which checks Firestore Users)
 			let role: UserRole = (idTokenResult.claims.role as UserRole) || null;
+
+			if (!role) {
+				try {
+					const refreshedTokenResult = await firebaseUser.getIdTokenResult(true);
+					if (refreshedTokenResult?.token) {
+						idTokenResult = refreshedTokenResult;
+						token = refreshedTokenResult.token;
+						role = (refreshedTokenResult.claims.role as UserRole) || null;
+					}
+				} catch (refreshError) {
+					logger.warn('Unable to force-refresh Firebase token; falling back to cached token.', refreshError);
+				}
+			}
 
 			if (!role) {
 				try {
@@ -77,9 +90,9 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 			logger.error('Error getting ID token:', error);
 			authStore.update((state) => ({
 				...state,
-				user: null,
-				token: null,
-				role: null,
+				user: firebaseUser,
+				token: state.token,
+				role: state.role,
 				loading: false,
 				error: 'Failed to retrieve authentication token'
 			}));

@@ -19,7 +19,17 @@
     timestamp: string;
     userId: string;
     userEmail: string;
-    action: "create" | "update" | "delete" | "role_change"| "upload";
+    action:
+      | "create"
+      | "update"
+      | "delete"
+      | "role_change"
+      | "upload"
+      | "replace_file"
+      | "rerun_analysis"
+      | "save_working_copy"
+      | "rerun_analysis_from_editor"
+      | "promote_working_copy";
     collection: string;
     documentId: string;
     changes?: {
@@ -61,6 +71,11 @@
     delete: "#dc2626",
     role_change: "#9333ea",
     upload: "#d97706",
+    replace_file: "#0f766e",
+    rerun_analysis: "#b45309",
+    save_working_copy: "#0284c7",
+    rerun_analysis_from_editor: "#7c3aed",
+    promote_working_copy: "#0f766e",
   };
 
   const actionLabels: Record<string, string> = {
@@ -69,6 +84,11 @@
     delete: "Delete",
     role_change: "Role Change",
     upload: "Upload",
+    replace_file: "Replace File",
+    rerun_analysis: "Rerun Analysis",
+    save_working_copy: "Save Working Copy",
+    rerun_analysis_from_editor: "Rerun From Editor",
+    promote_working_copy: "Replace Original With Edited Copy",
   };
 
   onMount(async () => {
@@ -144,9 +164,11 @@
     Admin_Uploads: "Admin Uploads",
     Capte_Standards: "CAPTE Standards",
     Client_Mappings: "Client Mappings",
+    Client_Mappings_Syllaby: "Client Mappings Syllaby",
     Courses_Objectives: "Course Objectives",
     Users: "Users",
     AI_Mappings: "AI Mappings",
+    AI_Mappings_Syllaby_Approval: "AI Mapping Syllabus Approval",
   };
 
   function friendlyCollection(collection: string): string {
@@ -315,7 +337,7 @@
         <option value="courses">Courses</option>
         <option value="objectives">Objectives</option>
         <option value="capte_standards_v2">CAPTE Standards</option>
-        <option value="course_objectives">Course Mappings</option>
+        <option value="course_objectives">Course Objectives Mappings</option>
         <option value="users">Users</option>
         <option value="accreditation_settings">Settings</option>
       </select>
