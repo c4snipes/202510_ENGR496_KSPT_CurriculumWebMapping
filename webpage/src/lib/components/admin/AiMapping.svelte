@@ -78,6 +78,7 @@
 	let reviewActionUploadId = $state<string | null>(null);
 	let editingReviewUploadId = $state<string | null>(null);
 	let reviewFilter = $state<ReviewFilter>('pending');
+	let syllabusReviewMode = $state<'view' | 'edit'>('view');
 	let uploads = $state<AdminAiMappingUpload[]>([]);
 	let registeredCourses = $state<RegisteredCourseOption[]>([]);
 	let registeredCoursesError = $state<string | null>(null);
@@ -1280,6 +1281,14 @@
 		}
 	}
 
+	function setSyllabusReviewMode(nextMode: 'view' | 'edit') {
+		if (syllabusReviewMode === nextMode) return;
+		if (nextMode === 'view' && editingReviewUploadId) {
+			cancelEditingReview();
+		}
+		syllabusReviewMode = nextMode;
+	}
+
 	function replaceSelectedReviewDraft(nextDraft: AiMappingMatchedStandard[]) {
 		if (!selectedUpload) return;
 		reviewDraftsByUploadId = {
@@ -1721,6 +1730,24 @@
 			</p>
 		</div>
 		<div class="header-actions">
+			<div class="ai-mode-toggle" role="tablist" aria-label="Syllabus review mode">
+				<button
+					class="ai-mode-toggle-btn"
+					class:active={syllabusReviewMode === 'view'}
+					type="button"
+					onclick={() => setSyllabusReviewMode('view')}
+				>
+					Viewer Mode
+				</button>
+				<button
+					class="ai-mode-toggle-btn"
+					class:active={syllabusReviewMode === 'edit'}
+					type="button"
+					onclick={() => setSyllabusReviewMode('edit')}
+				>
+					Editor Mode
+				</button>
+			</div>
 			<button
 				class="btn btn-secondary"
 				type="button"
@@ -1855,25 +1882,31 @@
 						<p class="ai-sidebar-hint">
 							Each completed syllabus report is mirrored into the Firestore review queue before it can be approved or denied.
 						</p>
-						<p class="ai-sidebar-hint">Select multiple uploads here to delete them together and rerun analysis once.</p>
-						<div class="ai-sidebar-actions">
-							<button
-								class="btn btn-secondary"
-								type="button"
-								onclick={toggleSelectAllUploads}
-								disabled={deleting || refreshing || loading || visibleUploads.length === 0}
-							>
-								{allUploadsSelected ? 'Clear All' : 'Select All'}
-							</button>
-							<button
-								class="btn btn-danger"
-								type="button"
-								onclick={deleteBatchSelectedUploads}
-								disabled={deleting || refreshing || loading || batchSelectionCount === 0}
-							>
-								{deleting && batchSelectionCount > 0 ? 'Deleting...' : `Delete Selected (${batchSelectionCount})`}
-							</button>
-						</div>
+						{#if syllabusReviewMode === 'edit'}
+							<p class="ai-sidebar-hint">Select multiple uploads here to delete them together and rerun analysis once.</p>
+							<div class="ai-sidebar-actions">
+								<button
+									class="btn btn-secondary"
+									type="button"
+									onclick={toggleSelectAllUploads}
+									disabled={deleting || refreshing || loading || visibleUploads.length === 0}
+								>
+									{allUploadsSelected ? 'Clear All' : 'Select All'}
+								</button>
+								<button
+									class="btn btn-danger"
+									type="button"
+									onclick={deleteBatchSelectedUploads}
+									disabled={deleting || refreshing || loading || batchSelectionCount === 0}
+								>
+									{deleting && batchSelectionCount > 0 ? 'Deleting...' : `Delete Selected (${batchSelectionCount})`}
+								</button>
+							</div>
+						{:else}
+							<p class="ai-sidebar-hint">
+								Viewer Mode keeps the queue read-only. Switch to <strong>Editor Mode</strong> to approve, deny, delete, or rerun uploads.
+							</p>
+						{/if}
 					</div>
 
 					{#if visibleUploads.length === 0}
@@ -1897,18 +1930,20 @@
 								>
 									<div class="ai-upload-row">
 										<div class="ai-upload-select-cell">
-											<label class="ai-upload-checkbox">
-												<input
-													type="checkbox"
-													checked={isBatchSelected(upload.id)}
-													onchange={(event) =>
-														toggleBatchSelection(
-															upload.id,
-															(event.currentTarget as HTMLInputElement).checked
-														)}
-												/>
-												<span>Delete in batch</span>
-											</label>
+											{#if syllabusReviewMode === 'edit'}
+												<label class="ai-upload-checkbox">
+													<input
+														type="checkbox"
+														checked={isBatchSelected(upload.id)}
+														onchange={(event) =>
+															toggleBatchSelection(
+																upload.id,
+																(event.currentTarget as HTMLInputElement).checked
+															)}
+													/>
+													<span>Delete in batch</span>
+												</label>
+											{/if}
 											{#if upload.id === selectedUpload?.id}
 												<span class="metric-badge">Viewing</span>
 											{/if}
@@ -1955,6 +1990,11 @@
 						<p class="ai-section-hint">
 							Select a syllabus in the queue to inspect the mapped standards, evidence, and approval actions.
 						</p>
+						<p class="ai-mode-hint">
+							{syllabusReviewMode === 'view'
+								? 'Viewer Mode is for checking the rationale, evidence, and source syllabus without changing the review state.'
+								: 'Editor Mode unlocks mapping edits, approval actions, file replacement, and reruns.'}
+						</p>
 					</div>
 					{#if selectedUpload}
 						<div class="ai-report-hero">
@@ -1997,7 +2037,7 @@
 									>
 										Cancel
 									</button>
-								{:else}
+								{:else if syllabusReviewMode === 'edit'}
 									{@const reviewStatus = getReviewStatus(selectedUpload)}
 									<button
 										class="btn btn-secondary"
@@ -2034,15 +2074,21 @@
 											{reviewActionUploadId === selectedUpload.id ? 'Working...' : 'Put Back in Pending'}
 										</button>
 									{/if}
+								{:else}
+									<div class="ai-review-mode-note">
+										Switch to <strong>Editor Mode</strong> to change this mapping, approve it, or rerun the analysis.
+									</div>
 								{/if}
-								<button
-									class="delete-btn"
-									type="button"
-									onclick={deleteSelectedUpload}
-									disabled={deleting || refreshing || loading || savingReviewUploadId === selectedUpload.id}
-								>
-									{deleting ? 'Deleting...' : 'Delete Permanently'}
-								</button>
+								{#if isEditingSelectedUpload || syllabusReviewMode === 'edit'}
+									<button
+										class="delete-btn"
+										type="button"
+										onclick={deleteSelectedUpload}
+										disabled={deleting || refreshing || loading || savingReviewUploadId === selectedUpload.id}
+									>
+										{deleting ? 'Deleting...' : 'Delete Permanently'}
+									</button>
+								{/if}
 							</div>
 						</div>
 
@@ -2051,19 +2097,21 @@
 								<span class="ai-meta-label">Source syllabus</span>
 								<code>{selectedUpload.storagePath || 'Not available'}</code>
 								<div class="ai-meta-actions">
-									<button
-										class="ai-action-card"
-										type="button"
-										onclick={() => openSourceFile(selectedUpload)}
-										disabled={!canOpenSourceFile(selectedUpload) || !!openingSourceUploadId || !!openingSourceExternalUploadId || !!replacingUploadId || !!rerunningUploadId}
-									>
-										<span class="ai-action-card-title">
-											{openingSourceUploadId === selectedUpload.id ? 'Opening editor...' : 'Edit Document'}
-										</span>
-										<span class="ai-action-card-note">
-											Best when you want to read the syllabus and compare it to the mapping without leaving this workflow.
-										</span>
-									</button>
+									{#if syllabusReviewMode === 'edit'}
+										<button
+											class="ai-action-card"
+											type="button"
+											onclick={() => openSourceFile(selectedUpload)}
+											disabled={!canOpenSourceFile(selectedUpload) || !!openingSourceUploadId || !!openingSourceExternalUploadId || !!replacingUploadId || !!rerunningUploadId}
+										>
+											<span class="ai-action-card-title">
+												{openingSourceUploadId === selectedUpload.id ? 'Opening editor...' : 'Edit Document'}
+											</span>
+											<span class="ai-action-card-note">
+												Best when you want to read the syllabus and compare it to the mapping without leaving this workflow.
+											</span>
+										</button>
+									{/if}
 									<button
 										class="ai-action-card"
 										type="button"
@@ -2077,35 +2125,39 @@
 											Use the normal PDF or Word view, or let your browser download the original file.
 										</span>
 									</button>
-									<button
-										class="ai-action-card"
-										type="button"
-										onclick={() => openReplaceFilePicker(selectedUpload)}
-										disabled={!selectedUpload.id || !!replacingUploadId || !!rerunningUploadId || deleting}
-									>
-										<span class="ai-action-card-title">
-											{replacingUploadId === selectedUpload.id ? 'Uploading new file...' : 'Upload Updated File'}
-										</span>
-										<span class="ai-action-card-note">
-											Choose this when you have a newer or corrected syllabus and want it to replace this one.
-										</span>
-									</button>
-									<button
-										class="ai-action-card"
-										type="button"
-										onclick={rerunSelectedUploadAnalysis}
-										disabled={!selectedUpload.id || !!replacingUploadId || !!rerunningUploadId || deleting}
-									>
-										<span class="ai-action-card-title">
-											{rerunningUploadId === selectedUpload.id ? 'Running mapping again...' : 'Run Mapping Again'}
-										</span>
-										<span class="ai-action-card-note">
-											Use this after changes when you want a fresh syllabus-to-CAPTE result without deleting the review item.
-										</span>
-									</button>
+									{#if syllabusReviewMode === 'edit'}
+										<button
+											class="ai-action-card"
+											type="button"
+											onclick={() => openReplaceFilePicker(selectedUpload)}
+											disabled={!selectedUpload.id || !!replacingUploadId || !!rerunningUploadId || deleting}
+										>
+											<span class="ai-action-card-title">
+												{replacingUploadId === selectedUpload.id ? 'Uploading new file...' : 'Upload Updated File'}
+											</span>
+											<span class="ai-action-card-note">
+												Choose this when you have a newer or corrected syllabus and want it to replace this one.
+											</span>
+										</button>
+										<button
+											class="ai-action-card"
+											type="button"
+											onclick={rerunSelectedUploadAnalysis}
+											disabled={!selectedUpload.id || !!replacingUploadId || !!rerunningUploadId || deleting}
+										>
+											<span class="ai-action-card-title">
+												{rerunningUploadId === selectedUpload.id ? 'Running mapping again...' : 'Run Mapping Again'}
+											</span>
+											<span class="ai-action-card-note">
+												Use this after changes when you want a fresh syllabus-to-CAPTE result without deleting the review item.
+											</span>
+										</button>
+									{/if}
 								</div>
 								<p class="ai-meta-hint">
-									Choose the option that matches what you want to do with this syllabus file.
+									{syllabusReviewMode === 'edit'
+										? 'Choose the option that matches what you want to do with this syllabus file.'
+										: 'Viewer Mode keeps file actions read-only. Switch to Editor Mode to replace the file or rerun the mapping.'}
 								</p>
 							</div>
 							<div class="ai-meta-card ai-meta-card-output">
@@ -2113,7 +2165,7 @@
 								<code>{selectedUpload.outputPath || 'Pending'}</code>
 							</div>
 							<div class="ai-meta-card">
-								{#if isEditingSelectedUpload || getReviewStatus(selectedUpload) === 'pending' || getReviewStatus(selectedUpload) === 'unavailable'}
+								{#if syllabusReviewMode === 'edit' && (isEditingSelectedUpload || getReviewStatus(selectedUpload) === 'pending' || getReviewStatus(selectedUpload) === 'unavailable')}
 									<label class="ai-field">
 										<span class="ai-meta-label">Save approved syllabus to</span>
 										<select
@@ -2166,14 +2218,18 @@
 										</div>
 									{/if}
 								{:else}
-									<span class="ai-meta-label">Saved to course</span>
+									<span class="ai-meta-label">
+										{getReviewStatus(selectedUpload) === 'approved' ? 'Saved to course' : 'Approval target'}
+									</span>
 									<code>
 										{selectedRegisteredCourse
 											? formatRegisteredCourseLabel(selectedRegisteredCourse)
-											: getDisplayedCourseCode(selectedUpload) || getDisplayedCourseName(selectedUpload) || 'No registered course linked'}
+											: getDisplayedCourseCode(selectedUpload) || getDisplayedCourseName(selectedUpload) || 'Choose in Editor Mode'}
 									</code>
 									<p class="ai-meta-hint">
-										This approved syllabus is currently saved under the course above in Course Review.
+										{getReviewStatus(selectedUpload) === 'approved'
+											? 'This approved syllabus is currently saved under the course above in Course Review.'
+											: 'Use Editor Mode to choose the registered course this syllabus should save into before approval.'}
 									</p>
 								{/if}
 							</div>
@@ -2711,6 +2767,42 @@
 		flex-wrap: wrap;
 		gap: 0.75rem;
 		align-items: flex-start;
+		justify-content: flex-end;
+	}
+
+	.ai-mode-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		border: 1px solid var(--admin-gray-200);
+		border-radius: var(--admin-radius-full);
+		background: var(--admin-gray-100);
+	}
+
+	.ai-mode-toggle-btn {
+		border: none;
+		background: transparent;
+		color: var(--admin-slate-700);
+		padding: 0.55rem 0.95rem;
+		border-radius: var(--admin-radius-full);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background var(--admin-transition-base),
+			color var(--admin-transition-base),
+			box-shadow var(--admin-transition-base);
+	}
+
+	.ai-mode-toggle-btn:hover {
+		color: var(--admin-primary);
+	}
+
+	.ai-mode-toggle-btn.active {
+		background: var(--admin-white);
+		color: var(--admin-primary);
+		box-shadow: var(--admin-shadow-sm);
 	}
 
 	.ai-inline-message {
@@ -2849,6 +2941,13 @@
 		font-size: 0.9375rem;
 		color: var(--admin-gray-500);
 		line-height: 1.5;
+	}
+
+	.ai-mode-hint {
+		margin: 0.5rem 0 0;
+		font-size: 0.875rem;
+		color: var(--admin-gray-500);
+		line-height: 1.45;
 	}
 
 	.ai-sidebar-hint {
@@ -3084,6 +3183,17 @@
 		flex-wrap: wrap;
 		gap: 0.65rem;
 		align-items: flex-start;
+	}
+
+	.ai-review-mode-note {
+		max-width: 22rem;
+		padding: 0.85rem 1rem;
+		border: 1px solid var(--admin-blue-200);
+		border-radius: var(--admin-radius-lg);
+		background: var(--admin-blue-50);
+		color: var(--admin-blue-900);
+		font-size: 0.9rem;
+		line-height: 1.45;
 	}
 
 	.ai-report-copy {
@@ -3614,6 +3724,19 @@
 	}
 
 	@media (max-width: 768px) {
+		.header-actions {
+			justify-content: flex-start;
+		}
+
+		.ai-mode-toggle {
+			width: 100%;
+		}
+
+		.ai-mode-toggle-btn {
+			flex: 1 1 0;
+			text-align: center;
+		}
+
 		.ai-summary-grid {
 			grid-template-columns: 1fr;
 			padding: 1rem;
