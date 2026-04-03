@@ -48,7 +48,6 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 			// Start with the cached token so local previews do not fail on every network hiccup.
 			let idTokenResult = await firebaseUser.getIdTokenResult();
 			let token = idTokenResult.token;
-
 			// Try custom claims first, then ask the backend (which checks Firestore Users)
 			let role: UserRole = (idTokenResult.claims.role as UserRole) || null;
 

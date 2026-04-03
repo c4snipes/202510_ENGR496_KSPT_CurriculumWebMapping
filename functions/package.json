@@ -2,12 +2,12 @@
   "name": "functions",
   "type": "module",
   "scripts": {
-    "serve": "firebase emulators:start --only functions",
-    "deploy": "firebase deploy --only functions",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "logs": "firebase functions:log"
   },
   "engines": {
-    "node": "22"
+    "node": ">=20"
   },
   "main": "index.js",
   "dependencies": {
@@ -15,12 +15,16 @@
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "firebase-admin": "^13.0.2",
-    "firebase-functions": "^7.0.5",
+    "firebase-functions": "^7.2.2",
     "google-auth-library": "^10.6.2",
     "joi": "^18.0.2",
     "mammoth": "^1.12.0",
     "pdf-parse": "^1.1.1",
     "rate-limiter-flexible": "^9.0.1",
     "word-extractor": "^1.0.4"
+  },
+  "devDependencies": {
+    "supertest": "^7.2.2",
+    "vitest": "^4.1.0"
   }
 }

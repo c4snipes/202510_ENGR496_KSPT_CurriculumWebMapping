@@ -20,7 +20,7 @@ export interface AdminUser {
 	emailVerified: boolean;
 	disabled: boolean;
 	createdAt: string;
-	lastSignIn: string;
+	lastSignIn: string | null;
 }
 
 export interface UserListResponse {

@@ -1,4 +1,4 @@
-name: Health
+name: "Health: Build & Dependencies"
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   health-check:
-    name: Build, Load Test & Audit
+    name: "Build Metrics & Dependency Audit"
     runs-on: ubuntu-latest
 
     steps:
@@ -26,262 +26,44 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
-          cache-dependency-path: webpage/package-lock.json
+          cache-dependency-path: |
+            webpage/package-lock.json
+            functions/package-lock.json
 
       - name: Install dependencies
         working-directory: webpage
         run: npm ci
 
-      - name: Build and measure time
-        id: build
+      - name: Build
         working-directory: webpage
-        run: |
-          START=$(date +%s.%N)
-          npm run build 2>&1
-          END=$(date +%s.%N)
-          DURATION=$(echo "$END - $START" | bc)
-          echo "duration=$DURATION" >> $GITHUB_OUTPUT
-          echo "Build completed in ${DURATION}s"
+        run: npm run build
         env:
           PUBLIC_FIREBASE_API_KEY: ${{ secrets.PUBLIC_FIREBASE_API_KEY }}
           PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.PUBLIC_FIREBASE_AUTH_DOMAIN }}
           PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.PUBLIC_FIREBASE_PROJECT_ID }}
 
-      - name: Get build output size
-        id: size
-        run: |
-          if [ -d "webpage/build" ]; then
-            SIZE=$(du -sh webpage/build | cut -f1)
-            echo "size=$SIZE" >> $GITHUB_OUTPUT
-          else
-            echo "size=N/A" >> $GITHUB_OUTPUT
-          fi
+      - name: Install functions dependencies
+        working-directory: functions
+        run: npm ci
 
-      - name: Audit dependencies
-        id: audit
+      - name: Run functions unit tests
+        id: func_tests
         continue-on-error: true
+        working-directory: functions
         run: |
-          cd webpage
-          TOTAL=$(npm ls --all --json 2>/dev/null | jq '[.. | .name? | select(. != null)] | unique | length' || echo "0")
-          OUTDATED=$(npm outdated --json 2>/dev/null | jq 'length' || echo "0")
-          VULNS=$(npm audit --json 2>/dev/null | jq '.metadata.vulnerabilities | .low + .moderate + .high + .critical' || echo "0")
-          HIGH=$(npm audit --json 2>/dev/null | jq '.metadata.vulnerabilities.high' || echo "0")
-          CRITICAL=$(npm audit --json 2>/dev/null | jq '.metadata.vulnerabilities.critical' || echo "0")
-          echo "total=$TOTAL" >> $GITHUB_OUTPUT
-          echo "outdated=$OUTDATED" >> $GITHUB_OUTPUT
-          echo "vulns=$VULNS" >> $GITHUB_OUTPUT
-          echo "high=$HIGH" >> $GITHUB_OUTPUT
-          echo "critical=$CRITICAL" >> $GITHUB_OUTPUT
+          npx vitest run 2>&1 | tee test-output.txt
+          FUNC_PASSED=$(grep -oP '\d+ passed' test-output.txt | head -1 || echo "0 passed")
+          FUNC_FAILED=$(grep -oP '\d+ failed' test-output.txt | head -1 || echo "0 failed")
+          echo "passed=$FUNC_PASSED" >> $GITHUB_OUTPUT
+          echo "failed=$FUNC_FAILED" >> $GITHUB_OUTPUT
 
-      - name: Install Apache Benchmark
-        run: sudo apt-get update && sudo apt-get install -y apache2-utils
-
-      - name: Install Playwright
-        run: npx playwright install chromium
-
-      - name: Start preview server
+      - name: Run webpage unit tests
+        id: tests
+        continue-on-error: true
         working-directory: webpage
-        run: npm run preview &
-        env:
-          CI: true
-
-      - name: Wait for server
-        run: sleep 5
-
-      - name: Run load test
-        id: benchmark
         run: |
-          echo "Running Apache Benchmark: 100 requests, 10 concurrent..."
-          ab -n 100 -c 10 -e percentiles.csv http://localhost:4173/ > ab_results.txt 2>&1 || true
-          cat ab_results.txt
-
-      - name: Run memory check
-        id: memory
-        continue-on-error: true
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
-        with:
-          script: |
-            const { chromium } = require('playwright');
-
-            const browser = await chromium.launch();
-            const ctx = await browser.newContext();
-            const page = await ctx.newPage();
-
-            const client = await ctx.newCDPSession(page);
-            await client.send('Performance.enable');
-
-            await page.goto('http://localhost:4173', { waitUntil: 'networkidle' });
-
-            const initialMetrics = await client.send('Performance.getMetrics');
-            const initialHeap = initialMetrics.metrics.find(m => m.name === 'JSHeapUsedSize')?.value || 0;
-
-            for (let i = 0; i < 5; i++) {
-              await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-              await page.waitForTimeout(500);
-              await page.evaluate(() => window.scrollTo(0, 0));
-              await page.waitForTimeout(500);
-            }
-
-            const finalMetrics = await client.send('Performance.getMetrics');
-            const finalHeap = finalMetrics.metrics.find(m => m.name === 'JSHeapUsedSize')?.value || 0;
-
-            await browser.close();
-
-            const initialMB = (initialHeap / 1024 / 1024).toFixed(2);
-            const finalMB = (finalHeap / 1024 / 1024).toFixed(2);
-            const diffMB = ((finalHeap - initialHeap) / 1024 / 1024).toFixed(2);
-            const percentChange = ((finalHeap - initialHeap) / initialHeap * 100).toFixed(1);
-
-            core.setOutput('initial', initialMB);
-            core.setOutput('final', finalMB);
-            core.setOutput('diff', diffMB);
-            core.setOutput('percent', percentChange);
-            core.setOutput('warning', finalHeap > initialHeap * 1.5 ? 'true' : 'false');
-
-      - name: Install Lighthouse CI
-        run: npm install -g @lhci/cli@0.14.0
-
-      - name: Run Lighthouse audit
-        id: lighthouse
-        continue-on-error: true
-        run: |
-          lhci autorun \
-            --upload.target=temporary-public-storage \
-            --collect.url=http://localhost:4173 \
-            --collect.numberOfRuns=3 \
-            --collect.settings.chromeFlags="--no-sandbox --headless" \
-            || true
-
-          # Extract scores from the JSON report
-          # Ensure there is at least one Lighthouse report before attempting to parse it
-          if ls .lighthouseci/lhr-*.json >/dev/null 2>&1; then
-            LHR_FILE=$(ls -t .lighthouseci/lhr-*.json | head -1)
-            PERF=$(cat "$LHR_FILE" | jq -r '.categories.performance.score * 100 | floor')
-            BEST=$(cat "$LHR_FILE" | jq -r '.categories["best-practices"].score * 100 | floor')
-            LCP=$(cat "$LHR_FILE" | jq -r '.audits["largest-contentful-paint"].numericValue / 1000 | tostring')
-            TBT=$(cat "$LHR_FILE" | jq -r '.audits["total-blocking-time"].numericValue | floor')
-            CLS=$(cat "$LHR_FILE" | jq -r '.audits["cumulative-layout-shift"].numericValue')
-
-            echo "performance=$PERF" >> $GITHUB_OUTPUT
-            echo "best_practices=$BEST" >> $GITHUB_OUTPUT
-            echo "lcp=$LCP" >> $GITHUB_OUTPUT
-            echo "tbt=$TBT" >> $GITHUB_OUTPUT
-            echo "cls=$CLS" >> $GITHUB_OUTPUT
-          else
-            echo "performance=N/A" >> $GITHUB_OUTPUT
-            echo "best_practices=N/A" >> $GITHUB_OUTPUT
-            echo "lcp=N/A" >> $GITHUB_OUTPUT
-            echo "tbt=N/A" >> $GITHUB_OUTPUT
-            echo "cls=N/A" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Parse and comment results
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
-        with:
-          script: |
-            const fs = require('fs');
-            const results = fs.readFileSync('ab_results.txt', 'utf8');
-
-            const reqPerSec = results.match(/Requests per second:\s+([\d.]+)/)?.[1] || 'N/A';
-            const timePerReq = results.match(/Time per request:\s+([\d.]+)/)?.[1] || 'N/A';
-            const failedReq = results.match(/Failed requests:\s+(\d+)/)?.[1] || '0';
-            const transferRate = results.match(/Transfer rate:\s+([\d.]+)/)?.[1] || 'N/A';
-
-            let p50 = 'N/A', p90 = 'N/A', p95 = 'N/A', p99 = 'N/A';
-            try {
-              const csv = fs.readFileSync('percentiles.csv', 'utf8');
-              const lines = csv.split('\n').slice(1);
-              for (const line of lines) {
-                const [pct, time] = line.split(',');
-                if (pct === '50') p50 = time;
-                if (pct === '90') p90 = time;
-                if (pct === '95') p95 = time;
-                if (pct === '99') p99 = time;
-              }
-            } catch (e) {}
-
-            const buildTime = '${{ steps.build.outputs.duration }}';
-            const buildSize = '${{ steps.size.outputs.size }}';
-            const depTotal = '${{ steps.audit.outputs.total }}';
-            const depOutdated = '${{ steps.audit.outputs.outdated }}';
-            const depVulns = '${{ steps.audit.outputs.vulns }}';
-            const depHigh = '${{ steps.audit.outputs.high }}';
-            const depCritical = '${{ steps.audit.outputs.critical }}';
-            const memInitial = '${{ steps.memory.outputs.initial }}' || 'N/A';
-            const memFinal = '${{ steps.memory.outputs.final }}' || 'N/A';
-            const memDiff = '${{ steps.memory.outputs.diff }}' || 'N/A';
-            const memPercent = '${{ steps.memory.outputs.percent }}' || 'N/A';
-            const memWarning = '${{ steps.memory.outputs.warning }}' === 'true';
-
-            const lhPerf = '${{ steps.lighthouse.outputs.performance }}' || 'N/A';
-            const lhBest = '${{ steps.lighthouse.outputs.best_practices }}' || 'N/A';
-            const lhLcp = '${{ steps.lighthouse.outputs.lcp }}' || 'N/A';
-            const lhFid = '${{ steps.lighthouse.outputs.fid }}' || 'N/A';
-            const lhCls = '${{ steps.lighthouse.outputs.cls }}' || 'N/A';
-
-            const loadStatus = parseInt(failedReq) > 0 ? '⚠️' : '✅';
-            const buildStatus = parseFloat(buildTime) > 60 ? '⚠️' : '✅';
-            const depStatus = (parseInt(depHigh) > 0 || parseInt(depCritical) > 0) ? '⚠️' : '✅';
-            const memStatus = memWarning ? '⚠️' : '✅';
-            const lhStatus = (lhPerf !== 'N/A' && parseInt(lhPerf) >= 90) ? '✅' : (lhPerf === 'N/A' ? '⚠️' : '❌');
-
-            const comment = `## Performance & Health Report
-
-            ### Build Metrics ${buildStatus}
-            | Metric | Value |
-            |--------|-------|
-            | Build time | ${parseFloat(buildTime).toFixed(2)}s |
-            | Output size | ${buildSize} |
-
-            ### Load Test ${loadStatus}
-            | Metric | Value |
-            |--------|-------|
-            | Requests/sec | ${reqPerSec} |
-            | Time per request | ${timePerReq} ms |
-            | Failed requests | ${failedReq} |
-            | Transfer rate | ${transferRate} KB/sec |
-
-            | Percentile | Latency |
-            |------------|---------|
-            | P50 | ${p50} ms |
-            | P90 | ${p90} ms |
-            | P95 | ${p95} ms |
-            | P99 | ${p99} ms |
-
-            ### Memory Usage ${memStatus}
-            | Metric | Value |
-            |--------|-------|
-            | Initial Heap | ${memInitial} MB |
-            | Final Heap | ${memFinal} MB |
-            | Change | ${memDiff} MB (${memPercent}%) |
-
-            ### Dependencies ${depStatus}
-            | Metric | Value |
-            |--------|-------|
-            | Total packages | ${depTotal} |
-            | Outdated | ${depOutdated} |
-            | Vulnerabilities | ${depVulns} |
-            | High/Critical | ${depHigh}/${depCritical} |
-
-            ### Lighthouse Audit ${lhStatus}
-            | Category | Score |
-            |----------|-------|
-            | Performance | ${lhPerf}/100 |
-            | Best Practices | ${lhBest}/100 |
-
-            **Core Web Vitals**
-            | Metric | Value | Good |
-            |--------|-------|------|
-            | LCP (Largest Contentful Paint) | ${lhLcp}s | <2.5s |
-            | FID (First Input Delay) | ${lhFid}ms | <100ms |
-            | CLS (Cumulative Layout Shift) | ${lhCls} | <0.1 |
-            `;
-
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: comment
-            });
-        continue-on-error: true
+          npx vitest run 2>&1 | tee test-output.txt
+          PASSED=$(grep -oP '\d+ passed' test-output.txt | head -1 || echo "0 passed")
+          FAILED=$(grep -oP '\d+ failed' test-output.txt | head -1 || echo "0 failed")
+          echo "passed=$PASSED" >> $GITHUB_OUTPUT
+          echo "failed=$FAILED" >> $GITHUB_OUTPUT

@@ -22,6 +22,7 @@ const DEFAULT_API_BASE = USE_FIREBASE_EMULATORS
 	? 'http://127.0.0.1:5001/engr49x-kspt/us-central1/api'
 	: 'https://us-central1-engr49x-kspt.cloudfunctions.net/api';
 
+/** Cloud Functions API base URL — env override for CI, emulator in dev, production in builds */
 export const API_BASE = (env.PUBLIC_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
 
 const CUSTOM_GEMINI_API_KEY_STORAGE_KEY = 'kspt.customGeminiApiKey';
@@ -234,7 +235,9 @@ export async function fetchResponseFromAPI(endpoint: string, options?: RequestIn
 
 			if (RETRYABLE_STATUS.has(response.status) && attempt < MAX_RETRIES) {
 				const delay = 1000 * Math.pow(2, attempt); // 1s, 2s, 4s
-				console.warn(`API ${response.status} on ${endpoint}, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES})`);
+				console.warn(
+					`API ${response.status} on ${endpoint}, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES})`
+				);
 				await new Promise((resolve) => setTimeout(resolve, delay));
 				continue;
 			}
@@ -242,11 +245,16 @@ export async function fetchResponseFromAPI(endpoint: string, options?: RequestIn
 			throw new Error(`HTTP ${response.status}`);
 		} catch (error: unknown) {
 			const message = error instanceof Error ? error.message : String(error);
-			const isNetworkError = message.includes('fetch') || message.includes('network') || message.includes('Failed to fetch');
+			const isNetworkError =
+				message.includes('fetch') ||
+				message.includes('network') ||
+				message.includes('Failed to fetch');
 
 			if (isNetworkError && attempt < MAX_RETRIES) {
 				const delay = 1000 * Math.pow(2, attempt);
-				console.warn(`Network error on ${endpoint}, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES})`);
+				console.warn(
+					`Network error on ${endpoint}, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES})`
+				);
 				await new Promise((resolve) => setTimeout(resolve, delay));
 				continue;
 			}

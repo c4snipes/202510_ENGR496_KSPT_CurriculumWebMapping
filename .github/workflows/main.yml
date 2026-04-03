@@ -5,8 +5,8 @@ on:
 
 jobs:
   export_data:
-    runs_on: ubuntu-latest
-    
+    runs-on: ubuntu-latest
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
@@ -14,7 +14,8 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
-          python-version: '3.9'
+          python-version: "3.9"
+          cache: "pip"
 
       - name: Install Dependencies
         run: pip install firebase-admin

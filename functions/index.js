@@ -8638,3 +8638,6 @@ export const reconcileAiAlignmentOutput = aiAlignmentOutputStorageBuilder
   });
 
 export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);
+
+// Export Express app for testing
+export { app as _testApp };

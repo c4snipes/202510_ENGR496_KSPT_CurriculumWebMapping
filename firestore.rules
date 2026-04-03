@@ -15,9 +15,8 @@ rules_version = '2';
  * - Capte_Standards (CAPTE accreditation standards)
  * - Client_Mappings (course-to-standard mappings)
  * - AI_Mappings (AI-generated mappings)
- * - Finalized_Mappings (human-finalized mappings)
  * - audit_log (audit trail)
- * - users (user profiles)
+ * - Users (user profiles)
  */
 
 service cloud.firestore {

@@ -1,25 +1,25 @@
 {
-  "forwardPorts": [5173, 9099, 8080, 5001, 4000],
+  "forwardPorts": [5173, 4173, 4000],
   "portsAttributes": {
     "5173": {
       "label": "Vite Dev Server",
-      "visibility": "public"
+      "visibility": "public",
+      "onAutoForward": "openPreview"
     },
-    "9099": {
-      "label": "Auth Emulator",
-      "visibility": "public"
-    },
-    "8080": {
-      "label": "Firestore Emulator",
-      "visibility": "public"
-    },
-    "5001": {
-      "label": "Functions Emulator",
-      "visibility": "public"
+    "4173": {
+      "label": "E2E Static Server",
+      "visibility": "public",
+      "onAutoForward": "silent"
     },
     "4000": {
-      "label": "Emulator UI",
-      "visibility": "public"
+      "label": "Firebase Emulator UI",
+      "visibility": "public",
+      "onAutoForward": "openBrowser"
     }
+  },
+  "otherPortsAttributes": {
+    "visibility": "public",
+    "onAutoForward": "silent",
+    "label": "Auto-forwarded Dynamic Port"
   }
 }
