@@ -966,7 +966,7 @@
       }
 
       syllabusUploadStatusMessage =
-        `Uploaded ${syllabusFiles.length} file${syllabusFiles.length === 1 ? "" : "s"} successfully. Open Syllabus Review once processing finishes to review the queue.`;
+        `Uploaded ${syllabusFiles.length} file${syllabusFiles.length === 1 ? "" : "s"} successfully. Open AI Mapping Review once processing finishes to review the queue.`;
       syllabusFiles = [];
       if (syllabusUploadInputEl) syllabusUploadInputEl.value = "";
     } catch (err: any) {
@@ -2411,7 +2411,7 @@
         activeDataType = "aiMappings";
       }}
     >
-      Syllabus Review
+      AI Mapping Review
     </button>
   </div>
 
@@ -2881,7 +2881,7 @@
                                             openCourseReviewSyllabusEditor(syllabus.sourceUploadId);
                                           }}
                                         >
-                                          Edit In Syllabus Review
+                                          Edit In AI Mapping Review
                                         </button>
                                       {/if}
                                       <button
@@ -3632,7 +3632,7 @@
           <div class="upload-panel">
             <h4 class="admin-section-title upload-panel-title">Syllabus Upload</h4>
             <p class="section-hint">
-              Upload course syllabi as PDF, DOCX, or DOC files. Once processing finishes, review and approve them in <strong>Syllabus Review</strong>.
+              Upload course syllabi as PDF, DOCX, or DOC files. Once processing finishes, review and approve them in <strong>AI Mapping Review</strong>.
             </p>
 
             <div class="csv-upload-controls">
