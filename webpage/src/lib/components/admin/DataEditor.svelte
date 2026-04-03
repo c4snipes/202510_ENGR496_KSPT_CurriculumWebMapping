@@ -67,6 +67,7 @@
   type UploadImportType = "csvUpload" | "capteUpload" | "syllabusUpload";
   type CurriculumReviewMode = "view" | "edit";
   type CourseReviewMode = "view" | "edit";
+  type CourseObjectiveRerunScope = "visible" | "selected" | "all";
   type ProgramYear = 1 | 2 | 3;
   type CapteStandardsSet = {
     id: string;
@@ -149,6 +150,8 @@
   let syllabusGeminiApiKeyMode = $state<GeminiApiKeyMode>("project");
   let rerunningCourseObjectiveAnalysis = $state(false);
   let rerunningCourseIds = $state<string[]>([]);
+  let courseObjectiveRerunScope = $state<CourseObjectiveRerunScope>("visible");
+  let selectedCourseIds = $state<Set<string>>(new Set());
 
   const isCurriculumEditorMode = $derived(
     activeDataType === "curriculum" && curriculumReviewMode === "edit",
@@ -339,8 +342,100 @@
   }
 
   function getCurriculumVisibleColumnCount(): number {
-    return 5 + (showKeyAlerts ? 0 : 1) + (curriculumReviewMode === "edit" ? 1 : 0);
+    return 5 + (showKeyAlerts ? 0 : 1) + (curriculumReviewMode === "edit" ? 2 : 0);
   }
+
+  function getCourseRuntimeId(course: any): string {
+    return String(course?.id || course?.CourseID || "").trim();
+  }
+
+  function isCourseSelected(course: any): boolean {
+    const courseId = getCourseRuntimeId(course);
+    return courseId ? selectedCourseIds.has(courseId) : false;
+  }
+
+  function toggleCourseSelection(course: any) {
+    const courseId = getCourseRuntimeId(course);
+    if (!courseId) return;
+
+    const next = new Set(selectedCourseIds);
+    if (next.has(courseId)) {
+      next.delete(courseId);
+    } else {
+      next.add(courseId);
+    }
+    selectedCourseIds = next;
+  }
+
+  function toggleVisibleCourseSelection() {
+    const visibleIds = paginatedCourses
+      .map((course) => getCourseRuntimeId(course))
+      .filter(Boolean);
+
+    if (visibleIds.length === 0) return;
+
+    const allVisibleSelected = visibleIds.every((courseId) => selectedCourseIds.has(courseId));
+    const next = new Set(selectedCourseIds);
+
+    if (allVisibleSelected) {
+      visibleIds.forEach((courseId) => next.delete(courseId));
+    } else {
+      visibleIds.forEach((courseId) => next.add(courseId));
+    }
+
+    selectedCourseIds = next;
+  }
+
+  function clearSelectedCourseIds() {
+    selectedCourseIds = new Set();
+  }
+
+  const selectedCourses = $derived(
+    courses.filter((course) => {
+      const courseId = getCourseRuntimeId(course);
+      return courseId ? selectedCourseIds.has(courseId) : false;
+    }),
+  );
+
+  const allVisibleCoursesSelected = $derived(
+    paginatedCourses.length > 0 &&
+      paginatedCourses.every((course) => {
+        const courseId = getCourseRuntimeId(course);
+        return courseId ? selectedCourseIds.has(courseId) : false;
+      }),
+  );
+
+  const selectedCourseCount = $derived(selectedCourses.length);
+
+  const courseObjectiveRerunButtonLabel = $derived.by(() => {
+    if (rerunningCourseObjectiveAnalysis) return "Rerunning...";
+
+    if (courseObjectiveRerunScope === "selected") {
+      return `Rerun Selected Course Analysis (${selectedCourseCount})`;
+    }
+
+    if (courseObjectiveRerunScope === "all") {
+      return searchQuery.trim()
+        ? `Rerun All Filtered Course Analysis (${filteredCourses.length})`
+        : `Rerun All Course Analysis (${filteredCourses.length})`;
+    }
+
+    return `Rerun Visible Course Analysis (up to ${COURSE_OBJECTIVE_TEST_LIMIT})`;
+  });
+
+  const courseObjectiveRerunTooltip = $derived.by(() => {
+    if (courseObjectiveRerunScope === "selected") {
+      return "Rerun Selected Course Analysis — Rechecks only the checked courses in Editor Mode so you can target a smaller group without touching everything else.";
+    }
+
+    if (courseObjectiveRerunScope === "all") {
+      return searchQuery.trim()
+        ? "Rerun All Filtered Course Analysis — Rechecks every course that matches the current search filter. This is broader and may cost more."
+        : "Rerun All Course Analysis — Rechecks every registered course in Course Objectives Review. This is the broadest and most expensive option.";
+    }
+
+    return `Rerun Visible Course Analysis — Rechecks only the visible courses on this page, up to ${COURSE_OBJECTIVE_TEST_LIMIT} at a time, using the selected project or personal Gemini key for this browser.`;
+  });
 
   const courseDirectoryEntries = $derived.by(() => {
     const entryMap = new Map<string, any>();
@@ -518,6 +613,22 @@
     coursesPage = 1;
     standardsPage = 1;
     aiMappingsPage = 1;
+  });
+
+  $effect(() => {
+    const availableCourseIds = new Set(
+      courses
+        .map((course) => getCourseRuntimeId(course))
+        .filter(Boolean),
+    );
+
+    const next = new Set(
+      Array.from(selectedCourseIds).filter((courseId) => availableCourseIds.has(courseId)),
+    );
+
+    if (next.size !== selectedCourseIds.size) {
+      selectedCourseIds = next;
+    }
   });
 
   // Paginated data (from filtered results)
@@ -1476,20 +1587,40 @@
     }
   }
 
-  async function rerunAllCourseObjectiveAnalysis() {
+  async function rerunCourseObjectiveAnalysisBatch() {
     if (rerunningCourseObjectiveAnalysis) return;
 
-    const rerunCourses = paginatedCourses.slice(0, COURSE_OBJECTIVE_TEST_LIMIT);
+    const rerunCourses =
+      courseObjectiveRerunScope === "selected"
+        ? selectedCourses
+        : courseObjectiveRerunScope === "all"
+          ? filteredCourses
+          : paginatedCourses.slice(0, COURSE_OBJECTIVE_TEST_LIMIT);
 
     if (rerunCourses.length === 0) {
-      error = "No courses are loaded to rerun right now.";
+      error =
+        courseObjectiveRerunScope === "selected"
+          ? "No courses are selected yet. Check one or more courses in Editor Mode first."
+          : "No courses are loaded to rerun right now.";
       return;
     }
 
-    const confirmed = window.confirm(
-      `Rerun AI analysis for ${rerunCourses.length} visible course(s)?\n\n` +
-      `This testing-safe rerun only uses the first ${COURSE_OBJECTIVE_TEST_LIMIT} course(s) shown on the current page, not the whole database.`,
-    );
+    const scopeLabel =
+      courseObjectiveRerunScope === "selected"
+        ? "selected"
+        : courseObjectiveRerunScope === "all"
+          ? searchQuery.trim()
+            ? "filtered"
+            : "all"
+          : "visible";
+    const confirmationMessage =
+      courseObjectiveRerunScope === "selected"
+        ? `Rerun AI analysis for ${rerunCourses.length} selected course(s)?\n\nThis only reruns the courses you checked in the table.`
+        : courseObjectiveRerunScope === "all"
+          ? `Rerun AI analysis for ${rerunCourses.length} ${searchQuery.trim() ? "filtered" : "registered"} course(s)?\n\nThis is the broadest rerun option and may cost more.`
+          : `Rerun AI analysis for ${rerunCourses.length} visible course(s)?\n\nThis testing-safe rerun only uses the first ${COURSE_OBJECTIVE_TEST_LIMIT} course(s) shown on the current page, not the whole database.`;
+
+    const confirmed = window.confirm(confirmationMessage);
 
     if (!confirmed) return;
 
@@ -1514,7 +1645,7 @@
         if (!courseId) continue;
 
         successMessage =
-          `Rerunning visible course objective analysis ${coursesProcessed + 1}/${rerunCourses.length}: ${courseCode}`;
+          `Rerunning ${scopeLabel} course objective analysis ${coursesProcessed + 1}/${rerunCourses.length}: ${courseCode}`;
 
         const endpoint = `/courses/${encodeURIComponent(courseId)}/rerun-analysis`;
         const rerunHeaders = await buildAuthenticatedApiHeaders(endpoint, {
@@ -1604,7 +1735,7 @@
 
       if (!batchPausedForRateLimit) {
         successMessage =
-          `Reran visible course objective analysis for ${coursesProcessed} course(s). ` +
+          `Reran ${scopeLabel} course objective analysis for ${coursesProcessed} course(s). ` +
           `Processed ${objectivesProcessed} objective(s), remapped ${remappedCount}, failed ${remapFailedCount}.` +
           (rateLimitedCourses > 0
             ? ` ${rateLimitedCourses} course(s) hit Gemini rate limits and were cooled down automatically.`
@@ -2316,16 +2447,59 @@
           </div>
         {/if}
         {#if activeDataType === "curriculum"}
+          <div class="mode-toggle rerun-scope-toggle" role="tablist" aria-label="Course objective rerun scope">
+            <button
+              type="button"
+              class="mode-toggle-btn"
+              class:active={courseObjectiveRerunScope === "visible"}
+              onclick={() => (courseObjectiveRerunScope = "visible")}
+              disabled={curriculumReviewMode !== "edit"}
+            >
+              Visible
+            </button>
+            <button
+              type="button"
+              class="mode-toggle-btn"
+              class:active={courseObjectiveRerunScope === "selected"}
+              onclick={() => (courseObjectiveRerunScope = "selected")}
+              disabled={curriculumReviewMode !== "edit"}
+            >
+              Selected
+            </button>
+            <button
+              type="button"
+              class="mode-toggle-btn"
+              class:active={courseObjectiveRerunScope === "all"}
+              onclick={() => (courseObjectiveRerunScope = "all")}
+              disabled={curriculumReviewMode !== "edit"}
+            >
+              All
+            </button>
+          </div>
+        {/if}
+        {#if activeDataType === "curriculum" && curriculumReviewMode === "edit"}
+          <button class="cache-btn" onclick={toggleVisibleCourseSelection}>
+            {allVisibleCoursesSelected ? "Clear Visible Selection" : "Select Visible Courses"}
+          </button>
+          <button
+            class="cache-btn"
+            onclick={clearSelectedCourseIds}
+            disabled={selectedCourseCount === 0}
+          >
+            Clear Selected ({selectedCourseCount})
+          </button>
+        {/if}
+        {#if activeDataType === "curriculum"}
           <span
             class="tooltip-wrapper"
-            data-tooltip="Rerun Visible Objective Analysis — Rechecks only the visible courses on this page, up to 10 at a time, using the selected project or personal Gemini key for this browser."
+            data-tooltip={courseObjectiveRerunTooltip}
           >
             <button
               class="refresh-btn"
-              onclick={rerunAllCourseObjectiveAnalysis}
-              disabled={loading || rerunningCourseObjectiveAnalysis || curriculumReviewMode !== "edit"}
+              onclick={rerunCourseObjectiveAnalysisBatch}
+              disabled={loading || rerunningCourseObjectiveAnalysis || curriculumReviewMode !== "edit" || (courseObjectiveRerunScope === "selected" && selectedCourseCount === 0)}
             >
-              {rerunningCourseObjectiveAnalysis ? "Rerunning..." : "Rerun Visible Objective Analysis"}
+              {courseObjectiveRerunButtonLabel}
             </button>
           </span>
         {/if}
@@ -2825,7 +2999,7 @@
               {#if curriculumReviewMode === "view"}
                 Viewer Mode is for checking courses, objectives, and coverage without showing edit controls.
               {:else}
-                Editor Mode lets you add, update, delete, and rerun objective analysis for course data. For cheaper testing, reruns only use up to 10 visible courses on the current page.
+                Editor Mode lets you add, update, delete, and rerun objective analysis for course data. Use the row rerun button for one course, the checkboxes for a selected group, or the top rerun scope for visible vs all courses.
               {/if}
             </p>
           </div>
@@ -2849,6 +3023,17 @@
               <thead>
                 <tr>
                   <th class="expand-col"></th>
+                  {#if curriculumReviewMode === "edit"}
+                    <th class="select-col">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleCoursesSelected}
+                        aria-label="Select all visible courses"
+                        onclick={(e) => e.stopPropagation()}
+                        onchange={toggleVisibleCourseSelection}
+                      />
+                    </th>
+                  {/if}
                   <th>Course ID</th>
                   <th>Course Name</th>
                   {#if !showKeyAlerts}<th>Timeline</th>{/if}
@@ -2877,6 +3062,19 @@
                         >▶</span
                       >
                     </td>
+                    {#if curriculumReviewMode === "edit"}
+                      <td
+                        class="select-cell"
+                        onclick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isCourseSelected(course)}
+                          aria-label={`Select ${course.CourseID || course.CourseName || "course"}`}
+                          onchange={() => toggleCourseSelection(course)}
+                        />
+                      </td>
+                    {/if}
                     <td class="code-cell">{course.CourseID || "—"}</td>
                     <td>{course.CourseName || "—"}</td>
                     {#if !showKeyAlerts}<td>{course.Timeline || "—"}</td>{/if}
