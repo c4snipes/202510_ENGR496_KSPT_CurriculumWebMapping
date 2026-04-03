@@ -432,7 +432,7 @@
     if (courseObjectiveRerunScope === "all") {
       return searchQuery.trim()
         ? "Rerun All Filtered Course Analysis — Rechecks every course that matches the current search filter. This is broader and may cost more."
-        : "Rerun All Course Analysis — Rechecks every registered course in Course Objectives Review. This is the broadest and most expensive option.";
+        : "Rerun All Course Analysis — Rechecks every registered course in Courses. This is the broadest and most expensive option.";
     }
 
     return `Rerun Visible Course Analysis — Rechecks only the visible courses on this page, up to ${COURSE_OBJECTIVE_TEST_LIMIT} at a time, using the selected project or personal Gemini key for this browser.`;
@@ -2371,7 +2371,7 @@
         activeDataType = "curriculum";
       }}
     >
-      Course Objectives Review
+      Courses
     </button>
     <button
       class="tab"
