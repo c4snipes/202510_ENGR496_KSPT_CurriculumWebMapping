@@ -9,6 +9,7 @@ import { spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import { inflateRawSync, inflateSync } from "zlib";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleAuth } from "google-auth-library";
 import { defineSecret } from "firebase-functions/params";
 import mammoth from "mammoth";
 import WordExtractor from "word-extractor";
@@ -96,6 +97,11 @@ function createTTLCache(ttlMs) {
 
 const OBJECTIVE_TTL_MS = 10 * 60 * 1000;
 const STANDARD_TTL_MS = 10 * 60 * 1000;
+const CAPTE_STANDARDS_COLLECTION = "Capte_Standards";
+const CAPTE_STANDARDS_SETS_COLLECTION = "Capte_Standards_Sets";
+const DEFAULT_LEGACY_CAPTE_SET_ID = "capte-2024-legacy";
+const DEFAULT_LEGACY_CAPTE_SET_NAME = "2024 CAPTE Standards";
+const DEFAULT_LEGACY_CAPTE_SET_YEAR = "2024";
 const MAX_ADMIN_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ALLOWED_ADMIN_UPLOAD_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
 const AI_ALIGNMENT_CHUNK_WORDS = 700;
@@ -124,9 +130,13 @@ const AI_ALIGNMENT_INPUT_PREFIX =
   process.env.AI_ALIGNMENT_INPUT_PREFIX || "admin_uploads/";
 const AI_ALIGNMENT_OUTPUT_PREFIX =
   process.env.AI_ALIGNMENT_OUTPUT_PREFIX || "ai_alignment/outputs";
+const AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX =
+  process.env.AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX || "ai_alignment/preview_outputs";
 const CUSTOM_GEMINI_API_KEY_HEADER = "x-gemini-api-key";
 const COURSE_OBJECTIVE_BULK_RERUN_MODEL =
   process.env.COURSE_OBJECTIVE_BULK_RERUN_MODEL || "gemini-2.5-flash-lite";
+const GEMINI_PROVIDER = String(process.env.GEMINI_PROVIDER || "ai_studio").trim().toLowerCase();
+const VERTEX_AI_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 const wordExtractor = new WordExtractor();
 
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
@@ -159,6 +169,124 @@ function isGeminiTemporaryUnavailableError(err) {
   );
 }
 
+function resolveGeminiProvider(options = {}) {
+  const provider = String(options.provider || GEMINI_PROVIDER || "ai_studio").trim().toLowerCase();
+  return provider === "vertex" ? "vertex" : "ai_studio";
+}
+
+function loadVertexAiConfig() {
+  const project =
+    String(
+      process.env.VERTEX_AI_PROJECT ||
+        process.env.GOOGLE_CLOUD_PROJECT ||
+        process.env.GCLOUD_PROJECT ||
+        process.env.GCP_PROJECT ||
+        admin.app().options.projectId ||
+        "",
+    ).trim();
+  const location = String(
+    process.env.VERTEX_AI_LOCATION ||
+      process.env.GOOGLE_CLOUD_LOCATION ||
+      "global",
+  ).trim() || "global";
+
+  if (!project) {
+    throw new Error(
+      "Vertex AI requires VERTEX_AI_PROJECT (or GOOGLE_CLOUD_PROJECT / GCLOUD_PROJECT)",
+    );
+  }
+
+  return { project, location };
+}
+
+function buildVertexAiGenerateContentUrl(modelName, vertexConfig) {
+  const normalizedLocation = String(vertexConfig.location || "global").trim() || "global";
+  const host = normalizedLocation === "global" ?
+    "aiplatform.googleapis.com" :
+    `${normalizedLocation}-aiplatform.googleapis.com`;
+
+  return `https://${host}/v1/projects/${vertexConfig.project}/locations/${normalizedLocation}/publishers/google/models/${modelName}:generateContent`;
+}
+
+function parseGeminiApiErrorPayload(payload, status) {
+  const message =
+    payload?.error?.message ||
+    payload?.error?.details?.[0]?.message ||
+    payload?.error?.status ||
+    payload?.message ||
+    payload?.status ||
+    "";
+  const trimmedMessage = String(message || "").trim();
+  if (!trimmedMessage) {
+    return `Gemini request failed with status ${status}`;
+  }
+  return `${status} ${trimmedMessage}`;
+}
+
+function extractTextFromVertexResponse(payload) {
+  const candidateParts = Array.isArray(payload?.candidates) ?
+    payload.candidates.flatMap((candidate) => {
+      if (!Array.isArray(candidate?.content?.parts)) return [];
+      return candidate.content.parts;
+    }) :
+    [];
+  const text = candidateParts
+    .map((part) => String(part?.text || "").trim())
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+
+  if (text) return text;
+
+  const promptFeedback = String(payload?.promptFeedback?.blockReason || "").trim();
+  if (promptFeedback) {
+    throw new Error(`Vertex AI returned no text output (${promptFeedback})`);
+  }
+
+  throw new Error("Vertex AI returned no text output");
+}
+
+async function generateVertexGeminiContent(prompt, modelName) {
+  const vertexConfig = loadVertexAiConfig();
+  const auth = new GoogleAuth({ scopes: [VERTEX_AI_SCOPE] });
+  const client = await auth.getClient();
+  const tokenResponse = await client.getAccessToken();
+  const accessToken =
+    typeof tokenResponse === "string" ?
+      tokenResponse :
+      tokenResponse?.token;
+
+  if (!accessToken) {
+    throw new Error("Unable to acquire Vertex AI access token");
+  }
+
+  const response = await fetch(buildVertexAiGenerateContentUrl(modelName, vertexConfig), {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(parseGeminiApiErrorPayload(payload, response.status));
+  }
+
+  return extractTextFromVertexResponse(payload);
+}
+
 async function getPdfParse() {
   if (_pdfParse) return _pdfParse;
   const mod = await import("pdf-parse");
@@ -180,6 +308,33 @@ function sanitizeReportStem(stem = "report") {
   return String(stem)
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .replace(/^_+|_+$/g, "") || "report";
+}
+
+function slugifyCapteSetPart(value = "") {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+function normalizeCapteStandardsYear(value = "", fallback = "") {
+  const match = String(value || "").match(/\b(19|20)\d{2}\b/);
+  return match?.[0] || String(fallback || "").trim() || null;
+}
+
+function normalizeCapteStandardsLabel(value = "", fallbackYear = "") {
+  const cleaned = String(value || "").replace(/\s+/g, " ").trim();
+  if (cleaned) return cleaned;
+  const year = normalizeCapteStandardsYear(fallbackYear);
+  return year ? `${year} CAPTE Standards` : "CAPTE Standards";
+}
+
+function buildCapteStandardsSetId({ label = "", year = "" } = {}) {
+  const normalizedYear = normalizeCapteStandardsYear(year, "set");
+  const normalizedLabel = slugifyCapteSetPart(label) || "capte-standards";
+  const randomSuffix = randomBytes(3).toString("hex");
+  return sanitizeReportStem(`${normalizedYear || "set"}-${normalizedLabel}-${randomSuffix}`);
 }
 
 function cleanAiAlignmentText(value = "") {
@@ -638,6 +793,13 @@ function buildAdminUploadEditedAnalysisStoragePath(uploadId, originalFileName = 
   const safeStem = sanitizeReportStem(path.posix.parse(String(originalFileName || uploadId)).name);
   const prefix = normalizePrefix(ADMIN_UPLOAD_EDIT_PREFIX);
   return `${prefix}/${uploadId}/${timestamp}_${safeStem || uploadId}_edited.docx`;
+}
+
+function buildAdminUploadPreviewAnalysisStoragePath(uploadId, originalFileName = "") {
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const safeStem = sanitizeReportStem(path.posix.parse(String(originalFileName || uploadId)).name);
+  const prefix = normalizePrefix(ADMIN_UPLOAD_EDIT_PREFIX);
+  return `${prefix}/${uploadId}/${timestamp}_${safeStem || uploadId}_preview.docx`;
 }
 
 function getStorageBucket(bucketName = "") {
@@ -1192,10 +1354,95 @@ function normalizeAiMatchedStandards(value) {
     .filter(Boolean);
 }
 
+function buildAiMatchedStandardFingerprint(standard = {}) {
+  const normalized = normalizeAiMatchedStandardEntry(standard, 0);
+  if (!normalized) return "";
+
+  return JSON.stringify({
+    code: normalized.code || "",
+    description: normalized.description || "",
+    confidence: normalized.confidence || "",
+    rationale: normalized.rationale || "",
+    evidence: Array.isArray(normalized.evidence)
+      ? normalized.evidence.map((entry) => ({
+          chunk_id: String(entry?.chunk_id || "").trim(),
+          quote: String(entry?.quote || "").trim(),
+        }))
+      : [],
+  });
+}
+
+function buildAiMappingDifferencePayload(currentStandards = [], draftStandards = []) {
+  const currentMap = new Map();
+  const draftMap = new Map();
+
+  for (const standard of normalizeAiMatchedStandards(currentStandards)) {
+    const code = String(standard.code || "").trim().toUpperCase();
+    if (!code || currentMap.has(code)) continue;
+    currentMap.set(code, standard);
+  }
+
+  for (const standard of normalizeAiMatchedStandards(draftStandards)) {
+    const code = String(standard.code || "").trim().toUpperCase();
+    if (!code || draftMap.has(code)) continue;
+    draftMap.set(code, standard);
+  }
+
+  const allCodes = Array.from(new Set([...currentMap.keys(), ...draftMap.keys()])).sort((a, b) =>
+    a.localeCompare(b),
+  );
+
+  const differences = [];
+  const summary = {
+    added: 0,
+    removed: 0,
+    changed: 0,
+    unchanged: 0,
+  };
+
+  for (const code of allCodes) {
+    const current = currentMap.get(code) || null;
+    const draft = draftMap.get(code) || null;
+
+    let status = "unchanged";
+    if (!current && draft) {
+      status = "added";
+      summary.added += 1;
+    } else if (current && !draft) {
+      status = "removed";
+      summary.removed += 1;
+    } else if (
+      current &&
+      draft &&
+      buildAiMatchedStandardFingerprint(current) !== buildAiMatchedStandardFingerprint(draft)
+    ) {
+      status = "changed";
+      summary.changed += 1;
+    } else {
+      summary.unchanged += 1;
+    }
+
+    differences.push({
+      code,
+      status,
+      current,
+      draft,
+    });
+  }
+
+  return {
+    differences,
+    summary,
+  };
+}
+
 function normalizeAiReportForApproval(report) {
   return {
     course: String(report?.course || "").trim(),
     matched_standards: normalizeAiMatchedStandards(report?.matched_standards),
+    standards_set_id: String(report?.standards_set_id || "").trim() || null,
+    standards_set_name: String(report?.standards_set_name || "").trim() || null,
+    standards_set_year: normalizeCapteStandardsYear(report?.standards_set_year, null),
   };
 }
 
@@ -1595,6 +1842,9 @@ function buildApprovedSyllabyClientMappingDoc(approvalId, approvalData = {}) {
     upload_storage_path: approvalData.upload_storage_path || null,
     source_output_path: approvalData.source_output_path || null,
     source_output_updated_at: approvalData.source_output_updated_at || null,
+    standards_set_id: approvalData.standards_set_id || null,
+    standards_set_name: approvalData.standards_set_name || null,
+    standards_set_year: approvalData.standards_set_year || null,
     uploaded_by_email: approvalData.uploaded_by_email || null,
     uploaded_by_uid: approvalData.uploaded_by_uid || null,
     uploaded_at: approvalData.uploaded_at || null,
@@ -1727,6 +1977,9 @@ async function syncSyllabyApprovalDoc({
     uploaded_by_uid: uploadData?.uploaded_by_uid || null,
     uploaded_at: uploadData?.uploaded_at || null,
     source_course: normalizedReport.course || null,
+    standards_set_id: normalizedReport.standards_set_id || null,
+    standards_set_name: normalizedReport.standards_set_name || null,
+    standards_set_year: normalizedReport.standards_set_year || null,
     source_report_hash: reportHash,
     source_output_path: normalizedOutputPath,
     source_output_updated_at: normalizedOutputUpdatedAt,
@@ -2118,6 +2371,237 @@ async function reconcileAdminUploadAnalysisState({
   };
 }
 
+async function reconcileAdminUploadPreviewAnalysisState({
+  documentSnapshot,
+  report = null,
+  failureMessage = null,
+  outputInfo = null,
+}) {
+  if (!documentSnapshot?.exists) {
+    return {
+      analysisStatus: "missing_upload",
+      analysisError: failureMessage || "Admin upload not found.",
+      outputPath: String(outputInfo?.name || "").trim() || null,
+      outputFileName: null,
+      analysisUpdatedAt: toIsoString(outputInfo?.updatedAt || outputInfo?.createdAt),
+    };
+  }
+
+  const data = documentSnapshot.data() || {};
+  const outputPath = String(outputInfo?.name || "").trim() || null;
+  const outputFileName = outputPath ? path.posix.basename(outputPath) : null;
+  const analysisUpdatedAt = toIsoString(
+    outputInfo?.updatedAt || outputInfo?.createdAt || data.preview_analysis_updated_at,
+  );
+  const normalizedFailureMessage = String(failureMessage || "").trim() || null;
+  const analysisStatus = report
+    ? "completed"
+    : normalizedFailureMessage
+      ? "analysis_failed"
+      : String(data.preview_analysis_status || "").trim() || "not_started";
+  const analysisError = report ? null : normalizedFailureMessage;
+
+  const existingAnalysisStatus = String(data.preview_analysis_status || "")
+    .trim()
+    .toLowerCase();
+  const existingAnalysisError =
+    String(data.preview_analysis_error || "").trim() || null;
+  const existingOperationName =
+    String(data.preview_analysis_operation_name || "").trim() || null;
+  const existingOutputPath = String(data.preview_output_path || "").trim() || null;
+  const existingOutputUpdatedAt = toIsoString(data.preview_output_updated_at);
+  const existingUpdatedAt = toIsoString(data.preview_analysis_updated_at);
+  const shouldPersistState =
+    existingAnalysisStatus !== String(analysisStatus || "").trim().toLowerCase() ||
+    existingAnalysisError !== analysisError ||
+    existingOperationName !== null ||
+    existingOutputPath !== outputPath ||
+    existingOutputUpdatedAt !== analysisUpdatedAt ||
+    existingUpdatedAt !== analysisUpdatedAt;
+
+  if (shouldPersistState) {
+    await documentSnapshot.ref.set(
+      {
+        preview_analysis_status: analysisStatus,
+        preview_analysis_error: analysisError,
+        preview_analysis_operation_name: null,
+        preview_output_path: outputPath,
+        preview_output_file_name: outputFileName,
+        preview_output_updated_at:
+          analysisUpdatedAt
+            ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
+            : admin.firestore.FieldValue.serverTimestamp(),
+        preview_analysis_updated_at:
+          analysisUpdatedAt
+            ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
+            : admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  }
+
+  return {
+    analysisStatus,
+    analysisError,
+    outputPath,
+    outputFileName,
+    analysisUpdatedAt,
+  };
+}
+
+async function resolveCurrentAdminUploadMapping(documentSnapshot) {
+  if (!documentSnapshot?.exists) {
+    return null;
+  }
+
+  const uploadId = documentSnapshot.id;
+  const data = documentSnapshot.data() || {};
+
+  try {
+    const approvalSnapshot = await getDb()
+      .collection(SYLLABY_APPROVAL_COLLECTION)
+      .doc(uploadId)
+      .get();
+    const approval = serializeSyllabyApprovalSnapshot(approvalSnapshot);
+
+    if (approval) {
+      return {
+        source: "review_copy",
+        reviewStatus: approval.reviewStatus || null,
+        course: approval.courseName || approval.course || null,
+        matchedStandards: normalizeAiMatchedStandards(approval.matchedStandards),
+        updatedAt: approval.updatedAt || approval.sourceOutputUpdatedAt || null,
+        outputPath: approval.sourceOutputPath || null,
+      };
+    }
+  } catch (approvalError) {
+    console.error(
+      `Unable to load current syllabus review copy for upload ${uploadId}:`,
+      approvalError,
+    );
+  }
+
+  const outputBucketName = getAiOutputBucketName(getAdminUploadAnalysisBucketName(data));
+  if (!outputBucketName) {
+    return null;
+  }
+
+  try {
+    const outputCandidatesByStem = await getAiOutputCandidatesByStem(
+      getStorageBucket(outputBucketName),
+      normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX),
+      collectAdminUploadReportStems(data, uploadId),
+    );
+
+    for (const reportStem of collectAdminUploadReportStems(data, uploadId)) {
+      const resolvedOutput = await selectPreferredAiOutput(
+        outputCandidatesByStem.get(reportStem) || [],
+      );
+      if (!resolvedOutput.report) {
+        continue;
+      }
+
+      const normalizedReport = normalizeAiReportForApproval(resolvedOutput.report);
+      return {
+        source: "current_output",
+        reviewStatus: null,
+        course: normalizedReport.course || null,
+        matchedStandards: normalizedReport.matched_standards,
+        updatedAt: toIsoString(
+          resolvedOutput.outputInfo?.updatedAt || resolvedOutput.outputInfo?.createdAt,
+        ),
+        outputPath: resolvedOutput.outputInfo?.name || null,
+      };
+    }
+  } catch (reportError) {
+    console.error(
+      `Unable to load current AI mapping output for upload ${uploadId}:`,
+      reportError,
+    );
+  }
+
+  return {
+    source: "none",
+    reviewStatus: null,
+    course: null,
+    matchedStandards: [],
+    updatedAt: null,
+    outputPath: null,
+  };
+}
+
+async function clearAdminUploadPreviewDerivedData(documentSnapshot) {
+  if (!documentSnapshot?.exists) {
+    return {
+      deletedPreviewInput: false,
+      deletedPreviewInputPath: null,
+      deletedPreviewOutputCount: 0,
+      deletedPreviewOutputPaths: [],
+    };
+  }
+
+  const data = documentSnapshot.data() || {};
+  const previewInputPath = String(data.preview_analysis_storage_path || "").trim() || null;
+  const previewBucketName =
+    String(data.preview_analysis_bucket_name || "").trim() ||
+    getAdminUploadAnalysisBucketName(data);
+  const previewOutputPath = String(data.preview_output_path || "").trim() || null;
+  const previewPrefix = normalizePrefix(
+    String(data.preview_output_prefix || "").trim() || AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
+  );
+  const previewStem = sanitizeReportStem(
+    path.posix.basename(previewOutputPath || previewInputPath || "", path.posix.extname(previewOutputPath || previewInputPath || "")),
+  );
+
+  if (previewInputPath) {
+    try {
+      await getStorageBucket(previewBucketName)
+        .file(previewInputPath)
+        .delete({ ignoreNotFound: true });
+    } catch (deletePreviewInputError) {
+      console.error("Error deleting admin upload preview input file:", deletePreviewInputError);
+    }
+  }
+
+  const deletedPreviewOutputPaths = [];
+  if (previewStem) {
+    try {
+      const previewOutputFiles = await getAiOutputFilesByStem(
+        getStorageBucket(getAiOutputBucketName(previewBucketName)),
+        previewPrefix,
+        previewStem,
+      );
+
+      for (const file of previewOutputFiles) {
+        const name = String(file.name || "").trim();
+        try {
+          await file.delete({ ignoreNotFound: true });
+        } catch (deletePreviewOutputError) {
+          console.error(
+            `Error deleting preview output ${name}:`,
+            deletePreviewOutputError,
+          );
+        }
+        if (name) {
+          deletedPreviewOutputPaths.push(name);
+        }
+      }
+    } catch (listPreviewOutputsError) {
+      console.error(
+        "Error deleting admin upload preview output files:",
+        listPreviewOutputsError,
+      );
+    }
+  }
+
+  return {
+    deletedPreviewInput: Boolean(previewInputPath),
+    deletedPreviewInputPath: previewInputPath,
+    deletedPreviewOutputCount: deletedPreviewOutputPaths.length,
+    deletedPreviewOutputPaths,
+  };
+}
+
 async function getAiOutputFilesByStem(bucket, prefix, reportStem) {
   const normalized = normalizePrefix(prefix);
   const [files] = await bucket.getFiles({
@@ -2201,6 +2685,7 @@ async function triggerAiAlignmentJob({
   storagePath,
   documentId,
   customGeminiApiKey = "",
+  outputPrefix = AI_ALIGNMENT_OUTPUT_PREFIX,
 }) {
   const projectId = getProjectId();
   if (!projectId) {
@@ -2213,14 +2698,34 @@ async function triggerAiAlignmentJob({
     `/locations/${AI_ALIGNMENT_JOB_REGION}/jobs/${AI_ALIGNMENT_JOB_NAME}:run`;
 
   const outputBucket = process.env.AI_ALIGNMENT_OUTPUT_BUCKET || bucketName;
-  const outputPrefix = normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX);
+  const normalizedOutputPrefix = normalizePrefix(outputPrefix);
+  const activeStandardsSet = await getActiveCapteStandardsSet();
+  const standardsForAnalysis = await getCapteStandardsForMapping();
+
+  if (!standardsForAnalysis.length) {
+    throw new Error("No CAPTE standards are available for syllabus analysis.");
+  }
 
   const envOverrides = [
     { name: "ADMIN_UPLOAD_BUCKET", value: bucketName },
     { name: "ADMIN_UPLOAD_PREFIX", value: normalizePrefix(AI_ALIGNMENT_INPUT_PREFIX) },
     { name: "GCS_OUTPUT_BUCKET", value: outputBucket },
-    { name: "GCS_OUTPUT_PREFIX", value: outputPrefix },
+    { name: "GCS_OUTPUT_PREFIX", value: normalizedOutputPrefix },
+    { name: "CAPTE_STANDARDS_JSON", value: JSON.stringify(
+      standardsForAnalysis.map((standard) => ({
+        objective_code: standard.objective_code,
+        objective_text: standard.objective_text,
+      })),
+    ) },
   ];
+
+  if (activeStandardsSet?.id) {
+    envOverrides.push(
+      { name: "CAPTE_STANDARDS_SET_ID", value: String(activeStandardsSet.id) },
+      { name: "CAPTE_STANDARDS_SET_NAME", value: String(activeStandardsSet.set_name || "") },
+      { name: "CAPTE_STANDARDS_SET_YEAR", value: String(activeStandardsSet.set_year || "") },
+    );
+  }
 
   if (storagePath) {
     envOverrides.push({ name: "ADMIN_UPLOAD_TARGET_PATH", value: storagePath });
@@ -2698,23 +3203,127 @@ app.get("/objectives", optionalAuth, async (req, res) => {
 
 app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
   try {
-    // Check cache first
-    const cachedAll = standardCache.get("__all__");
-    if (cachedAll) {
-      return res.json(cachedAll);
+    const requestedSetId = String(req.query.set_id || "").trim();
+    const includeAll = String(req.query.all || "").trim() === "1";
+    const cacheKey = includeAll ?
+      "__all__" :
+      requestedSetId ?
+        `set:${requestedSetId}` :
+        "__active__";
+    const cachedStandards = standardCache.get(cacheKey);
+    if (cachedStandards) {
+      return res.json(cachedStandards);
     }
 
-    const snapshot = await getDb().collection("Capte_Standards").get();
-    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const activeSet = includeAll ? null : await getActiveCapteStandardsSet();
+    let snapshot;
 
-    // Cache the results
-    standardCache.set("__all__", data);
+    if (requestedSetId) {
+      snapshot = await getDb()
+        .collection(CAPTE_STANDARDS_COLLECTION)
+        .where("set_id", "==", requestedSetId)
+        .get();
+    } else if (activeSet?.id) {
+      snapshot = await getDb()
+        .collection(CAPTE_STANDARDS_COLLECTION)
+        .where("set_id", "==", activeSet.id)
+        .get();
+    } else {
+      snapshot = await getDb().collection(CAPTE_STANDARDS_COLLECTION).get();
+    }
+
+    const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    standardCache.set(cacheKey, data);
 
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
+
+app.get("/capte/sets", optionalAuth, async (req, res) => {
+  try {
+    const sets = await getCapteStandardsSetSummaries();
+    res.json(sets);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post(
+  "/capte/sets/:id/activate",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  auditLog("update", CAPTE_STANDARDS_SETS_COLLECTION),
+  async (req, res) => {
+    try {
+      const setId = String(req.params.id || "").trim();
+      if (!setId) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "Standards set id is required.",
+        });
+      }
+
+      const targetRef = getDb().collection(CAPTE_STANDARDS_SETS_COLLECTION).doc(setId);
+      const targetSnapshot = await targetRef.get();
+      if (!targetSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "CAPTE standards set not found.",
+        });
+      }
+
+      const activeSets = await getDb()
+        .collection(CAPTE_STANDARDS_SETS_COLLECTION)
+        .where("is_active", "==", true)
+        .get();
+
+      let batch = getDb().batch();
+      let ops = 0;
+      for (const activeDoc of activeSets.docs) {
+        if (activeDoc.id === setId) continue;
+        batch.set(activeDoc.ref, {
+          is_active: false,
+          deactivated_at: admin.firestore.FieldValue.serverTimestamp(),
+          deactivated_by: req.user.email,
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_by: req.user.email,
+        }, { merge: true });
+        ops += 1;
+      }
+
+      batch.set(targetRef, {
+        is_active: true,
+        activated_at: admin.firestore.FieldValue.serverTimestamp(),
+        activated_by: req.user.email,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: req.user.email,
+      }, { merge: true });
+      ops += 1;
+
+      if (ops > 0) {
+        await batch.commit();
+      }
+
+      standardCache.clear();
+
+      res.json({
+        success: true,
+        message: "CAPTE standards set activated successfully.",
+        standards_set: {
+          id: targetSnapshot.id,
+          ...targetSnapshot.data(),
+          is_active: true,
+        },
+      });
+    } catch (err) {
+      console.error("Error activating CAPTE standards set:", err);
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
 
 function decodePdfString(value) {
   let out = "";
@@ -3175,6 +3784,356 @@ async function clearCollection(collectionName) {
   if (ops > 0) {
     await batch.commit();
   }
+}
+
+function parseCsvRows(csvText = "") {
+  const normalized = String(csvText || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n");
+  const rows = [];
+  let current = [];
+  let field = "";
+  let insideQuotes = false;
+
+  for (let index = 0; index < normalized.length; index += 1) {
+    const char = normalized[index];
+    const next = normalized[index + 1];
+
+    if (char === '"') {
+      if (insideQuotes && next === '"') {
+        field += '"';
+        index += 1;
+      } else {
+        insideQuotes = !insideQuotes;
+      }
+      continue;
+    }
+
+    if (char === "," && !insideQuotes) {
+      current.push(field);
+      field = "";
+      continue;
+    }
+
+    if (char === "\n" && !insideQuotes) {
+      current.push(field);
+      rows.push(current);
+      current = [];
+      field = "";
+      continue;
+    }
+
+    field += char;
+  }
+
+  if (field.length > 0 || current.length > 0) {
+    current.push(field);
+    rows.push(current);
+  }
+
+  return rows
+    .map((row) => row.map((value) => String(value || "").trim()))
+    .filter((row) => row.some((value) => value !== ""));
+}
+
+function parseCapteStandardsFromCsvText(csvText = "") {
+  const rows = parseCsvRows(csvText);
+  if (!rows.length) {
+    const error = new Error("The CSV file is empty.");
+    error.code = "empty-capte-csv";
+    throw error;
+  }
+
+  const header = rows[0].map((value) => value.toLowerCase());
+  const codeIndex = header.findIndex((value) =>
+    ["code", "objective_code", "standard_code"].includes(value),
+  );
+  const textIndex = header.findIndex((value) =>
+    ["description", "objective_text", "text", "standard_text"].includes(value),
+  );
+
+  if (codeIndex < 0 || textIndex < 0) {
+    const error = new Error(
+      'CAPTE CSV must include "Code" and "Description" columns.',
+    );
+    error.code = "invalid-capte-csv-header";
+    throw error;
+  }
+
+  const byCode = new Map();
+  for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
+    const row = rows[rowIndex];
+    const rawCode = String(row[codeIndex] || "").trim();
+    const rawText = String(row[textIndex] || "").trim();
+    if (!rawCode || !rawText) continue;
+
+    const objectiveCode = rawCode
+      .toUpperCase()
+      .replace(/\s+/g, "")
+      .replace(/\.+/g, ".");
+    const objectiveText = rawText.replace(/\s+/g, " ").trim();
+    if (!objectiveCode || !objectiveText) continue;
+
+    byCode.set(objectiveCode, {
+      objective_code: objectiveCode,
+      objective_text: objectiveText,
+    });
+  }
+
+  const standards = Array.from(byCode.values());
+  if (!standards.length) {
+    const error = new Error("No CAPTE standards rows were found in the CSV file.");
+    error.code = "empty-capte-csv-body";
+    throw error;
+  }
+
+  return standards;
+}
+
+async function getActiveCapteStandardsSet() {
+  await ensureLegacyCapteStandardsSet();
+  const snapshot = await getDb()
+    .collection(CAPTE_STANDARDS_SETS_COLLECTION)
+    .where("is_active", "==", true)
+    .limit(1)
+    .get();
+
+  if (snapshot.empty) {
+    return null;
+  }
+
+  const doc = snapshot.docs[0];
+  return {
+    id: doc.id,
+    ...doc.data(),
+  };
+}
+
+async function getCapteStandardsSetSummaries() {
+  await ensureLegacyCapteStandardsSet();
+  const snapshot = await getDb()
+    .collection(CAPTE_STANDARDS_SETS_COLLECTION)
+    .orderBy("created_at", "desc")
+    .get();
+
+  return snapshot.docs.map((doc) => ({
+    id: doc.id,
+    ...doc.data(),
+  }));
+}
+
+async function ensureLegacyCapteStandardsSet() {
+  const standardsSnapshot = await getDb().collection(CAPTE_STANDARDS_COLLECTION).get();
+  const legacyDocs = standardsSnapshot.docs.filter((doc) => !String(doc.data().set_id || "").trim());
+
+  if (!legacyDocs.length) {
+    return null;
+  }
+
+  const legacyRef = getDb()
+    .collection(CAPTE_STANDARDS_SETS_COLLECTION)
+    .doc(DEFAULT_LEGACY_CAPTE_SET_ID);
+  const legacySnapshot = await legacyRef.get();
+  const activeSnapshot = await getDb()
+    .collection(CAPTE_STANDARDS_SETS_COLLECTION)
+    .where("is_active", "==", true)
+    .limit(1)
+    .get();
+  const shouldBeActive = activeSnapshot.empty;
+
+  if (!legacySnapshot.exists) {
+    await legacyRef.set({
+      set_name: DEFAULT_LEGACY_CAPTE_SET_NAME,
+      set_year: DEFAULT_LEGACY_CAPTE_SET_YEAR,
+      source_type: "legacy",
+      source_file_name: null,
+      standard_count: legacyDocs.length,
+      is_active: shouldBeActive,
+      created_at: admin.firestore.FieldValue.serverTimestamp(),
+      created_by: "system",
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      updated_by: "system",
+      activated_at: shouldBeActive ? admin.firestore.FieldValue.serverTimestamp() : null,
+      activated_by: shouldBeActive ? "system" : null,
+      import_guidance:
+        'Legacy 2024 CAPTE set migrated from the original single-set collection. CSV format for future sets should use "Code" and "Description" columns.',
+    }, { merge: true });
+  } else if (shouldBeActive && !legacySnapshot.data()?.is_active) {
+    await legacyRef.set({
+      is_active: true,
+      activated_at: admin.firestore.FieldValue.serverTimestamp(),
+      activated_by: "system",
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      updated_by: "system",
+    }, { merge: true });
+  }
+
+  let batch = getDb().batch();
+  let ops = 0;
+  for (const legacyDoc of legacyDocs) {
+    batch.set(legacyDoc.ref, {
+      set_id: DEFAULT_LEGACY_CAPTE_SET_ID,
+      set_name: DEFAULT_LEGACY_CAPTE_SET_NAME,
+      set_year:
+        normalizeCapteStandardsYear(legacyDoc.data().year, DEFAULT_LEGACY_CAPTE_SET_YEAR) ||
+        DEFAULT_LEGACY_CAPTE_SET_YEAR,
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      updated_by: "system",
+    }, { merge: true });
+    ops += 1;
+
+    if (ops >= 400) {
+      await batch.commit();
+      batch = getDb().batch();
+      ops = 0;
+    }
+  }
+
+  if (ops > 0) {
+    await batch.commit();
+  }
+
+  return {
+    id: DEFAULT_LEGACY_CAPTE_SET_ID,
+    set_name: DEFAULT_LEGACY_CAPTE_SET_NAME,
+    set_year: DEFAULT_LEGACY_CAPTE_SET_YEAR,
+    is_active: shouldBeActive,
+  };
+}
+
+async function importCapteStandardsSet({
+  standards = [],
+  setLabel = "",
+  setYear = "",
+  sourceType = "upload",
+  sourceFileName = "",
+  sourceStoragePath = "",
+  actorEmail = "system",
+  activateOnImport = true,
+}) {
+  const normalizedYear =
+    normalizeCapteStandardsYear(setYear, DEFAULT_LEGACY_CAPTE_SET_YEAR) ||
+    DEFAULT_LEGACY_CAPTE_SET_YEAR;
+  const normalizedLabel = normalizeCapteStandardsLabel(
+    setLabel,
+    normalizedYear,
+  );
+  const setId = buildCapteStandardsSetId({
+    label: normalizedLabel,
+    year: normalizedYear,
+  });
+  const createdAt = admin.firestore.FieldValue.serverTimestamp();
+  const setRef = getDb().collection(CAPTE_STANDARDS_SETS_COLLECTION).doc(setId);
+  const normalizedStandards = Array.isArray(standards)
+    ? standards
+        .map((standard) => ({
+          objective_code: String(standard?.objective_code || "")
+            .toUpperCase()
+            .replace(/\s+/g, "")
+            .replace(/\.+/g, ".")
+            .trim(),
+          objective_text: String(standard?.objective_text || "")
+            .replace(/\s+/g, " ")
+            .trim(),
+        }))
+        .filter((standard) => standard.objective_code && standard.objective_text)
+    : [];
+
+  if (!normalizedStandards.length) {
+    throw new Error("No CAPTE standards are available to import.");
+  }
+
+  if (activateOnImport) {
+    const activeSets = await getDb()
+      .collection(CAPTE_STANDARDS_SETS_COLLECTION)
+      .where("is_active", "==", true)
+      .get();
+
+    if (!activeSets.empty) {
+      let deactivateBatch = getDb().batch();
+      let deactivateOps = 0;
+      for (const activeDoc of activeSets.docs) {
+        deactivateBatch.set(activeDoc.ref, {
+          is_active: false,
+          deactivated_at: admin.firestore.FieldValue.serverTimestamp(),
+          deactivated_by: actorEmail,
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_by: actorEmail,
+        }, { merge: true });
+        deactivateOps += 1;
+        if (deactivateOps >= 400) {
+          await deactivateBatch.commit();
+          deactivateBatch = getDb().batch();
+          deactivateOps = 0;
+        }
+      }
+      if (deactivateOps > 0) {
+        await deactivateBatch.commit();
+      }
+    }
+  }
+
+  await setRef.set({
+    set_name: normalizedLabel,
+    set_year: normalizedYear,
+    source_type: sourceType,
+    source_file_name: sourceFileName || null,
+    source_storage_path: sourceStoragePath || null,
+    standard_count: normalizedStandards.length,
+    is_active: Boolean(activateOnImport),
+    import_guidance:
+      'Prepare CSV files with "Code" and "Description" columns. Use CAPTE-style codes such as 7A.01, 7B1, 7B2.03, 7C1.03, or 7D10A. PDFs should preserve the code heading structure clearly.',
+    created_at: createdAt,
+    created_by: actorEmail,
+    updated_at: createdAt,
+    updated_by: actorEmail,
+    activated_at: activateOnImport ? createdAt : null,
+    activated_by: activateOnImport ? actorEmail : null,
+  }, { merge: true });
+
+  let batch = getDb().batch();
+  let ops = 0;
+  for (const standard of normalizedStandards) {
+    const safeCode = sanitizeReportStem(
+      String(standard.objective_code || "").replaceAll("/", "_"),
+    );
+    const standardRef = getDb()
+      .collection(CAPTE_STANDARDS_COLLECTION)
+      .doc(`${setId}__${safeCode}`);
+
+    batch.set(standardRef, {
+      ...standard,
+      year: normalizedYear,
+      set_id: setId,
+      set_name: normalizedLabel,
+      set_year: normalizedYear,
+      imported_at: admin.firestore.FieldValue.serverTimestamp(),
+      imported_by: actorEmail,
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      updated_by: actorEmail,
+    }, { merge: true });
+    ops += 1;
+
+    if (ops >= 400) {
+      await batch.commit();
+      batch = getDb().batch();
+      ops = 0;
+    }
+  }
+
+  if (ops > 0) {
+    await batch.commit();
+  }
+
+  standardCache.clear();
+
+  return {
+    id: setId,
+    set_name: normalizedLabel,
+    set_year: normalizedYear,
+    standard_count: normalizedStandards.length,
+    is_active: Boolean(activateOnImport),
+  };
 }
 
 app.get("/client_mappings", optionalAuth, async (req, res) => {
@@ -4349,23 +5308,91 @@ app.post(
 // =====================================================
 
 /**
- * Convert an uploaded CAPTE PDF to JSON and import to Capte_Standards
+ * Import a CAPTE standards CSV as a named standards set.
+ * @route POST /capte/import-csv
+ * @access Private - requires admin role
+ * @body { csvBase64: string, fileName: string, setName?: string, setYear?: string, activateOnImport?: boolean }
+ */
+app.post(
+  "/capte/import-csv",
+  verifyToken,
+  requireRole("admin"),
+  auditLog("create", CAPTE_STANDARDS_SETS_COLLECTION),
+  async (req, res) => {
+    try {
+      const {
+        csvBase64,
+        fileName,
+        setName,
+        setYear,
+        activateOnImport = true,
+      } = req.body || {};
+
+      const inferredName = String(fileName || "capte-standards.csv");
+      if (!inferredName.toLowerCase().endsWith(".csv")) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "fileName must end with .csv",
+        });
+      }
+
+      const sanitizedBase64 = String(csvBase64 || "")
+        .replace(/^data:text\/csv;base64,/, "")
+        .trim();
+      if (!sanitizedBase64) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "csvBase64 is required.",
+        });
+      }
+
+      const csvText = Buffer.from(sanitizedBase64, "base64").toString("utf8");
+      const standards = parseCapteStandardsFromCsvText(csvText);
+      const importedSet = await importCapteStandardsSet({
+        standards,
+        setLabel: setName || inferredName.replace(/\.[^.]+$/, ""),
+        setYear,
+        sourceType: "csv",
+        sourceFileName: inferredName,
+        actorEmail: req.user.email,
+        activateOnImport: Boolean(activateOnImport),
+      });
+
+      return res.json({
+        success: true,
+        message: "CAPTE CSV imported successfully.",
+        summary: importedSet,
+      });
+    } catch (err) {
+      console.error("Error importing CAPTE CSV:", err);
+      return res.status(500).json({
+        error: "Import failed",
+        message: err.message,
+      });
+    }
+  },
+);
+
+/**
+ * Convert an uploaded CAPTE PDF to JSON and import it as a named standards set.
  * @route POST /capte/import-pdf
  * @access Private - requires admin role
- * @body { storagePath: string, bucket?: string, clearExisting?: boolean }
+ * @body { storagePath: string, bucket?: string, setName?: string, setYear?: string, activateOnImport?: boolean }
  */
 app.post(
   "/capte/import-pdf",
   verifyToken,
   requireRole("admin"),
-  auditLog("create", "Capte_Standards"),
+  auditLog("create", CAPTE_STANDARDS_SETS_COLLECTION),
   async (req, res) => {
     const {
       storagePath,
       fileName,
       pdfBase64,
       bucket,
-      clearExisting = false,
+      setName,
+      setYear,
+      activateOnImport = true,
     } = req.body || {};
 
     const hasStoragePath = typeof storagePath === "string" && storagePath.trim() !== "";
@@ -4448,49 +5475,27 @@ app.post(
         });
       }
 
-      if (clearExisting) {
-        await clearCollection("Capte_Standards");
-      }
-
-      let batch = getDb().batch();
-      let ops = 0;
-
-      for (const standard of standards) {
-        const safeId = standard.objective_code.replaceAll("/", "_");
-        const ref = getDb().collection("Capte_Standards").doc(safeId);
-
-        batch.set(ref, {
-          ...standard,
-          source_pdf: hasStoragePath ?
-            storagePath :
-            String(fileName || "uploaded-capte.pdf"),
-          imported_by: req.user.email,
-          imported_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-        }, { merge: true });
-        ops += 1;
-
-        if (ops >= 400) {
-          await batch.commit();
-          batch = getDb().batch();
-          ops = 0;
-        }
-      }
-
-      if (ops > 0) {
-        await batch.commit();
-      }
+      const importedSet = await importCapteStandardsSet({
+        standards,
+        setLabel:
+          setName ||
+          String(fileName || "uploaded-capte.pdf").replace(/\.[^.]+$/, ""),
+        setYear,
+        sourceType: "pdf",
+        sourceFileName: String(fileName || "uploaded-capte.pdf"),
+        sourceStoragePath: hasStoragePath ? storagePath : "",
+        actorEmail: req.user.email,
+        activateOnImport: Boolean(activateOnImport),
+      });
 
       return res.json({
         success: true,
         message: "CAPTE PDF parsed and imported successfully",
         summary: {
-          source: hasStoragePath ?
-            storagePath :
-            String(fileName || "uploaded-capte.pdf"),
+          source: hasStoragePath ? storagePath : String(fileName || "uploaded-capte.pdf"),
           imported_count: standards.length,
-          clear_existing: Boolean(clearExisting),
-          target_collection: "Capte_Standards",
+          standards_set: importedSet,
+          target_collection: CAPTE_STANDARDS_COLLECTION,
         },
       });
     } catch (err) {
@@ -4517,6 +5522,7 @@ app.post(
   async (req, res) => {
     try {
       const { objective_code, objective_text, year } = req.body;
+      const activeSet = await getActiveCapteStandardsSet();
 
       if (!objective_code || !objective_text) {
         return res.status(400).json({
@@ -4528,13 +5534,16 @@ app.post(
       const standardData = {
         objective_code,
         objective_text,
-        year: year || null,
+        year: year || activeSet?.set_year || null,
+        set_id: activeSet?.id || null,
+        set_name: activeSet?.set_name || null,
+        set_year: activeSet?.set_year || year || null,
         imported_at: admin.firestore.FieldValue.serverTimestamp(),
         created_by: req.user.email,
       };
 
       const docRef = await getDb()
-        .collection("Capte_Standards")
+        .collection(CAPTE_STANDARDS_COLLECTION)
         .add(standardData);
 
       // Clear cache
@@ -4683,11 +5692,21 @@ function normalizeConfidence(value) {
 }
 
 async function getCapteStandardsForMapping() {
-  const snapshot = await getDb().collection("Capte_Standards").get();
+  const activeSet = await getActiveCapteStandardsSet();
+  const snapshot = activeSet?.id ?
+    await getDb()
+      .collection(CAPTE_STANDARDS_COLLECTION)
+      .where("set_id", "==", activeSet.id)
+      .get() :
+    await getDb().collection(CAPTE_STANDARDS_COLLECTION).get();
+
   return snapshot.docs.map((doc) => ({
     id: doc.id,
     objective_code: String(doc.data().objective_code || "").trim(),
     objective_text: String(doc.data().objective_text || "").trim(),
+    set_id: String(doc.data().set_id || "").trim() || null,
+    set_name: String(doc.data().set_name || "").trim() || null,
+    set_year: String(doc.data().set_year || doc.data().year || "").trim() || null,
   }));
 }
 
@@ -4725,6 +5744,7 @@ ${objectiveText}${retrySuffix}
 async function runGeminiMapping(objectiveText, standards, options = {}) {
   const customGeminiApiKey = String(options.customGeminiApiKey || "").trim();
   const apiKey = customGeminiApiKey || process.env.GEMINI;
+  const provider = resolveGeminiProvider(options);
   const modelName = String(options.model || "").trim() || "gemini-2.5-flash";
   const maxInvalidJsonRetries = Number.isInteger(options.maxInvalidJsonRetries) ?
     Math.max(0, options.maxInvalidJsonRetries) :
@@ -4738,20 +5758,21 @@ async function runGeminiMapping(objectiveText, standards, options = {}) {
       options.temporaryUnavailableRetryDelayMs > 0 ?
       options.temporaryUnavailableRetryDelayMs :
       2500;
-  if (!apiKey) {
+  if (provider === "ai_studio" && !apiKey) {
     throw new Error("GEMINI secret is not configured");
   }
   if (!Array.isArray(standards) || standards.length === 0) {
     throw new Error("No CAPTE standards available for AI mapping");
   }
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({
-    model: modelName,
-    generationConfig: {
-      responseMimeType: "application/json",
-    },
-  });
+  const model = provider === "ai_studio" ?
+    new GoogleGenerativeAI(apiKey).getGenerativeModel({
+      model: modelName,
+      generationConfig: {
+        responseMimeType: "application/json",
+      },
+    }) :
+    null;
 
   let parsed = null;
   let lastResponseText = "";
@@ -4768,7 +5789,12 @@ async function runGeminiMapping(objectiveText, standards, options = {}) {
       serviceAttempt += 1
     ) {
       try {
-        result = await model.generateContent(prompt);
+        if (provider === "vertex") {
+          lastResponseText = await generateVertexGeminiContent(prompt, modelName);
+          result = { response: { text: () => lastResponseText } };
+        } else {
+          result = await model.generateContent(prompt);
+        }
         break;
       } catch (err) {
         if (
@@ -6222,6 +7248,321 @@ app.put(
       res.status(500).json({
         error: "Save failed",
         message: error?.message || "Unable to save the working copy right now.",
+      });
+    }
+  },
+);
+
+/**
+ * Load the current and draft mapping comparison for an admin-uploaded syllabus working copy.
+ * @route GET /admin/uploads/:id/preview-edited-analysis
+ * @access Private - requires admin role
+ */
+app.get(
+  "/admin/uploads/:id/preview-edited-analysis",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      let documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+
+      if (!documentSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Admin upload not found.",
+        });
+      }
+
+      const data = documentSnapshot.data() || {};
+      const currentMapping = await resolveCurrentAdminUploadMapping(documentSnapshot);
+      const previewInputPath =
+        String(data.preview_analysis_storage_path || "").trim() || null;
+      const previewOutputPath =
+        String(data.preview_output_path || "").trim() || null;
+      const previewStem = sanitizeReportStem(
+        path.posix.basename(
+          previewOutputPath || previewInputPath || "",
+          path.posix.extname(previewOutputPath || previewInputPath || ""),
+        ),
+      );
+
+      let previewStatus = String(data.preview_analysis_status || "").trim() || "not_started";
+      let previewOperationName =
+        String(data.preview_analysis_operation_name || "").trim() || null;
+      let previewError =
+        String(data.preview_analysis_error || "").trim() || null;
+      let previewUpdatedAt = toIsoString(data.preview_analysis_updated_at);
+      let draftMapping = null;
+      let previewResolvedOutputPath = previewOutputPath;
+
+      if (previewStem) {
+        const previewBucketName =
+          String(data.preview_analysis_bucket_name || "").trim() ||
+          getAdminUploadAnalysisBucketName(data);
+        const previewPrefix = normalizePrefix(
+          String(data.preview_output_prefix || "").trim() || AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
+        );
+        const outputCandidatesByStem = await getAiOutputCandidatesByStem(
+          getStorageBucket(getAiOutputBucketName(previewBucketName)),
+          previewPrefix,
+          [previewStem],
+        );
+        const resolvedOutput = await selectPreferredAiOutput(
+          outputCandidatesByStem.get(previewStem) || [],
+        );
+
+        if (resolvedOutput.report || resolvedOutput.outputError || resolvedOutput.reportError) {
+          const reconciliation = await reconcileAdminUploadPreviewAnalysisState({
+            documentSnapshot,
+            report: resolvedOutput.report,
+            failureMessage:
+              resolvedOutput.outputError || resolvedOutput.reportError || null,
+            outputInfo: resolvedOutput.outputInfo,
+          });
+
+          documentSnapshot = await documentSnapshot.ref.get();
+          previewStatus = reconciliation.analysisStatus;
+          previewOperationName = null;
+          previewError = reconciliation.analysisError;
+          previewUpdatedAt = reconciliation.analysisUpdatedAt;
+          previewResolvedOutputPath = reconciliation.outputPath;
+
+          if (resolvedOutput.report) {
+            const normalizedPreviewReport = normalizeAiReportForApproval(resolvedOutput.report);
+            draftMapping = {
+              source: "preview_output",
+              reviewStatus: null,
+              course: normalizedPreviewReport.course || null,
+              matchedStandards: normalizedPreviewReport.matched_standards,
+              updatedAt: reconciliation.analysisUpdatedAt,
+              outputPath: reconciliation.outputPath,
+            };
+          }
+        }
+      }
+
+      const comparison = draftMapping
+        ? buildAiMappingDifferencePayload(
+            currentMapping?.matchedStandards || [],
+            draftMapping.matchedStandards || [],
+          )
+        : {
+            differences: [],
+            summary: {
+              added: 0,
+              removed: 0,
+              changed: 0,
+              unchanged: 0,
+            },
+          };
+
+      res.set("Cache-Control", "private, max-age=10");
+      res.json({
+        success: true,
+        uploadId: id,
+        status: previewStatus,
+        operationName: previewOperationName,
+        error: previewError,
+        updatedAt: previewUpdatedAt,
+        previewOutputPath: previewResolvedOutputPath,
+        currentMapping,
+        draftMapping,
+        differences: comparison.differences,
+        summary: comparison.summary,
+        message:
+          previewStatus === "completed"
+            ? "Draft mapping preview is ready."
+            : previewStatus === "analysis_failed"
+              ? previewError || "Draft mapping preview failed."
+              : previewStatus === "triggered" || previewStatus === "queued"
+                ? "Draft mapping preview is running."
+                : "No draft mapping preview has been generated yet.",
+      });
+    } catch (error) {
+      console.error("Error loading edited syllabus mapping preview:", error);
+      res.status(500).json({
+        error: "Preview load failed",
+        message:
+          error?.message ||
+          "Unable to load the edited syllabus mapping preview right now.",
+      });
+    }
+  },
+);
+
+/**
+ * Start a draft mapping preview from the editable working copy without replacing the official mapping.
+ * @route POST /admin/uploads/:id/preview-edited-analysis
+ * @access Private - requires admin role
+ */
+app.post(
+  "/admin/uploads/:id/preview-edited-analysis",
+  strictRateLimit,
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const suppliedText = typeof req.body?.text === "string" ? req.body.text : null;
+      const customGeminiApiKey = getCustomGeminiApiKeyFromRequest(req);
+      const documentRef = getDb().collection("Admin_Uploads").doc(id);
+      const beforeSnapshot = await documentRef.get();
+
+      if (!beforeSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Admin upload not found.",
+        });
+      }
+
+      let workingText = suppliedText;
+      let latestSnapshot = beforeSnapshot;
+
+      if (workingText !== null) {
+        await persistAdminUploadWorkingCopy(documentRef, beforeSnapshot, {
+          text: workingText,
+          user: req.user,
+        });
+        latestSnapshot = await documentRef.get();
+      } else {
+        const editable = await buildAdminUploadEditablePayload(beforeSnapshot);
+        if (!editable.editable || !String(editable.text || "").trim()) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: "No editable working copy is available for this upload yet.",
+          });
+        }
+        workingText = editable.text;
+      }
+
+      const latestData = latestSnapshot.data() || {};
+      const analysisBucketName = getAdminUploadAnalysisBucketName(latestData);
+      const analysisBucket = getStorageBucket(analysisBucketName);
+      const previewFileName = `${sanitizeReportStem(path.posix.parse(String(latestData.file_name || id)).name) || id}_preview.docx`;
+      const previewStoragePath = buildAdminUploadPreviewAnalysisStoragePath(
+        id,
+        previewFileName,
+      );
+      const clearedPreviewData = await clearAdminUploadPreviewDerivedData(latestSnapshot);
+      const docxBuffer = buildMinimalDocxBuffer(workingText);
+
+      await analysisBucket.file(previewStoragePath).save(docxBuffer, {
+        resumable: false,
+        contentType:
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        metadata: {
+          metadata: {
+            previewUploadId: id,
+            generatedByUid: req.user.uid,
+            generatedByEmail: req.user.email || "",
+            sourceFileName: String(latestData.file_name || ""),
+          },
+        },
+      });
+
+      await documentRef.set(
+        {
+          preview_analysis_storage_path: previewStoragePath,
+          preview_analysis_bucket_name: analysisBucket.name,
+          preview_analysis_file_name: previewFileName,
+          preview_output_prefix: normalizePrefix(AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX),
+          preview_output_path: null,
+          preview_output_file_name: null,
+          preview_output_updated_at: admin.firestore.FieldValue.delete(),
+          preview_analysis_status: "queued",
+          preview_analysis_operation_name: null,
+          preview_analysis_error: null,
+          preview_analysis_updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          preview_requested_by: req.user.email || null,
+          preview_requested_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_by: req.user.email || null,
+        },
+        { merge: true },
+      );
+
+      let analysis = {
+        status: "queued",
+        operationName: null,
+        error: null,
+      };
+
+      try {
+        const triggerResult = await triggerAiAlignmentJob({
+          bucketName: analysisBucket.name,
+          storagePath: previewStoragePath,
+          documentId: "",
+          customGeminiApiKey,
+          outputPrefix: AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
+        });
+
+        if (triggerResult.ok) {
+          analysis = {
+            status: "triggered",
+            operationName: triggerResult.operationName,
+            error: null,
+          };
+        } else {
+          analysis = {
+            status: "trigger_failed",
+            operationName: null,
+            error: triggerResult.error || "Unknown trigger error",
+          };
+        }
+      } catch (triggerError) {
+        analysis = {
+          status: "trigger_failed",
+          operationName: null,
+          error: triggerError?.message || "Unknown trigger error",
+        };
+      }
+
+      await documentRef.set(
+        {
+          preview_analysis_status: analysis.status,
+          preview_analysis_operation_name: analysis.operationName || null,
+          preview_analysis_error: analysis.error || null,
+          preview_analysis_updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+
+      const afterSnapshot = await documentRef.get();
+      await writeAuditEntry({
+        action: "preview_analysis_from_editor",
+        collection: "Admin_Uploads",
+        documentId: id,
+        user: req.user,
+        before: beforeSnapshot.data() || null,
+        after: afterSnapshot.data() || null,
+      });
+
+      res.json({
+        success: true,
+        id,
+        previewAnalysisStoragePath: previewStoragePath,
+        deletedPreviewOutputCount: clearedPreviewData.deletedPreviewOutputCount,
+        deletedPreviewOutputPaths: clearedPreviewData.deletedPreviewOutputPaths,
+        analysis,
+        message:
+          analysis.status === "triggered"
+            ? "Draft mapping preview started from the working copy."
+            : "Draft mapping preview could not be started.",
+      });
+    } catch (error) {
+      if (error?.code === "empty-working-copy" || error?.code === "working-copy-too-large") {
+        return res.status(error.code === "working-copy-too-large" ? 413 : 400).json({
+          error: "Validation error",
+          message: error.message,
+        });
+      }
+      console.error("Error starting edited syllabus mapping preview:", error);
+      res.status(500).json({
+        error: "Preview start failed",
+        message:
+          error?.message ||
+          "Unable to start the edited syllabus mapping preview right now.",
       });
     }
   },

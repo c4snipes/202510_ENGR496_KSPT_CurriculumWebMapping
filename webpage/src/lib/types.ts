@@ -23,6 +23,19 @@ export interface CAPTEStandard {
 	description?: string;
 	/** Accreditation standards year (e.g., "2024") */
 	year?: string;
+	set_id?: string | null;
+	set_name?: string | null;
+	set_year?: string | null;
+}
+
+export interface CAPTEStandardsSet {
+	id: string;
+	set_name?: string | null;
+	set_year?: string | null;
+	source_type?: string | null;
+	source_file_name?: string | null;
+	standard_count?: number | null;
+	is_active?: boolean;
 }
 
 /** A course objective with its linked CAPTE standard codes */
@@ -321,4 +334,52 @@ export interface AdminAiMappingPromoteEditedResponse {
 	deletedOutputPaths: string[];
 	analysis: AdminAiMappingAnalysisResult;
 	message: string;
+}
+
+export interface AdminAiMappingPreviewMapping {
+	source: string;
+	reviewStatus?: string | null;
+	course: string | null;
+	matchedStandards: AiMappingMatchedStandard[];
+	updatedAt?: string | null;
+	outputPath?: string | null;
+}
+
+export interface AdminAiMappingPreviewDifference {
+	code: string;
+	status: 'added' | 'removed' | 'changed' | 'unchanged' | string;
+	current?: AiMappingMatchedStandard | null;
+	draft?: AiMappingMatchedStandard | null;
+}
+
+export interface AdminAiMappingPreviewSummary {
+	added: number;
+	removed: number;
+	changed: number;
+	unchanged: number;
+}
+
+export interface AdminAiMappingPreviewEditedResponse {
+	success: boolean;
+	id: string;
+	previewAnalysisStoragePath: string;
+	deletedPreviewOutputCount: number;
+	deletedPreviewOutputPaths: string[];
+	analysis: AdminAiMappingAnalysisResult;
+	message: string;
+}
+
+export interface AdminAiMappingPreviewStateResponse {
+	success: boolean;
+	uploadId: string;
+	status: string;
+	operationName?: string | null;
+	error?: string | null;
+	updatedAt?: string | null;
+	previewOutputPath?: string | null;
+	currentMapping: AdminAiMappingPreviewMapping | null;
+	draftMapping: AdminAiMappingPreviewMapping | null;
+	differences: AdminAiMappingPreviewDifference[];
+	summary: AdminAiMappingPreviewSummary;
+	message?: string | null;
 }

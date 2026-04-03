@@ -68,6 +68,15 @@
   type CurriculumReviewMode = "view" | "edit";
   type CourseReviewMode = "view" | "edit";
   type ProgramYear = 1 | 2 | 3;
+  type CapteStandardsSet = {
+    id: string;
+    set_name?: string | null;
+    set_year?: string | null;
+    source_type?: string | null;
+    source_file_name?: string | null;
+    standard_count?: number | null;
+    is_active?: boolean;
+  };
 
   const ALLOWED_SYLLABUS_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
   const MAX_SYLLABUS_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
@@ -117,10 +126,14 @@
   let csvParseIssues: string[] = $state([]);
   let csvUploading = $state(false);
   let csvRowsParsed = $state(0);
-  let captePdfFile: File | null = $state(null);
-  let captePdfFileName = $state("");
+  let capteImportFile: File | null = $state(null);
+  let capteImportFileName = $state("");
   let capteUploading = $state(false);
-  let capteClearExisting = $state(false);
+  let capteSetName = $state("");
+  let capteSetYear = $state("");
+  let capteActivateOnImport = $state(true);
+  let capteStandardsSets = $state<CapteStandardsSet[]>([]);
+  let activatingCapteSetId = $state<string | null>(null);
 
   // Syllabus upload state
   let syllabusUploadInputEl = $state<HTMLInputElement | null>(null);
@@ -635,8 +648,14 @@
     loadData(activeDataType);
   });
 
+  $effect(() => {
+    if (activeDataType !== "uploads" && activeDataType !== "standards") return;
+    loadCapteStandardsSets();
+  });
+
   onMount(() => {
     syncStoredSyllabusGeminiApiKey();
+    loadCapteStandardsSets();
   });
 
   function getFileExtension(fileName: string): string {
@@ -662,6 +681,15 @@
     syllabusHasSavedGeminiApiKey = storedKey.length > 0;
     syllabusGeminiApiKeyMode =
       storedKey.length > 0 ? getStoredGeminiApiKeyMode() : "project";
+  }
+
+  async function loadCapteStandardsSets() {
+    try {
+      const result = await fetchFromAPI("/capte/sets");
+      capteStandardsSets = Array.isArray(result) ? result : [];
+    } catch (err) {
+      logger.warn("Unable to load CAPTE standards sets.", err);
+    }
   }
 
   function saveSyllabusGeminiApiKey() {
@@ -936,8 +964,12 @@
           `Loaded course directory with ${courses.length} courses, ${clientMappings.length} objective mappings, and ${clientSyllabyMappings.length} approved syllabi`,
         );
       } else if (type === "standards") {
-        const result = await fetchFromAPI("/capte_standards_v2");
+        const [result, setsResult] = await Promise.all([
+          fetchFromAPI("/capte_standards_v2"),
+          fetchFromAPI("/capte/sets"),
+        ]);
         standards = Array.isArray(result) ? result : [];
+        capteStandardsSets = Array.isArray(setsResult) ? setsResult : [];
         lastLoadTimestamp = Date.now();
         logger.info(`Loaded ${standards.length} standards`);
       } else if (type === "aiMappings") {
@@ -1660,30 +1692,41 @@
     }
   }
 
-  async function handleCaptePdfSelected(event: Event) {
+  async function handleCapteImportFileSelected(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0] ?? null;
 
-    captePdfFile = null;
-    captePdfFileName = "";
+    capteImportFile = null;
+    capteImportFileName = "";
     error = null;
     successMessage = null;
 
     if (!file) return;
 
-    if (!file.name.toLowerCase().endsWith(".pdf")) {
-      error = "Please select a .pdf file.";
+    const extension = getFileExtension(file.name);
+    if (!["pdf", "csv"].includes(extension)) {
+      error = "Please select a CAPTE .pdf or .csv file.";
       return;
     }
 
-    captePdfFile = file;
-    captePdfFileName = file.name;
+    capteImportFile = file;
+    capteImportFileName = file.name;
+
+    if (!capteSetName.trim()) {
+      capteSetName = file.name.replace(/\.[^.]+$/, "");
+    }
+
+    if (!capteSetYear.trim()) {
+      const yearMatch = file.name.match(/\b(19|20)\d{2}\b/);
+      if (yearMatch?.[0]) {
+        capteSetYear = yearMatch[0];
+      }
+    }
   }
 
-  function clearCaptePdfSelection() {
-    captePdfFile = null;
-    captePdfFileName = "";
-    capteClearExisting = false;
+  function clearCapteImportSelection() {
+    capteImportFile = null;
+    capteImportFileName = "";
     error = null;
   }
 
@@ -1704,9 +1747,53 @@
     });
   }
 
-  async function uploadCaptePdf() {
-    if (!captePdfFile) {
-      error = "Please choose a PDF file first.";
+  async function activateCapteStandardsSet(setId: string) {
+    const token = $authStore.token;
+    if (!token) {
+      error = "Authentication token expired. Please refresh the page.";
+      return;
+    }
+
+    activatingCapteSetId = setId;
+    error = null;
+    successMessage = null;
+
+    try {
+      const response = await fetch(`${API_BASE}/capte/sets/${encodeURIComponent(setId)}/activate`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.message || errorData.error || "Could not activate CAPTE standards set.",
+        );
+      }
+
+      const result = await response.json();
+      successMessage =
+        result.message || "CAPTE standards set activated successfully.";
+      await Promise.all([loadCapteStandardsSets(), loadData("standards")]);
+    } catch (err: any) {
+      error = err.message;
+      logger.error("CAPTE standards activation failed:", err);
+    } finally {
+      activatingCapteSetId = null;
+    }
+  }
+
+  async function uploadCapteStandardsFile() {
+    if (!capteImportFile) {
+      error = "Please choose a CAPTE file first.";
+      return;
+    }
+
+    if (!capteSetName.trim() || !capteSetYear.trim()) {
+      error = "Add a standards set name and year before importing.";
       return;
     }
 
@@ -1721,19 +1808,33 @@
     successMessage = null;
 
     try {
-      const pdfBase64 = await fileToBase64(captePdfFile);
+      const extension = getFileExtension(capteImportFile.name);
+      const encodedFile = await fileToBase64(capteImportFile);
+      const endpoint = extension === "csv" ? "/capte/import-csv" : "/capte/import-pdf";
+      const body =
+        extension === "csv" ?
+          {
+            fileName: capteImportFile.name,
+            csvBase64: encodedFile,
+            setName: capteSetName.trim(),
+            setYear: capteSetYear.trim(),
+            activateOnImport: capteActivateOnImport,
+          } :
+          {
+            fileName: capteImportFile.name,
+            pdfBase64: encodedFile,
+            setName: capteSetName.trim(),
+            setYear: capteSetYear.trim(),
+            activateOnImport: capteActivateOnImport,
+          };
 
-      const response = await fetch(`${API_BASE}/capte/import-pdf`, {
+      const response = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          fileName: captePdfFile.name,
-          pdfBase64,
-          clearExisting: capteClearExisting,
-        }),
+        body: JSON.stringify(body),
       });
 
       if (!response.ok) {
@@ -1745,13 +1846,15 @@
 
       const result = await response.json();
       const summary = result.summary || {};
+      const importedSet = summary.standards_set || summary;
 
       successMessage =
-        `CAPTE import complete. Imported ${summary.imported_count ?? 0} standards into Test_Capte.`;
-      await loadData("standards");
+        `CAPTE import complete. Imported ${summary.imported_count ?? importedSet.standard_count ?? 0} standards into ${importedSet.set_name || capteSetName.trim()}.`;
+      clearCapteImportSelection();
+      await Promise.all([loadCapteStandardsSets(), loadData("standards")]);
     } catch (err: any) {
       error = err.message;
-      logger.error("CAPTE PDF upload failed:", err);
+      logger.error("CAPTE standards upload failed:", err);
     } finally {
       capteUploading = false;
     }
@@ -2905,6 +3008,14 @@
             ? ` of ${standards.length}`
             : ""})
         </h3>
+        <p class="section-hint">
+          Active standards set:
+          <strong>
+            {capteStandardsSets.find((set) => set.is_active)?.set_name || "Legacy active standards"}
+          </strong>
+          {" "}
+          ({capteStandardsSets.find((set) => set.is_active)?.set_year || "2024 fallback"})
+        </p>
         {#if standards.length === 0}
           <div class="empty-state">
             <p>No standards found</p>
@@ -2962,7 +3073,7 @@
       <div class="section">
         <h3 class="admin-section-title">Uploads & Imports</h3>
         <p class="section-hint">
-          Upload the source files that feed the system: course objectives CSVs, CAPTE standards PDFs, and course syllabi.
+          Upload the source files that feed the system: course objectives CSVs, versioned CAPTE standards files, and course syllabi.
         </p>
 
         <div class="shared-ai-key-panel">
@@ -3063,7 +3174,7 @@
             class:active={activeUploadType === "capteUpload"}
             onclick={() => (activeUploadType = "capteUpload")}
           >
-            CAPTE Standards PDF
+            CAPTE Standards File
           </button>
           <button
             class="tab"
@@ -3159,17 +3270,68 @@
           </div>
         {:else if activeUploadType === "capteUpload"}
           <div class="upload-panel">
-            <h4 class="admin-section-title upload-panel-title">CAPTE Standards Upload</h4>
+            <h4 class="admin-section-title upload-panel-title">CAPTE Standards Set Upload</h4>
             <p class="section-hint">
-              Upload a CAPTE standards PDF. The file is parsed into JSON and imported into Firestore collection <strong>Test_Capte</strong>.
+              Upload a CAPTE standards <strong>CSV or PDF</strong> as a named standards set, then optionally make it the active set used by new objective and syllabus AI analysis.
             </p>
+
+            <div class="capte-set-summary-grid">
+              <div class="capte-set-summary-card">
+                <span class="capte-set-summary-label">Active standards set</span>
+                <strong>
+                  {capteStandardsSets.find((set) => set.is_active)?.set_name || "Legacy active standards"}
+                </strong>
+                <span class="capte-set-summary-meta">
+                  {capteStandardsSets.find((set) => set.is_active)?.set_year || "2024 fallback"} ·
+                  {" "}
+                  {capteStandardsSets.find((set) => set.is_active)?.standard_count ?? standards.length} standards
+                </span>
+              </div>
+              <div class="capte-set-summary-card">
+                <span class="capte-set-summary-label">Preparation guide</span>
+                <strong>CSV columns: Code, Description</strong>
+                <span class="capte-set-summary-meta">
+                  Codes should look like 7A.01, 7B1, 7B2.03, 7C1.03, or 7D10A.
+                </span>
+              </div>
+            </div>
+
+            <div class="capte-guidance-panel">
+              <h5 class="capte-guidance-title">How to prepare the next CAPTE standards cycle</h5>
+              <ul class="capte-guidance-list">
+                <li>Give the standards set a clear label such as <strong>2032 CAPTE Standards</strong>.</li>
+                <li>Use the standards year field for the cycle year you want new AI analysis to follow.</li>
+                <li>For CSV uploads, use one row per standard element with <strong>Code</strong> and <strong>Description</strong>.</li>
+                <li>For PDF uploads, keep the official CAPTE code headings visible so the parser can keep the code structure.</li>
+                <li>Activate the new set only when you want future objective and syllabus analysis to map against it.</li>
+              </ul>
+            </div>
+
+            <div class="capte-set-form-grid">
+              <label class="modal-form-label">
+                <span>Standards set name *</span>
+                <input
+                  class="search-input"
+                  bind:value={capteSetName}
+                  placeholder="e.g., 2032 CAPTE Standards"
+                />
+              </label>
+              <label class="modal-form-label">
+                <span>Standards year *</span>
+                <input
+                  class="search-input"
+                  bind:value={capteSetYear}
+                  placeholder="e.g., 2032"
+                />
+              </label>
+            </div>
 
             <div class="csv-upload-controls">
               <input
                 id="capte-upload-input"
                 type="file"
-                accept=".pdf,application/pdf"
-                onchange={handleCaptePdfSelected}
+                accept=".pdf,.csv,application/pdf,text/csv"
+                onchange={handleCapteImportFileSelected}
                 class="file-input-hidden"
               />
               <button class="file-pick-btn" onclick={() => document.getElementById('capte-upload-input')?.click()}>
@@ -3178,13 +3340,13 @@
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
-                Choose PDF File
+                Choose CSV or PDF
               </button>
-              {#if captePdfFile}
-                <button class="clear-btn" onclick={clearCaptePdfSelection}>Clear</button>
+              {#if capteImportFile}
+                <button class="clear-btn" onclick={clearCapteImportSelection}>Clear</button>
                 <button
                   class="add-btn"
-                  onclick={uploadCaptePdf}
+                  onclick={uploadCapteStandardsFile}
                   disabled={capteUploading}
                 >
                   {capteUploading ? "Uploading..." : "Upload & Import"}
@@ -3192,19 +3354,54 @@
               {/if}
             </div>
 
-            {#if captePdfFileName}
-              <p class="csv-meta">File: <strong>{captePdfFileName}</strong></p>
+            {#if capteImportFileName}
+              <p class="csv-meta">File: <strong>{capteImportFileName}</strong></p>
               <div class="csv-upload-controls" style="padding-top: 0;">
                 <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #374151;">
-                  <input type="checkbox" bind:checked={capteClearExisting} />
-                  Clear existing documents in <strong>Test_Capte</strong> before import
+                  <input type="checkbox" bind:checked={capteActivateOnImport} />
+                  Make this the active CAPTE standards set for new AI analysis
                 </label>
               </div>
             {:else}
               <div class="empty-state">
-                <p>No PDF selected yet.</p>
+                <p>No CAPTE file selected yet.</p>
               </div>
             {/if}
+
+            <div class="capte-set-list">
+              <h5 class="capte-guidance-title">Uploaded standards sets</h5>
+              {#if capteStandardsSets.length > 0}
+                {#each capteStandardsSets as standardsSet}
+                  <div class:active={standardsSet.is_active} class="capte-set-item">
+                    <div>
+                      <div class="capte-set-item-title-row">
+                        <strong>{standardsSet.set_name || "Untitled standards set"}</strong>
+                        {#if standardsSet.is_active}
+                          <span class="capte-set-active-badge">Active</span>
+                        {/if}
+                      </div>
+                      <div class="capte-set-item-meta">
+                        {standardsSet.set_year || "No year"} · {standardsSet.standard_count ?? 0} standards · {standardsSet.source_type || "manual"}
+                      </div>
+                      {#if standardsSet.source_file_name}
+                        <div class="capte-set-item-meta">{standardsSet.source_file_name}</div>
+                      {/if}
+                    </div>
+                    <button
+                      class="refresh-btn"
+                      disabled={Boolean(standardsSet.is_active) || activatingCapteSetId === standardsSet.id}
+                      onclick={() => activateCapteStandardsSet(standardsSet.id)}
+                    >
+                      {activatingCapteSetId === standardsSet.id ? "Activating..." : standardsSet.is_active ? "Active" : "Make Active"}
+                    </button>
+                  </div>
+                {/each}
+              {:else}
+                <div class="empty-state">
+                  <p>No versioned standards sets uploaded yet. The app is still using the legacy active standards.</p>
+                </div>
+              {/if}
+            </div>
           </div>
         {:else if activeUploadType === "syllabusUpload"}
           <div class="upload-panel">

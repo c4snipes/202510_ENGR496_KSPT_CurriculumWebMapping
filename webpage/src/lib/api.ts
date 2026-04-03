@@ -155,7 +155,7 @@ function shouldAttachCustomGeminiApiKey(endpoint: string, method?: string): bool
 
 	if (
 		normalizedMethod === 'POST' &&
-		/^\/admin\/uploads\/[^/]+\/(replace|rerun|rerun-edited|promote-edited)$/.test(
+		/^\/admin\/uploads\/[^/]+\/(replace|rerun|rerun-edited|promote-edited|preview-edited-analysis)$/.test(
 			normalizedEndpoint
 		)
 	) {

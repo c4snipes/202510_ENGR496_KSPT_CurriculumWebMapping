@@ -4,10 +4,15 @@
 	import { fetchFromAPI, fetchResponseFromAPI } from '$lib/api';
 	import type {
 		AdminAiMappingEditableResponse,
+		AdminAiMappingPreviewDifference,
+		AdminAiMappingPreviewEditedResponse,
+		AdminAiMappingPreviewMapping,
+		AdminAiMappingPreviewStateResponse,
 		AdminAiMappingPromoteEditedResponse,
 		AdminAiMappingRerunEditedResponse,
 		AdminAiMappingSourcePreviewResponse,
-		AdminAiMappingSourcePreviewViewerType
+		AdminAiMappingSourcePreviewViewerType,
+		AiMappingMatchedStandard
 	} from '$lib/types';
 
 	type ViewerMode = AdminAiMappingSourcePreviewViewerType | null;
@@ -39,8 +44,27 @@
 	let editorSourceMode = $state<string | null>(null);
 	let editorNotice = $state<string | null>(null);
 	let savingEditor = $state(false);
+	let previewingEditor = $state(false);
 	let rerunningEditor = $state(false);
 	let promotingEditor = $state(false);
+
+	let previewLoading = $state(true);
+	let previewError = $state<string | null>(null);
+	let previewMessage = $state<string | null>(null);
+	let previewStatus = $state('not_started');
+	let previewOperationName = $state<string | null>(null);
+	let previewUpdatedAt = $state<string | null>(null);
+	let previewOutputPath = $state<string | null>(null);
+	let currentPreviewMapping = $state<AdminAiMappingPreviewMapping | null>(null);
+	let draftPreviewMapping = $state<AdminAiMappingPreviewMapping | null>(null);
+	let previewDifferences = $state<AdminAiMappingPreviewDifference[]>([]);
+	let previewSummary = $state({
+		added: 0,
+		removed: 0,
+		changed: 0,
+		unchanged: 0
+	});
+	let lastPreviewDraftSnapshot = $state('');
 
 	const pdfViewerUrl = $derived.by(() => {
 		if (viewerMode !== 'pdf' || !pdfObjectUrl) return null;
@@ -60,16 +84,28 @@
 		() =>
 			editorSupported &&
 			!savingEditor &&
+			!previewingEditor &&
 			!rerunningEditor &&
 			!promotingEditor &&
 			Boolean(editorDraft.trim()) &&
 			hasUnsavedChanges
 	);
 
+	const canPreviewEditor = $derived.by(
+		() =>
+			editorSupported &&
+			!savingEditor &&
+			!previewingEditor &&
+			!rerunningEditor &&
+			!promotingEditor &&
+			Boolean(editorDraft.trim())
+	);
+
 	const canRerunEditor = $derived.by(
 		() =>
 			editorSupported &&
 			!savingEditor &&
+			!previewingEditor &&
 			!rerunningEditor &&
 			!promotingEditor &&
 			Boolean(editorDraft.trim())
@@ -79,10 +115,40 @@
 		() =>
 			editorSupported &&
 			!savingEditor &&
+			!previewingEditor &&
 			!rerunningEditor &&
 			!promotingEditor &&
 			Boolean(editorDraft.trim())
 	);
+
+	const previewIsRunning = $derived.by(() =>
+		['queued', 'triggered', 'queued_local', 'triggered_local'].includes(previewStatus)
+	);
+
+	const previewNeedsRefresh = $derived.by(
+		() =>
+			Boolean(lastPreviewDraftSnapshot) &&
+			Boolean(draftPreviewMapping) &&
+			lastPreviewDraftSnapshot !== normalizeEditorValue(editorDraft)
+	);
+
+	const currentPreviewStandards = $derived.by(
+		() => sortMatchedStandards(currentPreviewMapping?.matchedStandards || [])
+	);
+
+	const draftPreviewStandards = $derived.by(
+		() => sortMatchedStandards(draftPreviewMapping?.matchedStandards || [])
+	);
+
+	const previewDifferenceStatusByCode = $derived.by(() => {
+		const map = new Map<string, string>();
+		for (const difference of previewDifferences) {
+			const code = String(difference.code || '').trim().toUpperCase();
+			if (!code) continue;
+			map.set(code, difference.status);
+		}
+		return map;
+	});
 
 	const editorUpdatedLabel = $derived.by(() => {
 		if (!editorUpdatedAt) {
@@ -144,7 +210,18 @@
 		const nextKey = `${uploadId}:${requestedPage ?? 'all'}`;
 		if (loadedKey === nextKey) return;
 		loadedKey = nextKey;
-		void Promise.all([loadViewer(), loadEditable()]);
+		void Promise.all([loadViewer(), loadEditable(), loadPreviewAnalysis()]);
+	});
+
+	$effect(() => {
+		if (!uploadId || !previewIsRunning) return;
+
+		const timer = window.setInterval(() => {
+			if (previewingEditor || savingEditor || rerunningEditor || promotingEditor) return;
+			void loadPreviewAnalysis(false);
+		}, 5000);
+
+		return () => window.clearInterval(timer);
 	});
 
 	function setPdfObjectUrl(nextUrl: string | null) {
@@ -339,6 +416,106 @@
 		return message;
 	}
 
+	function formatPreviewError(previewLoadError: unknown): string {
+		const message =
+			previewLoadError instanceof Error
+				? previewLoadError.message
+				: 'Unable to load the mapping preview.';
+
+		if (message.includes('HTTP 404')) {
+			return 'This syllabus upload could not be found anymore.';
+		}
+
+		if (message.includes('HTTP 401') || message.includes('HTTP 403')) {
+			return 'Your session no longer has access to preview this syllabus analysis.';
+		}
+
+		return message;
+	}
+
+	function sortMatchedStandards(standards: AiMappingMatchedStandard[]): AiMappingMatchedStandard[] {
+		return [...standards].sort((left, right) =>
+			String(left.code || '').localeCompare(String(right.code || ''))
+		);
+	}
+
+	function summarizePreviewSource(mapping: AdminAiMappingPreviewMapping | null): string {
+		if (!mapping) return 'No mapping loaded yet.';
+		if (mapping.source === 'review_copy') {
+			return mapping.reviewStatus === 'approved'
+				? 'Current approved review copy'
+				: 'Current syllabus review copy';
+		}
+		if (mapping.source === 'current_output') {
+			return 'Latest generated mapping output';
+		}
+		if (mapping.source === 'preview_output') {
+			return 'Draft preview from the edited working copy';
+		}
+		return 'Mapping snapshot';
+	}
+
+	function formatPreviewStatus(status: string): string {
+		switch (status) {
+			case 'queued':
+				return 'Queued';
+			case 'triggered':
+				return 'Running';
+			case 'completed':
+				return 'Ready';
+			case 'analysis_failed':
+				return 'Failed';
+			case 'trigger_failed':
+				return 'Start failed';
+			default:
+				return 'Not started';
+		}
+	}
+
+	function formatPreviewStatusHint(status: string, message: string | null): string {
+		if (status === 'completed') {
+			return message || 'The draft mapping preview is ready to compare.';
+		}
+		if (status === 'analysis_failed' || status === 'trigger_failed') {
+			return message || 'The draft mapping preview could not be generated.';
+		}
+		if (status === 'queued' || status === 'triggered') {
+			return message || 'The draft mapping preview is running now.';
+		}
+		return message || 'Run a draft preview to compare your edited working copy to the current mapping.';
+	}
+
+	function getDifferenceLabelForStandard(code: string): string {
+		const status = previewDifferenceStatusByCode.get(String(code || '').trim().toUpperCase()) || 'unchanged';
+		switch (status) {
+			case 'added':
+				return 'Added';
+			case 'removed':
+				return 'Removed';
+			case 'changed':
+				return 'Changed';
+			default:
+				return 'Unchanged';
+		}
+	}
+
+	function applyPreviewPayload(payload: AdminAiMappingPreviewStateResponse) {
+		previewStatus = String(payload.status || 'not_started');
+		previewOperationName = payload.operationName || null;
+		previewUpdatedAt = payload.updatedAt || null;
+		previewOutputPath = payload.previewOutputPath || null;
+		currentPreviewMapping = payload.currentMapping || null;
+		draftPreviewMapping = payload.draftMapping || null;
+		previewDifferences = Array.isArray(payload.differences) ? payload.differences : [];
+		previewSummary = payload.summary || {
+			added: 0,
+			removed: 0,
+			changed: 0,
+			unchanged: 0
+		};
+		previewMessage = payload.message || null;
+	}
+
 	function applyEditablePayload(payload: AdminAiMappingEditableResponse) {
 		editorSupported = payload.editable && payload.editorType === 'text';
 		editorMessage = payload.message || null;
@@ -411,6 +588,24 @@
 		}
 	}
 
+	async function loadPreviewAnalysis(showSpinner = true) {
+		if (showSpinner) {
+			previewLoading = true;
+		}
+		previewError = null;
+
+		try {
+			const preview = await fetchFromAPI<AdminAiMappingPreviewStateResponse>(
+				`/admin/uploads/${uploadId}/preview-edited-analysis`
+			);
+			applyPreviewPayload(preview);
+		} catch (previewLoadError) {
+			previewError = formatPreviewError(previewLoadError);
+		} finally {
+			previewLoading = false;
+		}
+	}
+
 	async function saveWorkingCopy() {
 		if (!editorSupported) return;
 		if (!editorDraft.trim()) {
@@ -439,6 +634,51 @@
 			editorError = formatEditorError(saveError);
 		} finally {
 			savingEditor = false;
+		}
+	}
+
+	async function previewEditedAnalysis() {
+		if (!editorSupported) return;
+		if (!editorDraft.trim()) {
+			editorError = 'Add some content before previewing mapping changes.';
+			return;
+		}
+
+		previewingEditor = true;
+		previewError = null;
+		editorError = null;
+		editorNotice = null;
+		previewMessage = 'Starting draft mapping preview from the working copy...';
+		lastPreviewDraftSnapshot = normalizeEditorValue(editorDraft);
+
+		try {
+			const response = await fetchFromAPI<AdminAiMappingPreviewEditedResponse>(
+				`/admin/uploads/${uploadId}/preview-edited-analysis`,
+				{
+					method: 'POST',
+					body: JSON.stringify({
+						text: editorDraft
+					})
+				}
+			);
+
+			previewStatus = response.analysis?.status || 'queued';
+			previewOperationName = response.analysis?.operationName || null;
+			previewOutputPath = null;
+			draftPreviewMapping = null;
+			previewDifferences = [];
+			previewSummary = {
+				added: 0,
+				removed: 0,
+				changed: 0,
+				unchanged: 0
+			};
+			previewMessage = response.message || 'Draft mapping preview started.';
+			await Promise.all([loadEditable(), loadPreviewAnalysis(false)]);
+		} catch (previewStartError) {
+			previewError = formatPreviewError(previewStartError);
+		} finally {
+			previewingEditor = false;
 		}
 	}
 
@@ -687,7 +927,13 @@
 								class="viewer-btn viewer-btn-secondary"
 								type="button"
 								onclick={discardEditorChanges}
-								disabled={!hasUnsavedChanges || savingEditor || rerunningEditor || promotingEditor}
+								disabled={
+									!hasUnsavedChanges ||
+									savingEditor ||
+									previewingEditor ||
+									rerunningEditor ||
+									promotingEditor
+								}
 							>
 								Discard Changes
 							</button>
@@ -698,6 +944,14 @@
 								disabled={!canSaveEditor}
 							>
 								{savingEditor ? 'Saving...' : 'Save Changes'}
+							</button>
+							<button
+								class="viewer-btn viewer-btn-secondary"
+								type="button"
+								onclick={previewEditedAnalysis}
+								disabled={!canPreviewEditor}
+							>
+								{previewingEditor ? 'Starting Preview...' : 'Preview Mapping Changes'}
 							</button>
 							<button
 								class="viewer-btn viewer-btn-primary"
@@ -716,6 +970,198 @@
 								{promotingEditor ? 'Replacing Original...' : 'Replace Original With Edited Copy'}
 							</button>
 						</div>
+
+						<section class="viewer-diff-panel">
+							<div class="viewer-diff-header">
+								<div>
+									<p class="viewer-panel-eyebrow">Draft analysis preview</p>
+									<h3>Mapping Comparison</h3>
+									<p class="viewer-diff-subtitle">
+										Preview the syllabus-to-CAPTE mapping from this working copy before you update the real review queue.
+									</p>
+								</div>
+								<div class="viewer-diff-status">
+									<span
+										class={`viewer-badge ${
+											previewStatus === 'completed'
+												? 'viewer-badge-success'
+												: previewStatus === 'analysis_failed' || previewStatus === 'trigger_failed'
+													? 'viewer-badge-danger'
+													: previewStatus === 'queued' || previewStatus === 'triggered'
+														? 'viewer-badge-warning'
+														: 'viewer-badge-neutral'
+										}`}
+									>
+										{formatPreviewStatus(previewStatus)}
+									</span>
+									{#if previewUpdatedAt}
+										<span class="viewer-diff-updated">Updated {formatTimestamp(previewUpdatedAt)}</span>
+									{/if}
+								</div>
+							</div>
+
+							{#if previewError}
+								<p class="viewer-error viewer-inline-error">{previewError}</p>
+							{:else if previewLoading}
+								<p class="viewer-note viewer-note-inline">Loading the current mapping comparison...</p>
+							{:else}
+								<p class="viewer-note viewer-note-inline">
+									{formatPreviewStatusHint(previewStatus, previewMessage)}
+								</p>
+
+								{#if previewNeedsRefresh}
+									<p class="viewer-warning">
+										The draft preview below no longer matches your current editor text. Run
+										`Preview Mapping Changes` again to refresh it.
+									</p>
+								{/if}
+
+								{#if previewOperationName && previewIsRunning}
+									<p class="viewer-note viewer-note-inline">
+										Preview operation: <code>{previewOperationName}</code>
+									</p>
+								{/if}
+
+								{#if previewStatus === 'completed' && draftPreviewMapping}
+									<div class="viewer-diff-summary-grid">
+										<div class="viewer-diff-summary-card">
+											<span class="viewer-diff-summary-label">Added</span>
+											<strong>{previewSummary.added}</strong>
+										</div>
+										<div class="viewer-diff-summary-card">
+											<span class="viewer-diff-summary-label">Removed</span>
+											<strong>{previewSummary.removed}</strong>
+										</div>
+										<div class="viewer-diff-summary-card">
+											<span class="viewer-diff-summary-label">Changed</span>
+											<strong>{previewSummary.changed}</strong>
+										</div>
+										<div class="viewer-diff-summary-card">
+											<span class="viewer-diff-summary-label">Unchanged</span>
+											<strong>{previewSummary.unchanged}</strong>
+										</div>
+									</div>
+								{/if}
+
+								<div class="viewer-diff-columns">
+									<section class="viewer-diff-column">
+										<div class="viewer-diff-column-header">
+											<div>
+												<h4>Current Mapping</h4>
+												<p>{summarizePreviewSource(currentPreviewMapping)}</p>
+											</div>
+											{#if currentPreviewMapping}
+												<span class="viewer-badge viewer-badge-neutral">
+													{currentPreviewStandards.length} standard(s)
+												</span>
+											{/if}
+										</div>
+
+										{#if currentPreviewMapping && currentPreviewStandards.length > 0}
+											<div class="viewer-diff-card-stack">
+												{#each currentPreviewStandards as standard}
+													<article class="viewer-standard-card">
+														<div class="viewer-standard-card-header">
+															<div>
+																<strong>{standard.code}</strong>
+																<span>{standard.description}</span>
+															</div>
+															<div class="viewer-standard-badges">
+																<span class="viewer-standard-diff">
+																	{getDifferenceLabelForStandard(standard.code)}
+																</span>
+																<span class="viewer-standard-confidence">
+																	{standard.confidence}
+																</span>
+															</div>
+														</div>
+														{#if standard.rationale}
+															<p class="viewer-standard-rationale">{standard.rationale}</p>
+														{/if}
+														{#if standard.evidence?.length}
+															<ul class="viewer-standard-evidence-list">
+																{#each standard.evidence as evidence}
+																	<li>
+																		<strong>{evidence.chunk_id}</strong>
+																		<span>{evidence.quote}</span>
+																	</li>
+																{/each}
+															</ul>
+														{/if}
+													</article>
+												{/each}
+											</div>
+										{:else}
+											<div class="viewer-empty viewer-empty-inline">
+												<p>No current mapping is available for comparison yet.</p>
+											</div>
+										{/if}
+									</section>
+
+									<section class="viewer-diff-column">
+										<div class="viewer-diff-column-header">
+											<div>
+												<h4>Draft Mapping</h4>
+												<p>
+													{draftPreviewMapping
+														? summarizePreviewSource(draftPreviewMapping)
+														: 'The draft preview will appear here after you run it.'}
+												</p>
+											</div>
+											{#if draftPreviewMapping}
+												<span class="viewer-badge viewer-badge-neutral">
+													{draftPreviewStandards.length} standard(s)
+												</span>
+											{/if}
+										</div>
+
+										{#if draftPreviewMapping && draftPreviewStandards.length > 0}
+											<div class="viewer-diff-card-stack">
+												{#each draftPreviewStandards as standard}
+													<article class="viewer-standard-card viewer-standard-card-draft">
+														<div class="viewer-standard-card-header">
+															<div>
+																<strong>{standard.code}</strong>
+																<span>{standard.description}</span>
+															</div>
+															<div class="viewer-standard-badges">
+																<span class="viewer-standard-diff">
+																	{getDifferenceLabelForStandard(standard.code)}
+																</span>
+																<span class="viewer-standard-confidence">
+																	{standard.confidence}
+																</span>
+															</div>
+														</div>
+														{#if standard.rationale}
+															<p class="viewer-standard-rationale">{standard.rationale}</p>
+														{/if}
+														{#if standard.evidence?.length}
+															<ul class="viewer-standard-evidence-list">
+																{#each standard.evidence as evidence}
+																	<li>
+																		<strong>{evidence.chunk_id}</strong>
+																		<span>{evidence.quote}</span>
+																	</li>
+																{/each}
+															</ul>
+														{/if}
+													</article>
+												{/each}
+											</div>
+										{:else if previewStatus === 'completed'}
+											<div class="viewer-empty viewer-empty-inline">
+												<p>The draft preview did not return any matched standards.</p>
+											</div>
+										{:else}
+											<div class="viewer-empty viewer-empty-inline">
+												<p>Run `Preview Mapping Changes` to generate a draft comparison.</p>
+											</div>
+										{/if}
+									</section>
+								</div>
+							{/if}
+						</section>
 					{:else}
 						<div class="viewer-center viewer-empty">
 							<p>{editorMessage || 'Editing is not available for this file yet.'}</p>
@@ -825,6 +1271,16 @@
 	.viewer-badge-success {
 		background: #dcfce7;
 		color: #166534;
+	}
+
+	.viewer-badge-warning {
+		background: #fef3c7;
+		color: #b45309;
+	}
+
+	.viewer-badge-danger {
+		background: #fee2e2;
+		color: #b91c1c;
 	}
 
 	.viewer-badge-neutral {
@@ -999,12 +1455,39 @@
 		line-height: 1.55;
 	}
 
+	.viewer-warning {
+		margin: 0 1.15rem 0.95rem;
+		padding: 0.9rem 1rem;
+		border: 1px solid #fcd34d;
+		border-radius: 0.9rem;
+		background: #fffbeb;
+		color: #92400e;
+		font-size: 0.95rem;
+		line-height: 1.55;
+	}
+
 	.viewer-error {
 		color: #b91c1c;
 	}
 
+	.viewer-inline-error {
+		margin: 0 1.15rem 0.95rem;
+		padding: 0.9rem 1rem;
+		border: 1px solid #fecaca;
+		border-radius: 0.9rem;
+		background: #fef2f2;
+	}
+
 	.viewer-empty {
 		padding: 2rem 1.5rem;
+	}
+
+	.viewer-empty-inline {
+		min-height: auto;
+		padding: 1rem;
+		border: 1px dashed #cbd5e1;
+		border-radius: 1rem;
+		background: #f8fafc;
 	}
 
 	.viewer-editor-panel {
@@ -1050,6 +1533,198 @@
 		padding: 0 1.15rem 1.15rem;
 	}
 
+	.viewer-diff-panel {
+		margin: 0 1.15rem 1.15rem;
+		padding: 1rem;
+		border: 1px solid #dbe3ee;
+		border-radius: 1rem;
+		background:
+			radial-gradient(circle at top right, rgba(14, 165, 233, 0.08), transparent 36%),
+			linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+	}
+
+	.viewer-diff-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 1rem;
+		flex-wrap: wrap;
+		margin-bottom: 1rem;
+	}
+
+	.viewer-diff-header h3,
+	.viewer-diff-column-header h4 {
+		margin: 0.35rem 0 0;
+		color: #0f172a;
+	}
+
+	.viewer-diff-subtitle,
+	.viewer-diff-column-header p,
+	.viewer-diff-updated {
+		margin: 0.5rem 0 0;
+		color: #64748b;
+		font-size: 0.92rem;
+		line-height: 1.55;
+	}
+
+	.viewer-diff-status {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		align-items: center;
+	}
+
+	.viewer-diff-summary-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.75rem;
+		margin-bottom: 1rem;
+	}
+
+	.viewer-diff-summary-card {
+		padding: 0.95rem 1rem;
+		border: 1px solid #dbe3ee;
+		border-radius: 1rem;
+		background: #ffffff;
+	}
+
+	.viewer-diff-summary-card strong {
+		display: block;
+		margin-top: 0.35rem;
+		font-size: 1.5rem;
+		color: #0f172a;
+	}
+
+	.viewer-diff-summary-label {
+		display: block;
+		color: #64748b;
+		font-size: 0.82rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.viewer-diff-columns {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	.viewer-diff-column {
+		min-width: 0;
+	}
+
+	.viewer-diff-column-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 1rem;
+		margin-bottom: 0.85rem;
+	}
+
+	.viewer-diff-card-stack {
+		display: grid;
+		gap: 0.85rem;
+	}
+
+	.viewer-standard-card {
+		padding: 1rem;
+		border: 1px solid #dbe3ee;
+		border-radius: 1rem;
+		background: #ffffff;
+		box-shadow: 0 10px 24px rgba(15, 23, 42, 0.04);
+	}
+
+	.viewer-standard-card-draft {
+		border-color: #bfdbfe;
+		background:
+			radial-gradient(circle at top left, rgba(37, 99, 235, 0.06), transparent 40%),
+			#ffffff;
+	}
+
+	.viewer-standard-card-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 0.75rem;
+	}
+
+	.viewer-standard-card-header strong {
+		display: inline-block;
+		margin-right: 0.5rem;
+		font-size: 1rem;
+		color: #0f172a;
+	}
+
+	.viewer-standard-card-header span {
+		color: #334155;
+		line-height: 1.45;
+	}
+
+	.viewer-standard-badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		justify-content: flex-end;
+	}
+
+	.viewer-standard-diff,
+	.viewer-standard-confidence {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.3rem 0.6rem;
+		border-radius: 999px;
+		font-size: 0.78rem;
+		font-weight: 700;
+	}
+
+	.viewer-standard-diff {
+		background: #e2e8f0;
+		color: #334155;
+	}
+
+	.viewer-standard-confidence {
+		background: #dbeafe;
+		color: #1d4ed8;
+		text-transform: capitalize;
+	}
+
+	.viewer-standard-rationale {
+		margin: 0.85rem 0 0;
+		color: #334155;
+		line-height: 1.65;
+	}
+
+	.viewer-standard-evidence-list {
+		margin: 0.9rem 0 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: 0.6rem;
+	}
+
+	.viewer-standard-evidence-list li {
+		padding: 0.75rem 0.85rem;
+		border-left: 3px solid #bfdbfe;
+		background: #f8fafc;
+		border-radius: 0.8rem;
+	}
+
+	.viewer-standard-evidence-list strong {
+		display: block;
+		margin-bottom: 0.25rem;
+		color: #1d4ed8;
+		font-size: 0.82rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.viewer-standard-evidence-list span {
+		color: #334155;
+		line-height: 1.55;
+	}
+
 	@media (max-width: 1180px) {
 		.viewer-workspace-editor {
 			grid-template-columns: 1fr;
@@ -1058,6 +1733,11 @@
 		.viewer-editor-textarea,
 		.viewer-frame {
 			min-height: 60vh;
+		}
+
+		.viewer-diff-columns,
+		.viewer-diff-summary-grid {
+			grid-template-columns: 1fr;
 		}
 	}
 
@@ -1088,7 +1768,10 @@
 
 		.viewer-note-inline,
 		.viewer-success,
-		.viewer-editor-meta {
+		.viewer-warning,
+		.viewer-inline-error,
+		.viewer-editor-meta,
+		.viewer-diff-panel {
 			margin-left: 1rem;
 			margin-right: 1rem;
 		}
