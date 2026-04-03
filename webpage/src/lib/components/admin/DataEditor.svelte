@@ -147,6 +147,7 @@
   let syllabusGeminiApiKeyErrorMessage = $state<string | null>(null);
   let syllabusHasSavedGeminiApiKey = $state(false);
   let showSyllabusGeminiApiKey = $state(false);
+  let showAdvancedAiOverride = $state(false);
   let syllabusGeminiApiKeyMode = $state<GeminiApiKeyMode>("project");
   let rerunningCourseObjectiveAnalysis = $state(false);
   let rerunningCourseIds = $state<string[]>([]);
@@ -792,6 +793,7 @@
     syllabusHasSavedGeminiApiKey = storedKey.length > 0;
     syllabusGeminiApiKeyMode =
       storedKey.length > 0 ? getStoredGeminiApiKeyMode() : "project";
+    showAdvancedAiOverride = syllabusGeminiApiKeyMode === "custom";
   }
 
   async function loadCapteStandardsSets() {
@@ -816,8 +818,9 @@
     syllabusGeminiApiKeyInput = trimmedKey;
     syllabusHasSavedGeminiApiKey = true;
     syllabusGeminiApiKeyMode = "custom";
+    showAdvancedAiOverride = true;
     syllabusGeminiApiKeyStatusMessage =
-      "Custom AI key saved in this browser. It is now selected for new course-objective and syllabus analysis started from here.";
+      "Personal development key saved in this browser. New analysis from this browser will use it until you switch back to the school backend.";
     syllabusGeminiApiKeyErrorMessage = null;
     showSyllabusGeminiApiKey = false;
   }
@@ -832,12 +835,15 @@
     }
 
     syllabusGeminiApiKeyMode = mode;
+    if (mode === "custom") {
+      showAdvancedAiOverride = true;
+    }
     setStoredGeminiApiKeyMode(mode);
     syllabusGeminiApiKeyErrorMessage = null;
     syllabusGeminiApiKeyStatusMessage =
       mode === "custom"
-        ? "New course-objective and syllabus analysis from this browser will use your saved personal key."
-        : "New course-objective and syllabus analysis from this browser will use the project backend key.";
+        ? "New analysis from this browser will use your saved personal development key."
+        : "New analysis from this browser will use the school backend again.";
   }
 
   function clearSyllabusGeminiApiKeySetting() {
@@ -846,9 +852,10 @@
     syllabusHasSavedGeminiApiKey = false;
     syllabusGeminiApiKeyMode = "project";
     syllabusGeminiApiKeyStatusMessage =
-      "Saved personal key removed. New course-objective and syllabus analysis from this browser will use the project backend key.";
+      "Saved personal key removed. New analysis from this browser will use the school backend.";
     syllabusGeminiApiKeyErrorMessage = null;
     showSyllabusGeminiApiKey = false;
+    showAdvancedAiOverride = false;
   }
 
   function clearSyllabusSelection() {
@@ -3278,76 +3285,96 @@
           <div class="syllabus-key-panel">
             <div class="syllabus-key-header">
               <div>
-                <h5 class="syllabus-key-title">AI Key For Course And Syllabus Analysis</h5>
+                <h5 class="syllabus-key-title">Analysis Provider</h5>
                 <p class="section-hint syllabus-key-hint">
-                  Choose whether uploads and AI remapping started from this browser should use the project backend key or your
-                  own saved Gemini key.
+                  The normal app uses the school backend on Vertex AI. Only open the override if you need a temporary personal development fallback in this browser.
                 </p>
               </div>
               <span class:saved={syllabusHasSavedGeminiApiKey} class="syllabus-key-badge">
                 {#if syllabusGeminiApiKeyMode === "custom" && syllabusHasSavedGeminiApiKey}
-                  Personal key selected
-                {:else if syllabusHasSavedGeminiApiKey}
-                  Project key selected
+                  Personal dev key active
                 {:else}
-                  Using project key
+                  School backend active
                 {/if}
               </span>
             </div>
 
-            <div class="syllabus-key-mode-row" role="radiogroup" aria-label="AI key source">
-              <button
-                type="button"
-                class:active={syllabusGeminiApiKeyMode === "project"}
-                class="syllabus-key-mode-btn"
-                onclick={() => updateSyllabusGeminiApiKeyMode("project")}
-              >
-                Use Project Backend Key
-              </button>
-              <button
-                type="button"
-                class:active={syllabusGeminiApiKeyMode === "custom"}
-                class="syllabus-key-mode-btn"
-                onclick={() => updateSyllabusGeminiApiKeyMode("custom")}
-                disabled={!syllabusHasSavedGeminiApiKey}
-              >
-                Use My Saved Key
-              </button>
-            </div>
-
-            <div class="syllabus-key-input-row">
-              <input
-                class="syllabus-key-input"
-                type={showSyllabusGeminiApiKey ? "text" : "password"}
-                bind:value={syllabusGeminiApiKeyInput}
-                placeholder="Paste Gemini API key"
-                autocomplete="off"
-                spellcheck={false}
-              />
+            <div class="syllabus-key-top-row">
+              <p class="csv-meta syllabus-key-meta">
+                All normal uploads, reruns, and remapping actions should stay on the school backend for the cleanest handoff later.
+              </p>
               <button
                 class="refresh-btn"
                 type="button"
-                onclick={() => (showSyllabusGeminiApiKey = !showSyllabusGeminiApiKey)}
+                onclick={() => (showAdvancedAiOverride = !showAdvancedAiOverride)}
               >
-                {showSyllabusGeminiApiKey ? "Hide" : "Show"}
-              </button>
-              <button class="add-btn" type="button" onclick={saveSyllabusGeminiApiKey}>
-                Save Key
-              </button>
-              <button
-                class="clear-btn"
-                type="button"
-                onclick={clearSyllabusGeminiApiKeySetting}
-                disabled={!syllabusHasSavedGeminiApiKey}
-              >
-                Remove Saved Key
+                {showAdvancedAiOverride ? "Hide Developer Override" : "Show Developer Override"}
               </button>
             </div>
 
-            <p class="csv-meta syllabus-key-meta">
-              This applies to course-objectives CSV analysis, objective add/edit remapping, syllabus uploads, file replacements,
-              reruns, edited-copy reruns, and promoted-document reruns started from this browser.
-            </p>
+            {#if showAdvancedAiOverride}
+              <div class="syllabus-key-advanced-panel">
+                <div class="syllabus-key-advanced-copy">
+                  <strong>Developer Override</strong>
+                  <p>
+                    Only use this if you intentionally want this browser to try a temporary personal Gemini key instead of the school backend.
+                  </p>
+                </div>
+
+                <div class="syllabus-key-mode-row" role="radiogroup" aria-label="AI key source">
+                  <button
+                    type="button"
+                    class:active={syllabusGeminiApiKeyMode === "project"}
+                    class="syllabus-key-mode-btn"
+                    onclick={() => updateSyllabusGeminiApiKeyMode("project")}
+                  >
+                    Use School Backend (Recommended)
+                  </button>
+                  <button
+                    type="button"
+                    class:active={syllabusGeminiApiKeyMode === "custom"}
+                    class="syllabus-key-mode-btn"
+                    onclick={() => updateSyllabusGeminiApiKeyMode("custom")}
+                    disabled={!syllabusHasSavedGeminiApiKey}
+                  >
+                    Use Personal Dev Key
+                  </button>
+                </div>
+
+                <div class="syllabus-key-input-row">
+                  <input
+                    class="syllabus-key-input"
+                    type={showSyllabusGeminiApiKey ? "text" : "password"}
+                    bind:value={syllabusGeminiApiKeyInput}
+                    placeholder="Paste temporary personal Gemini API key"
+                    autocomplete="off"
+                    spellcheck={false}
+                  />
+                  <button
+                    class="refresh-btn"
+                    type="button"
+                    onclick={() => (showSyllabusGeminiApiKey = !showSyllabusGeminiApiKey)}
+                  >
+                    {showSyllabusGeminiApiKey ? "Hide" : "Show"}
+                  </button>
+                  <button class="add-btn" type="button" onclick={saveSyllabusGeminiApiKey}>
+                    Save Key
+                  </button>
+                  <button
+                    class="clear-btn"
+                    type="button"
+                    onclick={clearSyllabusGeminiApiKeySetting}
+                    disabled={!syllabusHasSavedGeminiApiKey}
+                  >
+                    Remove Saved Key
+                  </button>
+                </div>
+
+                <p class="csv-meta syllabus-key-meta">
+                  This browser-only override affects course-objectives CSV analysis, objective add/edit remapping, syllabus uploads, file replacements, reruns, edited-copy reruns, and promoted-document reruns started from this browser.
+                </p>
+              </div>
+            {/if}
 
             {#if syllabusGeminiApiKeyErrorMessage}
               <div class="message error">{syllabusGeminiApiKeyErrorMessage}</div>
@@ -4013,6 +4040,36 @@
     color: #166534;
   }
 
+  .syllabus-key-top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .syllabus-key-advanced-panel {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px dashed #dbe4f0;
+  }
+
+  .syllabus-key-advanced-copy {
+    margin-bottom: 0.85rem;
+  }
+
+  .syllabus-key-advanced-copy strong {
+    display: block;
+    font-size: 0.95rem;
+    color: #111827;
+    margin-bottom: 0.2rem;
+  }
+
+  .syllabus-key-advanced-copy p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #6b7280;
+  }
+
   .syllabus-key-input-row {
     display: flex;
     flex-wrap: wrap;
@@ -4073,7 +4130,7 @@
   }
 
   .syllabus-key-meta {
-    margin-top: 0.75rem;
+    margin-top: 0;
     margin-bottom: 0;
   }
 
@@ -4584,6 +4641,11 @@
     .objectives-container {
       padding: 0.75rem;
       margin-left: 0;
+    }
+
+    .syllabus-key-top-row {
+      flex-direction: column;
+      align-items: stretch;
     }
 
     .year-filter {
