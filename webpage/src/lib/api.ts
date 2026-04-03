@@ -222,7 +222,8 @@ export async function fetchResponseFromAPI(endpoint: string, options?: RequestIn
 	const headers = await buildAuthenticatedApiHeaders(endpoint, options);
 	const defaultOptions: RequestInit = {
 		...restOptions,
-		headers
+		headers,
+		cache: restOptions.cache ?? 'no-store'
 	};
 
 	for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
