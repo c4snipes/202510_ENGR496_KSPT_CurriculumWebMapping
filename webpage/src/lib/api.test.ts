@@ -26,7 +26,7 @@ describe('fetchFromAPI', () => {
 		await fetchFromAPI('/courses');
 		const [url, opts] = mockFetch.mock.calls[0];
 		expect(url).toBe(`${API_BASE}/courses`);
-		expect(opts.headers['Content-Type']).toBe('application/json');
+		expect(opts.headers.get('Content-Type')).toBe('application/json');
 	});
 
 	test('passes method/body through', async () => {
@@ -83,7 +83,7 @@ describe('fetchFromAPI', () => {
 
 	test('custom headers override Content-Type', async () => {
 		await fetchFromAPI('/courses', { headers: { 'Content-Type': 'text/plain' } });
-		expect(mockFetch.mock.calls[0][1].headers['Content-Type']).toBe('text/plain');
+		expect(mockFetch.mock.calls[0][1].headers.get('Content-Type')).toBe('text/plain');
 	});
 
 	test('empty endpoint works', async () => {

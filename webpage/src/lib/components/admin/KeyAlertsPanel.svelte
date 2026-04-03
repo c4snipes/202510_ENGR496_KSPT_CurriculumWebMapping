@@ -547,6 +547,23 @@
 				<span>Good</span>
 			</div>
 		</div>
+		<p class="thresholds-note">Color cutoffs are fixed. Admin % thresholds control what gets counted, not when it turns red.</p>
+		<table class="tone-thresholds">
+			<thead>
+				<tr>
+					<th>Metric</th>
+					<th style="color:#f59e0b">Yellow</th>
+					<th style="color:#ef4444">Red</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr><td>Unlinked Courses</td><td>≥ 1</td><td>≥ 3</td></tr>
+				<tr><td>Over-linked Courses</td><td>≥ 1</td><td>≥ 2</td></tr>
+				<tr><td>Under-linked Courses</td><td>≥ 1</td><td>≥ 3</td></tr>
+				<tr><td>Over-used Standards</td><td>≥ 1</td><td>≥ 2</td></tr>
+				<tr><td>Unused Standards</td><td>≥ 1</td><td>≥ 3</td></tr>
+			</tbody>
+		</table>
 	</div>
 	</div>
 	{/if}
@@ -824,6 +841,35 @@
 		padding: 0.75rem 1rem;
 		border-top: 1px solid #e5e7eb;
 		background: #f9fafb;
+	}
+
+	.thresholds-note {
+		margin: 0.5rem 0 0.3rem;
+		font-size: 0.68rem;
+		color: #6b7280;
+		line-height: 1.35;
+	}
+
+	.tone-thresholds {
+		width: 100%;
+		margin-top: 0.6rem;
+		border-collapse: collapse;
+		font-size: 0.72rem;
+		color: #374151;
+	}
+	.tone-thresholds th {
+		padding: 0.2rem 0.4rem;
+		text-align: left;
+		font-weight: 600;
+		border-bottom: 1px solid #e5e7eb;
+	}
+	.tone-thresholds td {
+		padding: 0.18rem 0.4rem;
+	}
+	.tone-thresholds td:nth-child(2),
+	.tone-thresholds td:nth-child(3) {
+		text-align: center;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.legend {

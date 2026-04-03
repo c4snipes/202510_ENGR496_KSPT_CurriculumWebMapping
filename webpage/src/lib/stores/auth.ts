@@ -3,7 +3,7 @@
  *
  * Manages the full auth lifecycle: sign-in (Google popup), sign-out,
  * token refresh, and role determination. The store is the single source
- * of truth for user identity across the app. 
+ * of truth for user identity across the app.
  *
  * The `onAuthStateChanged` listener auto-updates the store whenever
  * the Firebase auth state changes (login, logout, token refresh).
@@ -60,7 +60,10 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 						role = (refreshedTokenResult.claims.role as UserRole) || null;
 					}
 				} catch (refreshError) {
-					logger.warn('Unable to force-refresh Firebase token; falling back to cached token.', refreshError);
+					logger.warn(
+						'Unable to force-refresh Firebase token; falling back to cached token.',
+						refreshError
+					);
 				}
 			}
 

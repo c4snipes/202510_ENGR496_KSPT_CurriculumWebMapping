@@ -57,12 +57,14 @@ function getDb() {
 }
 
 const app = express();
-app.use(cors({
-	origin: true,
-	methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-	allowedHeaders: ['Content-Type', 'Authorization']
-}));
-app.options('*', cors());
+app.use(
+  cors({
+    origin: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+app.options("*", cors());
 app.use(express.json({ limit: "20mb" }));
 
 // Apply rate limiting to all API routes
@@ -122,7 +124,14 @@ const VALID_SYLLABUS_REVIEW_STATUSES = new Set([
   SYLLABUS_REVIEW_APPROVED,
   SYLLABUS_REVIEW_DENIED,
 ]);
-const PREVIEW_TEXT_EXTENSIONS = new Set(["csv", "json", "md", "text", "tsv", "txt"]);
+const PREVIEW_TEXT_EXTENSIONS = new Set([
+  "csv",
+  "json",
+  "md",
+  "text",
+  "tsv",
+  "txt",
+]);
 const AI_ALIGNMENT_JOB_NAME =
   process.env.AI_ALIGNMENT_JOB_NAME || "kspt-ai-alignment";
 const AI_ALIGNMENT_JOB_REGION =
@@ -132,11 +141,14 @@ const AI_ALIGNMENT_INPUT_PREFIX =
 const AI_ALIGNMENT_OUTPUT_PREFIX =
   process.env.AI_ALIGNMENT_OUTPUT_PREFIX || "ai_alignment/outputs";
 const AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX =
-  process.env.AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX || "ai_alignment/preview_outputs";
+  process.env.AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX ||
+  "ai_alignment/preview_outputs";
 const CUSTOM_GEMINI_API_KEY_HEADER = "x-gemini-api-key";
 const COURSE_OBJECTIVE_BULK_RERUN_MODEL =
   process.env.COURSE_OBJECTIVE_BULK_RERUN_MODEL || "gemini-2.5-flash-lite";
-const GEMINI_PROVIDER = String(process.env.GEMINI_PROVIDER || "ai_studio").trim().toLowerCase();
+const GEMINI_PROVIDER = String(process.env.GEMINI_PROVIDER || "ai_studio")
+  .trim()
+  .toLowerCase();
 const VERTEX_AI_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 const wordExtractor = new WordExtractor();
 
@@ -171,25 +183,27 @@ function isGeminiTemporaryUnavailableError(err) {
 }
 
 function resolveGeminiProvider(options = {}) {
-  const provider = String(options.provider || GEMINI_PROVIDER || "ai_studio").trim().toLowerCase();
+  const provider = String(options.provider || GEMINI_PROVIDER || "ai_studio")
+    .trim()
+    .toLowerCase();
   return provider === "vertex" ? "vertex" : "ai_studio";
 }
 
 function loadVertexAiConfig() {
-  const project =
+  const project = String(
+    process.env.VERTEX_AI_PROJECT ||
+      process.env.GOOGLE_CLOUD_PROJECT ||
+      process.env.GCLOUD_PROJECT ||
+      process.env.GCP_PROJECT ||
+      admin.app().options.projectId ||
+      "",
+  ).trim();
+  const location =
     String(
-      process.env.VERTEX_AI_PROJECT ||
-        process.env.GOOGLE_CLOUD_PROJECT ||
-        process.env.GCLOUD_PROJECT ||
-        process.env.GCP_PROJECT ||
-        admin.app().options.projectId ||
-        "",
-    ).trim();
-  const location = String(
-    process.env.VERTEX_AI_LOCATION ||
-      process.env.GOOGLE_CLOUD_LOCATION ||
-      "global",
-  ).trim() || "global";
+      process.env.VERTEX_AI_LOCATION ||
+        process.env.GOOGLE_CLOUD_LOCATION ||
+        "global",
+    ).trim() || "global";
 
   if (!project) {
     throw new Error(
@@ -201,10 +215,12 @@ function loadVertexAiConfig() {
 }
 
 function buildVertexAiGenerateContentUrl(modelName, vertexConfig) {
-  const normalizedLocation = String(vertexConfig.location || "global").trim() || "global";
-  const host = normalizedLocation === "global" ?
-    "aiplatform.googleapis.com" :
-    `${normalizedLocation}-aiplatform.googleapis.com`;
+  const normalizedLocation =
+    String(vertexConfig.location || "global").trim() || "global";
+  const host =
+    normalizedLocation === "global"
+      ? "aiplatform.googleapis.com"
+      : `${normalizedLocation}-aiplatform.googleapis.com`;
 
   return `https://${host}/v1/projects/${vertexConfig.project}/locations/${normalizedLocation}/publishers/google/models/${modelName}:generateContent`;
 }
@@ -225,12 +241,12 @@ function parseGeminiApiErrorPayload(payload, status) {
 }
 
 function extractTextFromVertexResponse(payload) {
-  const candidateParts = Array.isArray(payload?.candidates) ?
-    payload.candidates.flatMap((candidate) => {
-      if (!Array.isArray(candidate?.content?.parts)) return [];
-      return candidate.content.parts;
-    }) :
-    [];
+  const candidateParts = Array.isArray(payload?.candidates)
+    ? payload.candidates.flatMap((candidate) => {
+        if (!Array.isArray(candidate?.content?.parts)) return [];
+        return candidate.content.parts;
+      })
+    : [];
   const text = candidateParts
     .map((part) => String(part?.text || "").trim())
     .filter(Boolean)
@@ -239,7 +255,9 @@ function extractTextFromVertexResponse(payload) {
 
   if (text) return text;
 
-  const promptFeedback = String(payload?.promptFeedback?.blockReason || "").trim();
+  const promptFeedback = String(
+    payload?.promptFeedback?.blockReason || "",
+  ).trim();
   if (promptFeedback) {
     throw new Error(`Vertex AI returned no text output (${promptFeedback})`);
   }
@@ -253,32 +271,33 @@ async function generateVertexGeminiContent(prompt, modelName) {
   const client = await auth.getClient();
   const tokenResponse = await client.getAccessToken();
   const accessToken =
-    typeof tokenResponse === "string" ?
-      tokenResponse :
-      tokenResponse?.token;
+    typeof tokenResponse === "string" ? tokenResponse : tokenResponse?.token;
 
   if (!accessToken) {
     throw new Error("Unable to acquire Vertex AI access token");
   }
 
-  const response = await fetch(buildVertexAiGenerateContentUrl(modelName, vertexConfig), {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: prompt }],
-        },
-      ],
-      generationConfig: {
-        responseMimeType: "application/json",
+  const response = await fetch(
+    buildVertexAiGenerateContentUrl(modelName, vertexConfig),
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
       },
-    }),
-  });
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: prompt }],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+        },
+      }),
+    },
+  );
 
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
@@ -306,9 +325,11 @@ function sanitizeFileName(fileName = "upload") {
 }
 
 function sanitizeReportStem(stem = "report") {
-  return String(stem)
-    .replace(/[^a-zA-Z0-9._-]/g, "_")
-    .replace(/^_+|_+$/g, "") || "report";
+  return (
+    String(stem)
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .replace(/^_+|_+$/g, "") || "report"
+  );
 }
 
 function slugifyCapteSetPart(value = "") {
@@ -325,7 +346,9 @@ function normalizeCapteStandardsYear(value = "", fallback = "") {
 }
 
 function normalizeCapteStandardsLabel(value = "", fallbackYear = "") {
-  const cleaned = String(value || "").replace(/\s+/g, " ").trim();
+  const cleaned = String(value || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (cleaned) return cleaned;
   const year = normalizeCapteStandardsYear(fallbackYear);
   return year ? `${year} CAPTE Standards` : "CAPTE Standards";
@@ -335,7 +358,9 @@ function buildCapteStandardsSetId({ label = "", year = "" } = {}) {
   const normalizedYear = normalizeCapteStandardsYear(year, "set");
   const normalizedLabel = slugifyCapteSetPart(label) || "capte-standards";
   const randomSuffix = randomBytes(3).toString("hex");
-  return sanitizeReportStem(`${normalizedYear || "set"}-${normalizedLabel}-${randomSuffix}`);
+  return sanitizeReportStem(
+    `${normalizedYear || "set"}-${normalizedLabel}-${randomSuffix}`,
+  );
 }
 
 function cleanAiAlignmentText(value = "") {
@@ -345,12 +370,18 @@ function cleanAiAlignmentText(value = "") {
     .trim();
 }
 
-function chunkAiAlignmentText(value = "", chunkWords = AI_ALIGNMENT_CHUNK_WORDS) {
+function chunkAiAlignmentText(
+  value = "",
+  chunkWords = AI_ALIGNMENT_CHUNK_WORDS,
+) {
   const words = String(value).split(/\s+/).filter(Boolean);
   const chunks = [];
 
   for (let index = 0; index < words.length; index += chunkWords) {
-    const chunk = words.slice(index, index + chunkWords).join(" ").trim();
+    const chunk = words
+      .slice(index, index + chunkWords)
+      .join(" ")
+      .trim();
     if (chunk) {
       chunks.push(chunk);
     }
@@ -383,8 +414,9 @@ async function extractPdfPagesWithPdfParse(buffer) {
       lastY = item.transform?.[5];
     }
 
-    const pageNumber =
-      Number.isFinite(pageData.pageIndex) ? Number(pageData.pageIndex) + 1 : pages.length + 1;
+    const pageNumber = Number.isFinite(pageData.pageIndex)
+      ? Number(pageData.pageIndex) + 1
+      : pages.length + 1;
     pages.push({
       page: pageNumber,
       text,
@@ -399,7 +431,9 @@ async function extractPdfPagesWithPdfParse(buffer) {
 
 async function buildPdfChunkLookup(buffer, requestedChunkIds = []) {
   const requested = new Set(
-    (requestedChunkIds || []).map((value) => String(value || "").trim()).filter(Boolean),
+    (requestedChunkIds || [])
+      .map((value) => String(value || "").trim())
+      .filter(Boolean),
   );
   const shouldFilter = requested.size > 0;
   const pages = await extractPdfPagesWithPdfParse(buffer);
@@ -410,7 +444,10 @@ async function buildPdfChunkLookup(buffer, requestedChunkIds = []) {
     const cleanedPageText = cleanAiAlignmentText(pageEntry?.text || "");
     if (!cleanedPageText) continue;
 
-    const pageChunks = chunkAiAlignmentText(cleanedPageText, AI_ALIGNMENT_CHUNK_WORDS);
+    const pageChunks = chunkAiAlignmentText(
+      cleanedPageText,
+      AI_ALIGNMENT_CHUNK_WORDS,
+    );
     for (const pageChunkText of pageChunks) {
       const chunkId = `c${String(chunkIndex).padStart(3, "0")}`;
       chunkIndex += 1;
@@ -445,7 +482,9 @@ async function downloadAdminUploadSource(documentSnapshot) {
   const storagePath = String(data.storage_path || "").trim();
 
   if (!storagePath) {
-    const error = new Error("This admin upload does not have a stored source file path.");
+    const error = new Error(
+      "This admin upload does not have a stored source file path.",
+    );
     error.code = "missing-storage-path";
     throw error;
   }
@@ -476,7 +515,8 @@ async function downloadAdminUploadSource(documentSnapshot) {
     path.posix.basename(storagePath) ||
     `${documentSnapshot.id}.bin`;
   const extension = getFileExtension(fileName || storagePath);
-  const mimeType = String(data.mime_type || "").trim() || "application/octet-stream";
+  const mimeType =
+    String(data.mime_type || "").trim() || "application/octet-stream";
 
   return {
     data,
@@ -491,7 +531,10 @@ async function downloadAdminUploadSource(documentSnapshot) {
 }
 
 function normalizePreviewText(value = "") {
-  return String(value || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+  return String(value || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .trim();
 }
 
 function normalizeEditableText(value = "") {
@@ -502,7 +545,10 @@ function normalizeEditableText(value = "") {
 }
 
 function decodePreviewTextBuffer(buffer) {
-  const utf8Text = String(buffer?.toString("utf8") || "").replace(/^\uFEFF/, "");
+  const utf8Text = String(buffer?.toString("utf8") || "").replace(
+    /^\uFEFF/,
+    "",
+  );
   if (utf8Text.includes("\uFFFD")) {
     return String(buffer?.toString("latin1") || "").replace(/^\uFEFF/, "");
   }
@@ -657,8 +703,12 @@ function extractTextEditableText(source) {
 }
 
 async function buildAdminUploadEditableSource(source) {
-  const extension = String(source.extension || "").trim().toLowerCase();
-  const mimeType = String(source.mimeType || "").trim().toLowerCase();
+  const extension = String(source.extension || "")
+    .trim()
+    .toLowerCase();
+  const mimeType = String(source.mimeType || "")
+    .trim()
+    .toLowerCase();
 
   if (extension === "pdf" || mimeType === "application/pdf") {
     const editable = await extractPdfEditableText(source.buffer);
@@ -743,15 +793,20 @@ function buildTextSourcePreview(source) {
 }
 
 async function buildAdminUploadSourcePreview(source) {
-  const extension = String(source.extension || "").trim().toLowerCase();
-  const mimeType = String(source.mimeType || "").trim().toLowerCase();
+  const extension = String(source.extension || "")
+    .trim()
+    .toLowerCase();
+  const mimeType = String(source.mimeType || "")
+    .trim()
+    .toLowerCase();
 
   if (extension === "pdf" || mimeType === "application/pdf") {
     return {
       viewerType: "pdf",
       html: null,
       text: null,
-      message: "PDF files are rendered inline directly from the original upload.",
+      message:
+        "PDF files are rendered inline directly from the original upload.",
     };
   }
 
@@ -789,22 +844,34 @@ function buildAdminUploadWorkingCopyStoragePath(uploadId) {
   return `${prefix}/${uploadId}/working-copy.txt`;
 }
 
-function buildAdminUploadEditedAnalysisStoragePath(uploadId, originalFileName = "") {
+function buildAdminUploadEditedAnalysisStoragePath(
+  uploadId,
+  originalFileName = "",
+) {
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const safeStem = sanitizeReportStem(path.posix.parse(String(originalFileName || uploadId)).name);
+  const safeStem = sanitizeReportStem(
+    path.posix.parse(String(originalFileName || uploadId)).name,
+  );
   const prefix = normalizePrefix(ADMIN_UPLOAD_EDIT_PREFIX);
   return `${prefix}/${uploadId}/${timestamp}_${safeStem || uploadId}_edited.docx`;
 }
 
-function buildAdminUploadPreviewAnalysisStoragePath(uploadId, originalFileName = "") {
+function buildAdminUploadPreviewAnalysisStoragePath(
+  uploadId,
+  originalFileName = "",
+) {
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const safeStem = sanitizeReportStem(path.posix.parse(String(originalFileName || uploadId)).name);
+  const safeStem = sanitizeReportStem(
+    path.posix.parse(String(originalFileName || uploadId)).name,
+  );
   const prefix = normalizePrefix(ADMIN_UPLOAD_EDIT_PREFIX);
   return `${prefix}/${uploadId}/${timestamp}_${safeStem || uploadId}_preview.docx`;
 }
 
 function getStorageBucket(bucketName = "") {
-  return bucketName ? admin.storage().bucket(bucketName) : admin.storage().bucket();
+  return bucketName
+    ? admin.storage().bucket(bucketName)
+    : admin.storage().bucket();
 }
 
 function getAdminUploadBucketName(data = {}) {
@@ -947,13 +1014,19 @@ async function buildAdminUploadEditablePayload(documentSnapshot) {
   };
 }
 
-async function persistAdminUploadWorkingCopy(documentRef, documentSnapshot, { text, user }) {
+async function persistAdminUploadWorkingCopy(
+  documentRef,
+  documentSnapshot,
+  { text, user },
+) {
   const data = documentSnapshot.data() || {};
   const normalizedText = normalizeEditableText(text);
   const buffer = Buffer.from(normalizedText, "utf8");
 
   if (!normalizedText.trim()) {
-    const error = new Error("The working copy is empty. Add some content before saving.");
+    const error = new Error(
+      "The working copy is empty. Add some content before saving.",
+    );
     error.code = "empty-working-copy";
     throw error;
   }
@@ -985,7 +1058,8 @@ async function persistAdminUploadWorkingCopy(documentRef, documentSnapshot, { te
     {
       editable_working_copy_path: storagePath,
       editable_working_copy_bucket_name: bucket.name,
-      editable_working_copy_updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      editable_working_copy_updated_at:
+        admin.firestore.FieldValue.serverTimestamp(),
       editable_working_copy_updated_by: user?.email || null,
       editable_working_copy_char_count: normalizedText.length,
       updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -1071,7 +1145,7 @@ const CRC32_TABLE = (() => {
   for (let index = 0; index < 256; index += 1) {
     let value = index;
     for (let shift = 0; shift < 8; shift += 1) {
-      value = (value & 1) ? (0xEDB88320 ^ (value >>> 1)) : (value >>> 1);
+      value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
     }
     table[index] = value >>> 0;
   }
@@ -1079,24 +1153,24 @@ const CRC32_TABLE = (() => {
 })();
 
 function computeCrc32(buffer) {
-  let crc = 0xFFFFFFFF;
+  let crc = 0xffffffff;
   for (const value of buffer) {
-    crc = CRC32_TABLE[(crc ^ value) & 0xFF] ^ (crc >>> 8);
+    crc = CRC32_TABLE[(crc ^ value) & 0xff] ^ (crc >>> 8);
   }
-  return (crc ^ 0xFFFFFFFF) >>> 0;
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
 function buildZipDosTimestamp(date = new Date()) {
   const year = Math.max(1980, date.getFullYear());
   return {
     time:
-      ((date.getHours() & 0x1F) << 11) |
-      ((date.getMinutes() & 0x3F) << 5) |
+      ((date.getHours() & 0x1f) << 11) |
+      ((date.getMinutes() & 0x3f) << 5) |
       Math.floor(date.getSeconds() / 2),
     date:
-      (((year - 1980) & 0x7F) << 9) |
-      (((date.getMonth() + 1) & 0x0F) << 5) |
-      (date.getDate() & 0x1F),
+      (((year - 1980) & 0x7f) << 9) |
+      (((date.getMonth() + 1) & 0x0f) << 5) |
+      (date.getDate() & 0x1f),
   };
 }
 
@@ -1219,7 +1293,9 @@ function getDefaultStorageBucketName() {
 
 function getAdminUploadBucket() {
   const bucketName = getDefaultStorageBucketName();
-  return bucketName ? admin.storage().bucket(bucketName) : admin.storage().bucket();
+  return bucketName
+    ? admin.storage().bucket(bucketName)
+    : admin.storage().bucket();
 }
 
 function getAiOutputBucketName(fallbackBucketName = "") {
@@ -1275,7 +1351,11 @@ function isAiMappingOutputError(payload) {
     return false;
   }
 
-  return String(payload.status || "").trim().toLowerCase() === "error";
+  return (
+    String(payload.status || "")
+      .trim()
+      .toLowerCase() === "error"
+  );
 }
 
 function getAiMappingOutputErrorMessage(payload) {
@@ -1283,7 +1363,9 @@ function getAiMappingOutputErrorMessage(payload) {
     return null;
   }
 
-  return String(payload.error || "").trim() || "AI mapping output reported an error.";
+  return (
+    String(payload.error || "").trim() || "AI mapping output reported an error."
+  );
 }
 
 function isUsableAiMappingReport(payload) {
@@ -1302,8 +1384,13 @@ function isUsableAiMappingReport(payload) {
   return Boolean(String(payload.course || "").trim());
 }
 
-function normalizeSyllabusReviewStatus(value, fallback = SYLLABUS_REVIEW_PENDING) {
-  const normalized = String(value || "").trim().toLowerCase();
+function normalizeSyllabusReviewStatus(
+  value,
+  fallback = SYLLABUS_REVIEW_PENDING,
+) {
+  const normalized = String(value || "")
+    .trim()
+    .toLowerCase();
   return VALID_SYLLABUS_REVIEW_STATUSES.has(normalized) ? normalized : fallback;
 }
 
@@ -1326,13 +1413,17 @@ function normalizeAiEvidenceEntry(entry, index = 0) {
 function normalizeAiMatchedStandardEntry(entry, index = 0) {
   const code = String(entry?.code || "").trim();
   const description = String(entry?.description || "").trim();
-  const rawConfidence = String(entry?.confidence || "").trim().toLowerCase();
+  const rawConfidence = String(entry?.confidence || "")
+    .trim()
+    .toLowerCase();
   const confidence = rawConfidence || "unknown";
   const rationale = String(entry?.rationale || "").trim();
   const evidence = Array.isArray(entry?.evidence)
     ? entry.evidence
-      .map((item, evidenceIndex) => normalizeAiEvidenceEntry(item, evidenceIndex))
-      .filter(Boolean)
+        .map((item, evidenceIndex) =>
+          normalizeAiEvidenceEntry(item, evidenceIndex),
+        )
+        .filter(Boolean)
     : [];
 
   if (!code && !description && !rationale && evidence.length === 0) {
@@ -1373,25 +1464,32 @@ function buildAiMatchedStandardFingerprint(standard = {}) {
   });
 }
 
-function buildAiMappingDifferencePayload(currentStandards = [], draftStandards = []) {
+function buildAiMappingDifferencePayload(
+  currentStandards = [],
+  draftStandards = [],
+) {
   const currentMap = new Map();
   const draftMap = new Map();
 
   for (const standard of normalizeAiMatchedStandards(currentStandards)) {
-    const code = String(standard.code || "").trim().toUpperCase();
+    const code = String(standard.code || "")
+      .trim()
+      .toUpperCase();
     if (!code || currentMap.has(code)) continue;
     currentMap.set(code, standard);
   }
 
   for (const standard of normalizeAiMatchedStandards(draftStandards)) {
-    const code = String(standard.code || "").trim().toUpperCase();
+    const code = String(standard.code || "")
+      .trim()
+      .toUpperCase();
     if (!code || draftMap.has(code)) continue;
     draftMap.set(code, standard);
   }
 
-  const allCodes = Array.from(new Set([...currentMap.keys(), ...draftMap.keys()])).sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const allCodes = Array.from(
+    new Set([...currentMap.keys(), ...draftMap.keys()]),
+  ).sort((a, b) => a.localeCompare(b));
 
   const differences = [];
   const summary = {
@@ -1415,7 +1513,8 @@ function buildAiMappingDifferencePayload(currentStandards = [], draftStandards =
     } else if (
       current &&
       draft &&
-      buildAiMatchedStandardFingerprint(current) !== buildAiMatchedStandardFingerprint(draft)
+      buildAiMatchedStandardFingerprint(current) !==
+        buildAiMatchedStandardFingerprint(draft)
     ) {
       status = "changed";
       summary.changed += 1;
@@ -1443,7 +1542,10 @@ function normalizeAiReportForApproval(report) {
     matched_standards: normalizeAiMatchedStandards(report?.matched_standards),
     standards_set_id: String(report?.standards_set_id || "").trim() || null,
     standards_set_name: String(report?.standards_set_name || "").trim() || null,
-    standards_set_year: normalizeCapteStandardsYear(report?.standards_set_year, null),
+    standards_set_year: normalizeCapteStandardsYear(
+      report?.standards_set_year,
+      null,
+    ),
   };
 }
 
@@ -1631,8 +1733,7 @@ async function deriveSyllabusSemesterFromUploadSource(uploadData = {}) {
       .join("\n");
 
     return (
-      deriveSyllabusSemesterFromText(leadingText, fileName, storagePath) ||
-      null
+      deriveSyllabusSemesterFromText(leadingText, fileName, storagePath) || null
     );
   } catch (error) {
     console.error(
@@ -1717,7 +1818,10 @@ async function resolveSyllabusSemester({
   );
 }
 
-function deriveCourseIdentityForSyllabusMapping(sourceCourse = "", fileName = "") {
+function deriveCourseIdentityForSyllabusMapping(
+  sourceCourse = "",
+  fileName = "",
+) {
   const source = normalizeSyllabusCourseText(sourceCourse);
   const fallbackStem = normalizeSyllabusCourseText(fileName);
 
@@ -1734,7 +1838,9 @@ function deriveCourseIdentityForSyllabusMapping(sourceCourse = "", fileName = ""
 
       const [, prefix, courseNumber, sectionNumber] = match;
       const courseId = buildSyllabusCourseId(prefix, courseNumber);
-      const sectionId = sectionNumber ? `${courseId}-${sectionNumber}` : courseId;
+      const sectionId = sectionNumber
+        ? `${courseId}-${sectionNumber}`
+        : courseId;
       const titleCandidates = candidates
         .map((value) =>
           String(value || "")
@@ -1790,25 +1896,29 @@ function getStoredSyllabusCourseIdentity(data = {}) {
 }
 
 function buildSyllabusClientObjectives(matchedStandards = []) {
-  return normalizeAiMatchedStandards(matchedStandards).map((standard, index) => ({
-    Description:
-      String(standard.rationale || "").trim() ||
-      String(standard.description || "").trim() ||
-      `Approved syllabus mapping ${index + 1}`,
-    CAPTEStandards: standard.code ? [standard.code] : [],
-    matched_standard: {
-      code: standard.code || "",
-      description: standard.description || "",
-      confidence: standard.confidence || "unknown",
-      rationale: standard.rationale || "",
-      evidence: Array.isArray(standard.evidence) ? standard.evidence : [],
-    },
-  }));
+  return normalizeAiMatchedStandards(matchedStandards).map(
+    (standard, index) => ({
+      Description:
+        String(standard.rationale || "").trim() ||
+        String(standard.description || "").trim() ||
+        `Approved syllabus mapping ${index + 1}`,
+      CAPTEStandards: standard.code ? [standard.code] : [],
+      matched_standard: {
+        code: standard.code || "",
+        description: standard.description || "",
+        confidence: standard.confidence || "unknown",
+        rationale: standard.rationale || "",
+        evidence: Array.isArray(standard.evidence) ? standard.evidence : [],
+      },
+    }),
+  );
 }
 
 function buildApprovedSyllabusClientMappingDoc(approvalId, approvalData = {}) {
   const identity = getStoredSyllabusCourseIdentity(approvalData);
-  const matchedStandards = normalizeAiMatchedStandards(approvalData.matched_standards);
+  const matchedStandards = normalizeAiMatchedStandards(
+    approvalData.matched_standards,
+  );
   const programYear = normalizeProgramYear(
     approvalData.year ?? approvalData.Year,
     null,
@@ -1852,10 +1962,19 @@ function buildApprovedSyllabusClientMappingDoc(approvalId, approvalData = {}) {
   };
 }
 
-async function upsertApprovedSyllabusClientMapping(approvalId, approvalData, actorEmail) {
-  const docRef = getDb().collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION).doc(approvalId);
+async function upsertApprovedSyllabusClientMapping(
+  approvalId,
+  approvalData,
+  actorEmail,
+) {
+  const docRef = getDb()
+    .collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION)
+    .doc(approvalId);
   const existingSnapshot = await docRef.get();
-  const payload = buildApprovedSyllabusClientMappingDoc(approvalId, approvalData);
+  const payload = buildApprovedSyllabusClientMappingDoc(
+    approvalId,
+    approvalData,
+  );
 
   if (existingSnapshot.exists) {
     await docRef.set(
@@ -1935,8 +2054,7 @@ function serializeSyllabusApprovalSnapshot(snapshot) {
     reviewedAt: toIsoString(
       data.reviewed_at || data.approved_at || data.denied_at,
     ),
-    reviewedBy:
-      data.reviewed_by || data.approved_by || data.denied_by || null,
+    reviewedBy: data.reviewed_by || data.approved_by || data.denied_by || null,
     approvedAt: toIsoString(data.approved_at),
     approvedBy: data.approved_by || null,
     deniedAt: toIsoString(data.denied_at),
@@ -1956,11 +2074,15 @@ async function syncSyllabusApprovalDoc({
   const reportHash = hashAiApprovalReport(normalizedReport);
   const docRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(uploadId);
   const existingSnapshot = await docRef.get();
-  const existingData = existingSnapshot.exists ? existingSnapshot.data() || {} : {};
+  const existingData = existingSnapshot.exists
+    ? existingSnapshot.data() || {}
+    : {};
 
   const normalizedOutputPath = String(outputPath || "").trim() || null;
-  const normalizedOutputUpdatedAt = String(outputUpdatedAt || "").trim() || null;
-  const existingOutputPath = String(existingData.source_output_path || "").trim() || null;
+  const normalizedOutputUpdatedAt =
+    String(outputUpdatedAt || "").trim() || null;
+  const existingOutputPath =
+    String(existingData.source_output_path || "").trim() || null;
   const existingOutputUpdatedAt =
     String(existingData.source_output_updated_at || "").trim() || null;
   const sourceChanged =
@@ -2091,9 +2213,7 @@ async function getLatestAiOutputsByStem(bucket, prefix, targetStems = null) {
   const latestByStem = new Map();
   const allowedStems = Array.isArray(targetStems)
     ? new Set(
-        targetStems
-          .map((stem) => sanitizeReportStem(stem))
-          .filter(Boolean),
+        targetStems.map((stem) => sanitizeReportStem(stem)).filter(Boolean),
       )
     : null;
 
@@ -2130,9 +2250,7 @@ async function getAiOutputCandidatesByStem(bucket, prefix, targetStems = null) {
   const candidatesByStem = new Map();
   const allowedStems = Array.isArray(targetStems)
     ? new Set(
-        targetStems
-          .map((stem) => sanitizeReportStem(stem))
-          .filter(Boolean),
+        targetStems.map((stem) => sanitizeReportStem(stem)).filter(Boolean),
       )
     : null;
 
@@ -2254,7 +2372,10 @@ async function resolveAiMappingOutputFromFile(file, outputInfo = {}) {
   }
 }
 
-async function findAdminUploadSnapshotForAiOutput({ outputPath = "", metadata = {} } = {}) {
+async function findAdminUploadSnapshotForAiOutput({
+  outputPath = "",
+  metadata = {},
+} = {}) {
   const uploadId = getAiOutputObjectMetadataValue(
     metadata,
     "admin_upload_doc_id",
@@ -2262,13 +2383,18 @@ async function findAdminUploadSnapshotForAiOutput({ outputPath = "", metadata = 
   );
 
   if (uploadId) {
-    const directSnapshot = await getDb().collection("Admin_Uploads").doc(uploadId).get();
+    const directSnapshot = await getDb()
+      .collection("Admin_Uploads")
+      .doc(uploadId)
+      .get();
     if (directSnapshot.exists) {
       return directSnapshot;
     }
   }
 
-  const reportStem = sanitizeReportStem(path.posix.basename(String(outputPath || ""), ".json"));
+  const reportStem = sanitizeReportStem(
+    path.posix.basename(String(outputPath || ""), ".json"),
+  );
   if (!reportStem) {
     return null;
   }
@@ -2281,7 +2407,9 @@ async function findAdminUploadSnapshotForAiOutput({ outputPath = "", metadata = 
 
   return (
     uploadsSnapshot.docs.find((doc) =>
-      collectAdminUploadReportStems(doc.data() || {}, doc.id).includes(reportStem),
+      collectAdminUploadReportStems(doc.data() || {}, doc.id).includes(
+        reportStem,
+      ),
     ) || null
   );
 }
@@ -2300,7 +2428,9 @@ async function reconcileAdminUploadAnalysisState({
       analysisError: failureMessage || "Admin upload not found.",
       outputPath: String(outputInfo?.name || "").trim() || null,
       outputFileName: null,
-      analysisUpdatedAt: toIsoString(outputInfo?.updatedAt || outputInfo?.createdAt),
+      analysisUpdatedAt: toIsoString(
+        outputInfo?.updatedAt || outputInfo?.createdAt,
+      ),
     };
   }
 
@@ -2330,15 +2460,23 @@ async function reconcileAdminUploadAnalysisState({
     });
   }
 
-  const existingAnalysisStatus = String(data.analysis_status || "").trim().toLowerCase();
-  const existingAnalysisError = String(data.analysis_error || "").trim() || null;
-  const existingOperationName = String(data.analysis_operation_name || "").trim() || null;
+  const existingAnalysisStatus = String(data.analysis_status || "")
+    .trim()
+    .toLowerCase();
+  const existingAnalysisError =
+    String(data.analysis_error || "").trim() || null;
+  const existingOperationName =
+    String(data.analysis_operation_name || "").trim() || null;
   const existingAnalysisStoragePath =
     String(data.analysis_storage_path || "").trim() || null;
-  const existingAnalysisFileName = String(data.analysis_file_name || "").trim() || null;
+  const existingAnalysisFileName =
+    String(data.analysis_file_name || "").trim() || null;
   const existingAnalysisUpdatedAt = toIsoString(data.analysis_updated_at);
   const shouldPersistState =
-    existingAnalysisStatus !== String(analysisStatus || "").trim().toLowerCase() ||
+    existingAnalysisStatus !==
+      String(analysisStatus || "")
+        .trim()
+        .toLowerCase() ||
     existingAnalysisError !== analysisError ||
     existingOperationName !== null ||
     existingAnalysisStoragePath !== outputPath ||
@@ -2353,10 +2491,9 @@ async function reconcileAdminUploadAnalysisState({
         analysis_operation_name: null,
         analysis_storage_path: outputPath,
         analysis_file_name: outputFileName,
-        analysis_updated_at:
-          analysisUpdatedAt
-            ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
-            : admin.firestore.FieldValue.serverTimestamp(),
+        analysis_updated_at: analysisUpdatedAt
+          ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
+          : admin.firestore.FieldValue.serverTimestamp(),
       },
       { merge: true },
     );
@@ -2384,7 +2521,9 @@ async function reconcileAdminUploadPreviewAnalysisState({
       analysisError: failureMessage || "Admin upload not found.",
       outputPath: String(outputInfo?.name || "").trim() || null,
       outputFileName: null,
-      analysisUpdatedAt: toIsoString(outputInfo?.updatedAt || outputInfo?.createdAt),
+      analysisUpdatedAt: toIsoString(
+        outputInfo?.updatedAt || outputInfo?.createdAt,
+      ),
     };
   }
 
@@ -2392,7 +2531,9 @@ async function reconcileAdminUploadPreviewAnalysisState({
   const outputPath = String(outputInfo?.name || "").trim() || null;
   const outputFileName = outputPath ? path.posix.basename(outputPath) : null;
   const analysisUpdatedAt = toIsoString(
-    outputInfo?.updatedAt || outputInfo?.createdAt || data.preview_analysis_updated_at,
+    outputInfo?.updatedAt ||
+      outputInfo?.createdAt ||
+      data.preview_analysis_updated_at,
   );
   const normalizedFailureMessage = String(failureMessage || "").trim() || null;
   const analysisStatus = report
@@ -2409,11 +2550,15 @@ async function reconcileAdminUploadPreviewAnalysisState({
     String(data.preview_analysis_error || "").trim() || null;
   const existingOperationName =
     String(data.preview_analysis_operation_name || "").trim() || null;
-  const existingOutputPath = String(data.preview_output_path || "").trim() || null;
+  const existingOutputPath =
+    String(data.preview_output_path || "").trim() || null;
   const existingOutputUpdatedAt = toIsoString(data.preview_output_updated_at);
   const existingUpdatedAt = toIsoString(data.preview_analysis_updated_at);
   const shouldPersistState =
-    existingAnalysisStatus !== String(analysisStatus || "").trim().toLowerCase() ||
+    existingAnalysisStatus !==
+      String(analysisStatus || "")
+        .trim()
+        .toLowerCase() ||
     existingAnalysisError !== analysisError ||
     existingOperationName !== null ||
     existingOutputPath !== outputPath ||
@@ -2428,14 +2573,12 @@ async function reconcileAdminUploadPreviewAnalysisState({
         preview_analysis_operation_name: null,
         preview_output_path: outputPath,
         preview_output_file_name: outputFileName,
-        preview_output_updated_at:
-          analysisUpdatedAt
-            ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
-            : admin.firestore.FieldValue.serverTimestamp(),
-        preview_analysis_updated_at:
-          analysisUpdatedAt
-            ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
-            : admin.firestore.FieldValue.serverTimestamp(),
+        preview_output_updated_at: analysisUpdatedAt
+          ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
+          : admin.firestore.FieldValue.serverTimestamp(),
+        preview_analysis_updated_at: analysisUpdatedAt
+          ? admin.firestore.Timestamp.fromDate(new Date(analysisUpdatedAt))
+          : admin.firestore.FieldValue.serverTimestamp(),
       },
       { merge: true },
     );
@@ -2470,7 +2613,9 @@ async function resolveCurrentAdminUploadMapping(documentSnapshot) {
         source: "review_copy",
         reviewStatus: approval.reviewStatus || null,
         course: approval.courseName || approval.course || null,
-        matchedStandards: normalizeAiMatchedStandards(approval.matchedStandards),
+        matchedStandards: normalizeAiMatchedStandards(
+          approval.matchedStandards,
+        ),
         updatedAt: approval.updatedAt || approval.sourceOutputUpdatedAt || null,
         outputPath: approval.sourceOutputPath || null,
       };
@@ -2482,7 +2627,9 @@ async function resolveCurrentAdminUploadMapping(documentSnapshot) {
     );
   }
 
-  const outputBucketName = getAiOutputBucketName(getAdminUploadAnalysisBucketName(data));
+  const outputBucketName = getAiOutputBucketName(
+    getAdminUploadAnalysisBucketName(data),
+  );
   if (!outputBucketName) {
     return null;
   }
@@ -2502,14 +2649,17 @@ async function resolveCurrentAdminUploadMapping(documentSnapshot) {
         continue;
       }
 
-      const normalizedReport = normalizeAiReportForApproval(resolvedOutput.report);
+      const normalizedReport = normalizeAiReportForApproval(
+        resolvedOutput.report,
+      );
       return {
         source: "current_output",
         reviewStatus: null,
         course: normalizedReport.course || null,
         matchedStandards: normalizedReport.matched_standards,
         updatedAt: toIsoString(
-          resolvedOutput.outputInfo?.updatedAt || resolvedOutput.outputInfo?.createdAt,
+          resolvedOutput.outputInfo?.updatedAt ||
+            resolvedOutput.outputInfo?.createdAt,
         ),
         outputPath: resolvedOutput.outputInfo?.name || null,
       };
@@ -2542,16 +2692,22 @@ async function clearAdminUploadPreviewDerivedData(documentSnapshot) {
   }
 
   const data = documentSnapshot.data() || {};
-  const previewInputPath = String(data.preview_analysis_storage_path || "").trim() || null;
+  const previewInputPath =
+    String(data.preview_analysis_storage_path || "").trim() || null;
   const previewBucketName =
     String(data.preview_analysis_bucket_name || "").trim() ||
     getAdminUploadAnalysisBucketName(data);
-  const previewOutputPath = String(data.preview_output_path || "").trim() || null;
+  const previewOutputPath =
+    String(data.preview_output_path || "").trim() || null;
   const previewPrefix = normalizePrefix(
-    String(data.preview_output_prefix || "").trim() || AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
+    String(data.preview_output_prefix || "").trim() ||
+      AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
   );
   const previewStem = sanitizeReportStem(
-    path.posix.basename(previewOutputPath || previewInputPath || "", path.posix.extname(previewOutputPath || previewInputPath || "")),
+    path.posix.basename(
+      previewOutputPath || previewInputPath || "",
+      path.posix.extname(previewOutputPath || previewInputPath || ""),
+    ),
   );
 
   if (previewInputPath) {
@@ -2560,7 +2716,10 @@ async function clearAdminUploadPreviewDerivedData(documentSnapshot) {
         .file(previewInputPath)
         .delete({ ignoreNotFound: true });
     } catch (deletePreviewInputError) {
-      console.error("Error deleting admin upload preview input file:", deletePreviewInputError);
+      console.error(
+        "Error deleting admin upload preview input file:",
+        deletePreviewInputError,
+      );
     }
   }
 
@@ -2624,7 +2783,8 @@ function getGcloudAccessToken() {
   });
 
   if (result.status !== 0) {
-    const details = result.stderr?.trim() || result.stdout?.trim() || "Unknown error";
+    const details =
+      result.stderr?.trim() || result.stdout?.trim() || "Unknown error";
     throw new Error(`gcloud auth print-access-token failed: ${details}`);
   }
 
@@ -2709,22 +2869,34 @@ async function triggerAiAlignmentJob({
 
   const envOverrides = [
     { name: "ADMIN_UPLOAD_BUCKET", value: bucketName },
-    { name: "ADMIN_UPLOAD_PREFIX", value: normalizePrefix(AI_ALIGNMENT_INPUT_PREFIX) },
+    {
+      name: "ADMIN_UPLOAD_PREFIX",
+      value: normalizePrefix(AI_ALIGNMENT_INPUT_PREFIX),
+    },
     { name: "GCS_OUTPUT_BUCKET", value: outputBucket },
     { name: "GCS_OUTPUT_PREFIX", value: normalizedOutputPrefix },
-    { name: "CAPTE_STANDARDS_JSON", value: JSON.stringify(
-      standardsForAnalysis.map((standard) => ({
-        objective_code: standard.objective_code,
-        objective_text: standard.objective_text,
-      })),
-    ) },
+    {
+      name: "CAPTE_STANDARDS_JSON",
+      value: JSON.stringify(
+        standardsForAnalysis.map((standard) => ({
+          objective_code: standard.objective_code,
+          objective_text: standard.objective_text,
+        })),
+      ),
+    },
   ];
 
   if (activeStandardsSet?.id) {
     envOverrides.push(
       { name: "CAPTE_STANDARDS_SET_ID", value: String(activeStandardsSet.id) },
-      { name: "CAPTE_STANDARDS_SET_NAME", value: String(activeStandardsSet.set_name || "") },
-      { name: "CAPTE_STANDARDS_SET_YEAR", value: String(activeStandardsSet.set_year || "") },
+      {
+        name: "CAPTE_STANDARDS_SET_NAME",
+        value: String(activeStandardsSet.set_name || ""),
+      },
+      {
+        name: "CAPTE_STANDARDS_SET_YEAR",
+        value: String(activeStandardsSet.set_year || ""),
+      },
     );
   }
 
@@ -2737,7 +2909,10 @@ async function triggerAiAlignmentJob({
   }
 
   if (customGeminiApiKey) {
-    envOverrides.push({ name: "GEMINI_API_KEY_OVERRIDE", value: customGeminiApiKey });
+    envOverrides.push({
+      name: "GEMINI_API_KEY_OVERRIDE",
+      value: customGeminiApiKey,
+    });
   }
 
   const response = await fetch(jobUrl, {
@@ -2758,7 +2933,8 @@ async function triggerAiAlignmentJob({
     return {
       ok: false,
       statusCode: response.status,
-      error: details || `Cloud Run Job trigger failed (HTTP ${response.status})`,
+      error:
+        details || `Cloud Run Job trigger failed (HTTP ${response.status})`,
     };
   }
 
@@ -2799,7 +2975,8 @@ async function triggerAiAlignmentRerunForRemainingUploads(
 
   const firstDoc = snapshot.docs[0];
   const firstData = firstDoc.data() || {};
-  const sourceBucketName = firstData.bucket_name || bucketName || getDefaultStorageBucketName();
+  const sourceBucketName =
+    firstData.bucket_name || bucketName || getDefaultStorageBucketName();
 
   try {
     const triggerResult = await triggerAiAlignmentJob({
@@ -2845,8 +3022,13 @@ function buildAdminUploadStoragePath(fileName = "") {
   return `${inputPrefix}/${timestamp}_${randomSuffix}_${safeName}`;
 }
 
-function buildPromotedAdminUploadFileName(originalFileName = "", fallbackId = "upload") {
-  const parsed = path.posix.parse(String(originalFileName || fallbackId).trim() || fallbackId);
+function buildPromotedAdminUploadFileName(
+  originalFileName = "",
+  fallbackId = "upload",
+) {
+  const parsed = path.posix.parse(
+    String(originalFileName || fallbackId).trim() || fallbackId,
+  );
   const stem = parsed.name || fallbackId;
   return `${stem}.docx`;
 }
@@ -2867,7 +3049,9 @@ async function triggerAiAlignmentForUploadDocument(
     String(data.storage_path || "").trim();
 
   if (!storagePath) {
-    throw new Error("This admin upload does not have a stored source file path.");
+    throw new Error(
+      "This admin upload does not have a stored source file path.",
+    );
   }
 
   let analysis = {
@@ -2929,7 +3113,9 @@ async function clearAdminUploadDerivedData(documentSnapshot) {
   const analysisBucketName = getAdminUploadAnalysisBucketName(data);
   const analysisStoragePath = String(data.analysis_storage_path || "").trim();
   const reportStems = collectAdminUploadReportStems(data, id);
-  const outputBucketName = getAiOutputBucketName(sourceBucketName || analysisBucketName);
+  const outputBucketName = getAiOutputBucketName(
+    sourceBucketName || analysisBucketName,
+  );
   const outputBucket = outputBucketName
     ? admin.storage().bucket(outputBucketName)
     : admin.storage().bucket();
@@ -2949,7 +3135,11 @@ async function clearAdminUploadDerivedData(documentSnapshot) {
 
     for (const reportStem of reportStems) {
       if (!reportStem) continue;
-      const files = await getAiOutputFilesByStem(outputBucket, outputPrefix, reportStem);
+      const files = await getAiOutputFilesByStem(
+        outputBucket,
+        outputPrefix,
+        reportStem,
+      );
       for (const file of files) {
         if (seenOutputPaths.has(file.name)) continue;
         seenOutputPaths.add(file.name);
@@ -2963,12 +3153,18 @@ async function clearAdminUploadDerivedData(documentSnapshot) {
           await file.delete({ ignoreNotFound: true });
           deletedOutputPaths.push(file.name);
         } catch (deleteOutputError) {
-          console.error(`Error deleting AI output ${file.name}:`, deleteOutputError);
+          console.error(
+            `Error deleting AI output ${file.name}:`,
+            deleteOutputError,
+          );
         }
       }),
     );
   } catch (listOutputError) {
-    console.error("Error listing AI output files for cleanup:", listOutputError);
+    console.error(
+      "Error listing AI output files for cleanup:",
+      listOutputError,
+    );
   }
 
   try {
@@ -3003,7 +3199,9 @@ async function clearAdminUploadDerivedData(documentSnapshot) {
   ) {
     try {
       const analysisBucket = getStorageBucket(analysisBucketName);
-      await analysisBucket.file(analysisStoragePath).delete({ ignoreNotFound: true });
+      await analysisBucket
+        .file(analysisStoragePath)
+        .delete({ ignoreNotFound: true });
       deletedEditedAnalysisSource = true;
     } catch (deleteAnalysisSourceError) {
       console.error(
@@ -3026,22 +3224,31 @@ async function clearAdminUploadDerivedData(documentSnapshot) {
   };
 }
 
-async function writeAuditEntry({ action, collection, documentId, user, before, after }) {
+async function writeAuditEntry({
+  action,
+  collection,
+  documentId,
+  user,
+  before,
+  after,
+}) {
   if (!user?.uid || !documentId) return;
 
   try {
-    await getDb().collection("audit_log").add({
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      userId: user.uid,
-      userEmail: user.email || null,
-      action,
-      collection,
-      documentId,
-      changes: {
-        before: before || null,
-        after: after || null,
-      },
-    });
+    await getDb()
+      .collection("audit_log")
+      .add({
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        userId: user.uid,
+        userEmail: user.email || null,
+        action,
+        collection,
+        documentId,
+        changes: {
+          before: before || null,
+          after: after || null,
+        },
+      });
   } catch (error) {
     console.error("Failed to write admin upload audit log:", error);
   }
@@ -3060,8 +3267,10 @@ async function deleteAdminUploadResources(documentSnapshot) {
     : getAdminUploadBucket();
   const storagePath = String(data.storage_path || "");
   const fallbackName = String(data.file_name || id);
-  const deletedWorkingCopy = await deleteAdminUploadWorkingCopy(documentSnapshot);
-  const clearedDerivedData = await clearAdminUploadDerivedData(documentSnapshot);
+  const deletedWorkingCopy =
+    await deleteAdminUploadWorkingCopy(documentSnapshot);
+  const clearedDerivedData =
+    await clearAdminUploadDerivedData(documentSnapshot);
 
   let deletedSourceObject = false;
   if (storagePath) {
@@ -3069,7 +3278,10 @@ async function deleteAdminUploadResources(documentSnapshot) {
       await sourceBucket.file(storagePath).delete({ ignoreNotFound: true });
       deletedSourceObject = true;
     } catch (deleteSourceError) {
-      console.error("Error deleting admin upload source object:", deleteSourceError);
+      console.error(
+        "Error deleting admin upload source object:",
+        deleteSourceError,
+      );
     }
   }
 
@@ -3084,7 +3296,8 @@ async function deleteAdminUploadResources(documentSnapshot) {
     deletedOutputCount: clearedDerivedData.deletedOutputCount,
     deletedOutputPaths: clearedDerivedData.deletedOutputPaths,
     deletedApprovalDoc: clearedDerivedData.deletedApprovalDoc,
-    deletedFinalClientMappingDoc: clearedDerivedData.deletedFinalClientMappingDoc,
+    deletedFinalClientMappingDoc:
+      clearedDerivedData.deletedFinalClientMappingDoc,
     deletedWorkingCopy: deletedWorkingCopy.deleted,
     deletedWorkingCopyPath: deletedWorkingCopy.storagePath,
     originalDocument: { id, ...data },
@@ -3181,7 +3394,6 @@ async function getObjectivesBulkCached(objIds) {
   return byId;
 }
 
-
 app.get("/courses", optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb().collection("Courses_Objectives").get();
@@ -3206,11 +3418,11 @@ app.get("/capte_standards_v2", optionalAuth, async (req, res) => {
   try {
     const requestedSetId = String(req.query.set_id || "").trim();
     const includeAll = String(req.query.all || "").trim() === "1";
-    const cacheKey = includeAll ?
-      "__all__" :
-      requestedSetId ?
-        `set:${requestedSetId}` :
-        "__active__";
+    const cacheKey = includeAll
+      ? "__all__"
+      : requestedSetId
+        ? `set:${requestedSetId}`
+        : "__active__";
     const cachedStandards = standardCache.get(cacheKey);
     if (cachedStandards) {
       return res.json(cachedStandards);
@@ -3267,7 +3479,9 @@ app.post(
         });
       }
 
-      const targetRef = getDb().collection(CAPTE_STANDARDS_SETS_COLLECTION).doc(setId);
+      const targetRef = getDb()
+        .collection(CAPTE_STANDARDS_SETS_COLLECTION)
+        .doc(setId);
       const targetSnapshot = await targetRef.get();
       if (!targetSnapshot.exists) {
         return res.status(404).json({
@@ -3285,23 +3499,31 @@ app.post(
       let ops = 0;
       for (const activeDoc of activeSets.docs) {
         if (activeDoc.id === setId) continue;
-        batch.set(activeDoc.ref, {
-          is_active: false,
-          deactivated_at: admin.firestore.FieldValue.serverTimestamp(),
-          deactivated_by: req.user.email,
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_by: req.user.email,
-        }, { merge: true });
+        batch.set(
+          activeDoc.ref,
+          {
+            is_active: false,
+            deactivated_at: admin.firestore.FieldValue.serverTimestamp(),
+            deactivated_by: req.user.email,
+            updated_at: admin.firestore.FieldValue.serverTimestamp(),
+            updated_by: req.user.email,
+          },
+          { merge: true },
+        );
         ops += 1;
       }
 
-      batch.set(targetRef, {
-        is_active: true,
-        activated_at: admin.firestore.FieldValue.serverTimestamp(),
-        activated_by: req.user.email,
-        updated_at: admin.firestore.FieldValue.serverTimestamp(),
-        updated_by: req.user.email,
-      }, { merge: true });
+      batch.set(
+        targetRef,
+        {
+          is_active: true,
+          activated_at: admin.firestore.FieldValue.serverTimestamp(),
+          activated_by: req.user.email,
+          updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          updated_by: req.user.email,
+        },
+        { merge: true },
+      );
       ops += 1;
 
       if (ops > 0) {
@@ -3427,7 +3649,12 @@ function buildToUnicodeMapFromCMap(cmapText) {
       const base = Number.parseInt(baseHex, 16);
       const width = startHex.length;
 
-      if (Number.isNaN(start) || Number.isNaN(end) || Number.isNaN(base) || end < start) {
+      if (
+        Number.isNaN(start) ||
+        Number.isNaN(end) ||
+        Number.isNaN(base) ||
+        end < start
+      ) {
         continue;
       }
 
@@ -3465,13 +3692,15 @@ function buildToUnicodeMapFromCMap(cmapText) {
 }
 
 function decodePdfHexStringWithMap(value, unicodeMap) {
-  const clean = String(value || "").replace(/\s+/g, "").toUpperCase();
+  const clean = String(value || "")
+    .replace(/\s+/g, "")
+    .toUpperCase();
   if (!clean) return "";
-  const keyLengths = unicodeMap ?
-    Array.from(new Set(Array.from(unicodeMap.keys()).map((k) => k.length)))
-      .filter((n) => n > 0)
-      .sort((a, b) => b - a) :
-    [4, 2];
+  const keyLengths = unicodeMap
+    ? Array.from(new Set(Array.from(unicodeMap.keys()).map((k) => k.length)))
+        .filter((n) => n > 0)
+        .sort((a, b) => b - a)
+    : [4, 2];
 
   let out = "";
   let i = 0;
@@ -3523,13 +3752,14 @@ function scoreExtractedTextReadability(rows) {
   if (!total) return { score: 0, total: 0 };
 
   const lettersDigits = (sampleText.match(/[A-Za-z0-9]/g) || []).length;
-  const controlChars = (sampleText.match(/[\x00-\x08\x0E-\x1F\x7F]/g) || []).length;
+  const controlChars = (sampleText.match(/[\x00-\x08\x0E-\x1F\x7F]/g) || [])
+    .length;
   const punctuation = (sampleText.match(/[^\w\s]/g) || []).length;
 
   const score =
     lettersDigits / total -
-    punctuation / total * 0.35 -
-    controlChars / total * 1.5;
+    (punctuation / total) * 0.35 -
+    (controlChars / total) * 1.5;
   return { score, total };
 }
 
@@ -3538,29 +3768,35 @@ function extractTextFromPdfOperators(source, unicodeMap) {
   const textBlocks = source.match(/BT[\s\S]*?ET/g) || [];
 
   for (const block of textBlocks) {
-    const scalarMatches =
-      block.match(/\((?:\\.|[^\\)])*\)\s*(?:Tj|')/g) || [];
+    const scalarMatches = block.match(/\((?:\\.|[^\\)])*\)\s*(?:Tj|')/g) || [];
     for (const match of scalarMatches) {
       const literal = match.match(/\(([\s\S]*)\)\s*(?:Tj|')/)?.[1] || "";
       output.push(decodePdfString(literal));
     }
 
-    const hexScalarMatches = block.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/g) || [];
+    const hexScalarMatches =
+      block.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/g) || [];
     for (const match of hexScalarMatches) {
       const hex = match.match(/<([0-9A-Fa-f\s]+)>\s*(?:Tj|')/)?.[1] || "";
-      output.push(decodePdfHexStringWithMap(hex, unicodeMap) || decodePdfHexString(hex));
+      output.push(
+        decodePdfHexStringWithMap(hex, unicodeMap) || decodePdfHexString(hex),
+      );
     }
 
     const arrayMatches = block.match(/\[(.*?)\]\s*(?:TJ|")/gs) || [];
     for (const match of arrayMatches) {
       const content = match.match(/\[(.*?)\]\s*(?:TJ|")/s)?.[1] || "";
-      const parts = content.match(/\((?:\\.|[^\\)])*\)|<([0-9A-Fa-f\s]+)>/g) || [];
+      const parts =
+        content.match(/\((?:\\.|[^\\)])*\)|<([0-9A-Fa-f\s]+)>/g) || [];
       for (const part of parts) {
         if (part.startsWith("(")) {
           output.push(decodePdfString(part.slice(1, -1)));
         } else if (part.startsWith("<")) {
           const hex = part.slice(1, -1);
-          output.push(decodePdfHexStringWithMap(hex, unicodeMap) || decodePdfHexString(hex));
+          output.push(
+            decodePdfHexStringWithMap(hex, unicodeMap) ||
+              decodePdfHexString(hex),
+          );
         }
       }
     }
@@ -3657,7 +3893,9 @@ function parseCapteStandardsFromText(pdfText) {
 
     for (let i = 0; i < listItems.length; i += 1) {
       const subCode = `${normalizedCode}.${String(i + 1).padStart(2, "0")}`;
-      const combinedText = normalizeObjectiveText(`${fullPreamble} ${listItems[i]}`);
+      const combinedText = normalizeObjectiveText(
+        `${fullPreamble} ${listItems[i]}`,
+      );
       standardsData[subCode] = {
         objective_text: combinedText,
         objective_code: subCode,
@@ -3680,7 +3918,8 @@ function parseCapteStandardsFromText(pdfText) {
         saveStandard(currentCode, currentPreamble, currentListItems);
       }
 
-      const codeRaw = stdMatch?.groups?.code || looseStdMatch?.groups?.code || "";
+      const codeRaw =
+        stdMatch?.groups?.code || looseStdMatch?.groups?.code || "";
       currentCode = normalizeCandidateCode(codeRaw);
       const initialText = normalizeObjectiveText(
         stdMatch?.groups?.text || looseStdMatch?.groups?.text || "",
@@ -3719,7 +3958,9 @@ function parseCapteStandardsFromText(pdfText) {
   if (rows.length > 0) return rows;
 
   // Fallback parser for PDFs where extracted text is flattened without line structure.
-  const flattened = String(pdfText || "").replace(/\s+/g, " ").trim();
+  const flattened = String(pdfText || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!flattened) return [];
 
   const codeRegex = /\b(?<code>\d+[A-Z]+(?:\d+)?(?:\.\d+)?)\b/g;
@@ -3745,7 +3986,9 @@ function parseCapteStandardsFromText(pdfText) {
 
     const textStart = current.index + current.code.length;
     const textEnd = next ? next.index : flattened.length;
-    const objectiveText = normalizeObjectiveText(flattened.slice(textStart, textEnd));
+    const objectiveText = normalizeObjectiveText(
+      flattened.slice(textStart, textEnd),
+    );
 
     if (!objectiveText) continue;
     fallbackRows.push({
@@ -3883,7 +4126,9 @@ function parseCapteStandardsFromCsvText(csvText = "") {
 
   const standards = Array.from(byCode.values());
   if (!standards.length) {
-    const error = new Error("No CAPTE standards rows were found in the CSV file.");
+    const error = new Error(
+      "No CAPTE standards rows were found in the CSV file.",
+    );
     error.code = "empty-capte-csv-body";
     throw error;
   }
@@ -3924,8 +4169,12 @@ async function getCapteStandardsSetSummaries() {
 }
 
 async function ensureLegacyCapteStandardsSet() {
-  const standardsSnapshot = await getDb().collection(CAPTE_STANDARDS_COLLECTION).get();
-  const legacyDocs = standardsSnapshot.docs.filter((doc) => !String(doc.data().set_id || "").trim());
+  const standardsSnapshot = await getDb()
+    .collection(CAPTE_STANDARDS_COLLECTION)
+    .get();
+  const legacyDocs = standardsSnapshot.docs.filter(
+    (doc) => !String(doc.data().set_id || "").trim(),
+  );
 
   if (!legacyDocs.length) {
     return null;
@@ -3943,44 +4192,58 @@ async function ensureLegacyCapteStandardsSet() {
   const shouldBeActive = activeSnapshot.empty;
 
   if (!legacySnapshot.exists) {
-    await legacyRef.set({
-      set_name: DEFAULT_LEGACY_CAPTE_SET_NAME,
-      set_year: DEFAULT_LEGACY_CAPTE_SET_YEAR,
-      source_type: "legacy",
-      source_file_name: null,
-      standard_count: legacyDocs.length,
-      is_active: shouldBeActive,
-      created_at: admin.firestore.FieldValue.serverTimestamp(),
-      created_by: "system",
-      updated_at: admin.firestore.FieldValue.serverTimestamp(),
-      updated_by: "system",
-      activated_at: shouldBeActive ? admin.firestore.FieldValue.serverTimestamp() : null,
-      activated_by: shouldBeActive ? "system" : null,
-      import_guidance:
-        'Legacy 2024 CAPTE set migrated from the original single-set collection. CSV format for future sets should use "Code" and "Description" columns.',
-    }, { merge: true });
+    await legacyRef.set(
+      {
+        set_name: DEFAULT_LEGACY_CAPTE_SET_NAME,
+        set_year: DEFAULT_LEGACY_CAPTE_SET_YEAR,
+        source_type: "legacy",
+        source_file_name: null,
+        standard_count: legacyDocs.length,
+        is_active: shouldBeActive,
+        created_at: admin.firestore.FieldValue.serverTimestamp(),
+        created_by: "system",
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: "system",
+        activated_at: shouldBeActive
+          ? admin.firestore.FieldValue.serverTimestamp()
+          : null,
+        activated_by: shouldBeActive ? "system" : null,
+        import_guidance:
+          'Legacy 2024 CAPTE set migrated from the original single-set collection. CSV format for future sets should use "Code" and "Description" columns.',
+      },
+      { merge: true },
+    );
   } else if (shouldBeActive && !legacySnapshot.data()?.is_active) {
-    await legacyRef.set({
-      is_active: true,
-      activated_at: admin.firestore.FieldValue.serverTimestamp(),
-      activated_by: "system",
-      updated_at: admin.firestore.FieldValue.serverTimestamp(),
-      updated_by: "system",
-    }, { merge: true });
+    await legacyRef.set(
+      {
+        is_active: true,
+        activated_at: admin.firestore.FieldValue.serverTimestamp(),
+        activated_by: "system",
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: "system",
+      },
+      { merge: true },
+    );
   }
 
   let batch = getDb().batch();
   let ops = 0;
   for (const legacyDoc of legacyDocs) {
-    batch.set(legacyDoc.ref, {
-      set_id: DEFAULT_LEGACY_CAPTE_SET_ID,
-      set_name: DEFAULT_LEGACY_CAPTE_SET_NAME,
-      set_year:
-        normalizeCapteStandardsYear(legacyDoc.data().year, DEFAULT_LEGACY_CAPTE_SET_YEAR) ||
-        DEFAULT_LEGACY_CAPTE_SET_YEAR,
-      updated_at: admin.firestore.FieldValue.serverTimestamp(),
-      updated_by: "system",
-    }, { merge: true });
+    batch.set(
+      legacyDoc.ref,
+      {
+        set_id: DEFAULT_LEGACY_CAPTE_SET_ID,
+        set_name: DEFAULT_LEGACY_CAPTE_SET_NAME,
+        set_year:
+          normalizeCapteStandardsYear(
+            legacyDoc.data().year,
+            DEFAULT_LEGACY_CAPTE_SET_YEAR,
+          ) || DEFAULT_LEGACY_CAPTE_SET_YEAR,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: "system",
+      },
+      { merge: true },
+    );
     ops += 1;
 
     if (ops >= 400) {
@@ -4037,7 +4300,9 @@ async function importCapteStandardsSet({
             .replace(/\s+/g, " ")
             .trim(),
         }))
-        .filter((standard) => standard.objective_code && standard.objective_text)
+        .filter(
+          (standard) => standard.objective_code && standard.objective_text,
+        )
     : [];
 
   if (!normalizedStandards.length) {
@@ -4054,13 +4319,17 @@ async function importCapteStandardsSet({
       let deactivateBatch = getDb().batch();
       let deactivateOps = 0;
       for (const activeDoc of activeSets.docs) {
-        deactivateBatch.set(activeDoc.ref, {
-          is_active: false,
-          deactivated_at: admin.firestore.FieldValue.serverTimestamp(),
-          deactivated_by: actorEmail,
-          updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          updated_by: actorEmail,
-        }, { merge: true });
+        deactivateBatch.set(
+          activeDoc.ref,
+          {
+            is_active: false,
+            deactivated_at: admin.firestore.FieldValue.serverTimestamp(),
+            deactivated_by: actorEmail,
+            updated_at: admin.firestore.FieldValue.serverTimestamp(),
+            updated_by: actorEmail,
+          },
+          { merge: true },
+        );
         deactivateOps += 1;
         if (deactivateOps >= 400) {
           await deactivateBatch.commit();
@@ -4074,23 +4343,26 @@ async function importCapteStandardsSet({
     }
   }
 
-  await setRef.set({
-    set_name: normalizedLabel,
-    set_year: normalizedYear,
-    source_type: sourceType,
-    source_file_name: sourceFileName || null,
-    source_storage_path: sourceStoragePath || null,
-    standard_count: normalizedStandards.length,
-    is_active: Boolean(activateOnImport),
-    import_guidance:
-      'Prepare CSV files with "Code" and "Description" columns. Use CAPTE-style codes such as 7A.01, 7B1, 7B2.03, 7C1.03, or 7D10A. PDFs should preserve the code heading structure clearly.',
-    created_at: createdAt,
-    created_by: actorEmail,
-    updated_at: createdAt,
-    updated_by: actorEmail,
-    activated_at: activateOnImport ? createdAt : null,
-    activated_by: activateOnImport ? actorEmail : null,
-  }, { merge: true });
+  await setRef.set(
+    {
+      set_name: normalizedLabel,
+      set_year: normalizedYear,
+      source_type: sourceType,
+      source_file_name: sourceFileName || null,
+      source_storage_path: sourceStoragePath || null,
+      standard_count: normalizedStandards.length,
+      is_active: Boolean(activateOnImport),
+      import_guidance:
+        'Prepare CSV files with "Code" and "Description" columns. Use CAPTE-style codes such as 7A.01, 7B1, 7B2.03, 7C1.03, or 7D10A. PDFs should preserve the code heading structure clearly.',
+      created_at: createdAt,
+      created_by: actorEmail,
+      updated_at: createdAt,
+      updated_by: actorEmail,
+      activated_at: activateOnImport ? createdAt : null,
+      activated_by: activateOnImport ? actorEmail : null,
+    },
+    { merge: true },
+  );
 
   let batch = getDb().batch();
   let ops = 0;
@@ -4102,17 +4374,21 @@ async function importCapteStandardsSet({
       .collection(CAPTE_STANDARDS_COLLECTION)
       .doc(`${setId}__${safeCode}`);
 
-    batch.set(standardRef, {
-      ...standard,
-      year: normalizedYear,
-      set_id: setId,
-      set_name: normalizedLabel,
-      set_year: normalizedYear,
-      imported_at: admin.firestore.FieldValue.serverTimestamp(),
-      imported_by: actorEmail,
-      updated_at: admin.firestore.FieldValue.serverTimestamp(),
-      updated_by: actorEmail,
-    }, { merge: true });
+    batch.set(
+      standardRef,
+      {
+        ...standard,
+        year: normalizedYear,
+        set_id: setId,
+        set_name: normalizedLabel,
+        set_year: normalizedYear,
+        imported_at: admin.firestore.FieldValue.serverTimestamp(),
+        imported_by: actorEmail,
+        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_by: actorEmail,
+      },
+      { merge: true },
+    );
     ops += 1;
 
     if (ops >= 400) {
@@ -4147,48 +4423,52 @@ app.get("/client_mappings", optionalAuth, async (req, res) => {
   }
 });
 
-app.get(["/client_mappings_syllabus", "/client_mappings_syllaby"], optionalAuth, async (req, res) => {
-  try {
-    const snapshot = await getDb()
-      .collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION)
-      .get();
-    const data = snapshot.docs.map((doc) => {
-      const raw = doc.data() || {};
-      const identity = getStoredSyllabusCourseIdentity({
-        source_course: raw.source_course,
-        file_name: raw.file_name,
-        course_id: raw.course_id || raw.CourseID,
-        section_id: raw.section_id || raw.SectionID,
-        course_name: raw.course_name || raw.CourseName,
-      });
-      const semester = normalizeSyllabusSemester(
-        raw.semester || raw.Timeline,
-        deriveSyllabusSemesterFromText(
-          raw.source_course,
-          raw.file_name,
-          raw.upload_storage_path,
-          identity.CourseName,
-          identity.CourseID,
-        ),
-      );
+app.get(
+  ["/client_mappings_syllabus", "/client_mappings_syllaby"],
+  optionalAuth,
+  async (req, res) => {
+    try {
+      const snapshot = await getDb()
+        .collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION)
+        .get();
+      const data = snapshot.docs.map((doc) => {
+        const raw = doc.data() || {};
+        const identity = getStoredSyllabusCourseIdentity({
+          source_course: raw.source_course,
+          file_name: raw.file_name,
+          course_id: raw.course_id || raw.CourseID,
+          section_id: raw.section_id || raw.SectionID,
+          course_name: raw.course_name || raw.CourseName,
+        });
+        const semester = normalizeSyllabusSemester(
+          raw.semester || raw.Timeline,
+          deriveSyllabusSemesterFromText(
+            raw.source_course,
+            raw.file_name,
+            raw.upload_storage_path,
+            identity.CourseName,
+            identity.CourseID,
+          ),
+        );
 
-      return {
-        id: doc.id,
-        ...raw,
-        CourseID: identity.CourseID,
-        SectionID: identity.SectionID,
-        CourseName: identity.CourseName,
-        Year: normalizeProgramYear(raw.Year ?? raw.year, null),
-        year: normalizeProgramYear(raw.Year ?? raw.year, null),
-        Timeline: semester,
-        semester,
-      };
-    });
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+        return {
+          id: doc.id,
+          ...raw,
+          CourseID: identity.CourseID,
+          SectionID: identity.SectionID,
+          CourseName: identity.CourseName,
+          Year: normalizeProgramYear(raw.Year ?? raw.year, null),
+          year: normalizeProgramYear(raw.Year ?? raw.year, null),
+          Timeline: semester,
+          semester,
+        };
+      });
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  },
+);
 
 // =====================================================
 // CLIENT MAPPING CRUD OPERATIONS
@@ -4354,21 +4634,37 @@ app.post(
   auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { CourseID, CourseName, Timeline, Year, Objectives = [] } = req.body;
+      const {
+        CourseID,
+        CourseName,
+        Timeline,
+        Year,
+        CatalogYear,
+        Objectives = [],
+      } = req.body;
       const normalizedCourseId = normalizeSyllabusCourseId(CourseID, null);
-      const normalizedCourseName = normalizeSyllabusCourseName(CourseName, null);
+      const normalizedCourseName = normalizeSyllabusCourseName(
+        CourseName,
+        null,
+      );
       const normalizedYear = normalizeProgramYear(Year, null);
+      const normalizedCatalogYear = String(CatalogYear ?? "").trim();
 
-      if (!normalizedCourseId || !normalizedCourseName || !normalizedYear) {
+      if (
+        !normalizedCourseId ||
+        !normalizedCourseName ||
+        !normalizedYear ||
+        !normalizedCatalogYear
+      ) {
         return res.status(400).json({
           error: "Validation error",
-          message: "CourseID, CourseName, and Year (1, 2, or 3) are required",
+          message:
+            "CourseID, CourseName, Catalog Year, and Year (1, 2, or 3) are required",
         });
       }
 
-      const existingCourse = await findRegisteredCourseRecordByCourseId(
-        normalizedCourseId,
-      );
+      const existingCourse =
+        await findRegisteredCourseRecordByCourseId(normalizedCourseId);
 
       if (existingCourse) {
         return res.status(409).json({
@@ -4382,6 +4678,7 @@ app.post(
         CourseName: normalizedCourseName,
         Timeline: normalizeSyllabusSemester(Timeline, Timeline || null),
         Year: normalizedYear,
+        CatalogYear: normalizedCatalogYear,
         Objectives: Array.isArray(Objectives) ? Objectives : [],
         created_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -4392,7 +4689,9 @@ app.post(
         .collection("Courses_Objectives")
         .add(courseData);
 
-      console.log(`✅ Course created by ${req.user.email}: ${CourseID} - ${CourseName}`);
+      console.log(
+        `✅ Course created by ${req.user.email}: ${CourseID} - ${CourseName}`,
+      );
 
       res.status(201).json({
         success: true,
@@ -4420,7 +4719,8 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const { CourseID, CourseName, Timeline, Year, Objectives } = req.body;
+      const { CourseID, CourseName, Timeline, Year, CatalogYear, Objectives } =
+        req.body;
 
       const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
@@ -4474,6 +4774,16 @@ app.put(
           });
         }
         updateData.Year = normalizedYear;
+      }
+      if (CatalogYear !== undefined) {
+        const normalizedCatalogYear = String(CatalogYear ?? "").trim();
+        if (!normalizedCatalogYear) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: "Catalog Year is required",
+          });
+        }
+        updateData.CatalogYear = normalizedCatalogYear;
       }
       if (Objectives !== undefined)
         updateData.Objectives = Array.isArray(Objectives) ? Objectives : [];
@@ -4546,18 +4856,20 @@ app.delete(
 // =====================================================
 
 function normalizeEmbeddedObjectives(rawObjectives) {
-  const normalized = Array.isArray(rawObjectives) ?
-    rawObjectives :
-    (rawObjectives && typeof rawObjectives === "object" ?
-      Object.values(rawObjectives) :
-      []);
+  const normalized = Array.isArray(rawObjectives)
+    ? rawObjectives
+    : rawObjectives && typeof rawObjectives === "object"
+      ? Object.values(rawObjectives)
+      : [];
 
   return normalized
     .map((objective) => ({
       Description: String(objective?.Description || "").trim(),
-      CAPTEStandards: Array.isArray(objective?.CAPTEStandards) ?
-        objective.CAPTEStandards.filter((code) => typeof code === "string" && code.trim()) :
-        [],
+      CAPTEStandards: Array.isArray(objective?.CAPTEStandards)
+        ? objective.CAPTEStandards.filter(
+            (code) => typeof code === "string" && code.trim(),
+          )
+        : [],
     }))
     .filter((objective) => objective.Description);
 }
@@ -4567,9 +4879,17 @@ function normalizeEmbeddedObjectives(rawObjectives) {
  * Preserves existing CAPTEStandards on unchanged objectives and can optionally
  * rerun AI remapping for edited/new objectives.
  */
-async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail, options = {}) {
+async function syncObjectivesToClientMappings(
+  courseId,
+  newObjectives,
+  userEmail,
+  options = {},
+) {
   try {
-    const courseDoc = await getDb().collection("Courses_Objectives").doc(courseId).get();
+    const courseDoc = await getDb()
+      .collection("Courses_Objectives")
+      .doc(courseId)
+      .get();
     if (!courseDoc.exists) return;
     const courseData = courseDoc.data() || {};
     const courseCode = courseData.CourseID;
@@ -4588,28 +4908,31 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
     // Lookup existing CAPTEStandards by Description
     const byDesc = new Map();
     for (const obj of existing) {
-      if (obj.Description) byDesc.set(obj.Description, obj.CAPTEStandards || []);
+      if (obj.Description)
+        byDesc.set(obj.Description, obj.CAPTEStandards || []);
     }
 
     const remapIndexes = new Set(
-      Array.isArray(options.remapIndexes) ?
-        options.remapIndexes
-          .map((value) => Number.parseInt(String(value), 10))
-          .filter((value) => Number.isInteger(value) && value >= 0) :
-        [],
+      Array.isArray(options.remapIndexes)
+        ? options.remapIndexes
+            .map((value) => Number.parseInt(String(value), 10))
+            .filter((value) => Number.isInteger(value) && value >= 0)
+        : [],
     );
     const shouldRemapAll = options.remapAll === true;
     const shouldRemapAny = shouldRemapAll || remapIndexes.size > 0;
     const standards = shouldRemapAny ? await getCapteStandardsForMapping() : [];
     const remapModel = String(options.remapModel || "").trim();
-    const preserveExistingMappingsOnFailure = options.preserveExistingMappingsOnFailure !== false;
+    const preserveExistingMappingsOnFailure =
+      options.preserveExistingMappingsOnFailure !== false;
     const retryRateLimits = options.retryRateLimits !== false;
-    const rateLimitRetryDelaysMs = Array.isArray(options.rateLimitRetryDelaysMs) ?
-      options.rateLimitRetryDelaysMs
-        .map((value) => Number.parseInt(String(value), 10))
-        .filter((value) => Number.isInteger(value) && value > 0) :
-      [6000, 12000];
-    const stopAfterRateLimitFailure = options.stopAfterRateLimitFailure === true;
+    const rateLimitRetryDelaysMs = Array.isArray(options.rateLimitRetryDelaysMs)
+      ? options.rateLimitRetryDelaysMs
+          .map((value) => Number.parseInt(String(value), 10))
+          .filter((value) => Number.isInteger(value) && value > 0)
+      : [6000, 12000];
+    const stopAfterRateLimitFailure =
+      options.stopAfterRateLimitFailure === true;
 
     let remappedCount = 0;
     let remapFailedCount = 0;
@@ -4621,9 +4944,11 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
     const merged = [];
     for (let index = 0; index < nextObjectives.length; index += 1) {
       const obj = nextObjectives[index];
-      const preservedCodes = byDesc.get(obj.Description) || obj.CAPTEStandards || [];
+      const preservedCodes =
+        byDesc.get(obj.Description) || obj.CAPTEStandards || [];
       let mappedCodes = preservedCodes;
-      const shouldRemapThisObjective = shouldRemapAll || remapIndexes.has(index);
+      const shouldRemapThisObjective =
+        shouldRemapAll || remapIndexes.has(index);
       let stopAfterThisObjective = false;
 
       if (shouldRemapThisObjective && obj.Description) {
@@ -4635,7 +4960,9 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
             while (true) {
               try {
                 aiResult = await runGeminiMapping(obj.Description, standards, {
-                  customGeminiApiKey: String(options.customGeminiApiKey || "").trim(),
+                  customGeminiApiKey: String(
+                    options.customGeminiApiKey || "",
+                  ).trim(),
                   model: remapModel,
                 });
                 break;
@@ -4658,9 +4985,12 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
             }
 
             const standard = resolveMappedStandard(aiResult, standards);
-            mappedCodes = standard?.objective_code || aiResult.standard_code ?
-              [standard?.objective_code || aiResult.standard_code].filter(Boolean) :
-              [];
+            mappedCodes =
+              standard?.objective_code || aiResult.standard_code
+                ? [standard?.objective_code || aiResult.standard_code].filter(
+                    Boolean,
+                  )
+                : [];
             remappedCount += 1;
           } catch (err) {
             remapFailedCount += 1;
@@ -4672,7 +5002,9 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
                 stopAfterThisObjective = true;
               }
             }
-            mappedCodes = preserveExistingMappingsOnFailure ? preservedCodes : [];
+            mappedCodes = preserveExistingMappingsOnFailure
+              ? preservedCodes
+              : [];
             failedObjectives.push({
               objective_number: index + 1,
               objective_text: obj.Description,
@@ -4702,7 +5034,11 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
       });
 
       if (stopAfterThisObjective) {
-        for (let remainingIndex = index + 1; remainingIndex < nextObjectives.length; remainingIndex += 1) {
+        for (
+          let remainingIndex = index + 1;
+          remainingIndex < nextObjectives.length;
+          remainingIndex += 1
+        ) {
           const remainingObjective = nextObjectives[remainingIndex];
           const remainingPreservedCodes =
             byDesc.get(remainingObjective.Description) ||
@@ -4713,7 +5049,10 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
             Description: remainingObjective.Description,
             CAPTEStandards: Array.from(
               new Set(
-                (Array.isArray(remainingPreservedCodes) ? remainingPreservedCodes : [])
+                (Array.isArray(remainingPreservedCodes)
+                  ? remainingPreservedCodes
+                  : []
+                )
                   .map((code) => String(code || "").trim())
                   .filter(Boolean),
               ),
@@ -4736,11 +5075,14 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
     if (cmDoc) {
       await cmDoc.ref.update(payload);
     } else {
-      await getDb().collection("Client_Mappings").doc(courseId).set({
-        ...payload,
-        created_at: admin.firestore.FieldValue.serverTimestamp(),
-        created_by: userEmail,
-      });
+      await getDb()
+        .collection("Client_Mappings")
+        .doc(courseId)
+        .set({
+          ...payload,
+          created_at: admin.firestore.FieldValue.serverTimestamp(),
+          created_by: userEmail,
+        });
     }
 
     console.log(
@@ -4758,7 +5100,10 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
       created_mapping: !cmDoc,
     };
   } catch (err) {
-    console.warn(`⚠️ Client_Mappings sync failed for ${courseId}:`, err.message);
+    console.warn(
+      `⚠️ Client_Mappings sync failed for ${courseId}:`,
+      err.message,
+    );
     return {
       objective_count: 0,
       remapped: 0,
@@ -4803,7 +5148,8 @@ app.post(
       if (!course_id) {
         return res.status(400).json({
           error: "Validation error",
-          message: "course_id is required — objectives are embedded in course documents",
+          message:
+            "course_id is required — objectives are embedded in course documents",
         });
       }
 
@@ -4819,7 +5165,9 @@ app.post(
 
       // Get the current Objectives array and append the new objective
       const courseData = courseDoc.data();
-      const currentObjectives = normalizeEmbeddedObjectives(courseData.Objectives);
+      const currentObjectives = normalizeEmbeddedObjectives(
+        courseData.Objectives,
+      );
 
       const newObjective = { Description };
       currentObjectives.push(newObjective);
@@ -5055,7 +5403,8 @@ app.post(
       if (!standards.length) {
         return res.status(409).json({
           error: "Missing CAPTE standards",
-          message: "No CAPTE standards are available for course-objective analysis right now.",
+          message:
+            "No CAPTE standards are available for course-objective analysis right now.",
         });
       }
 
@@ -5103,7 +5452,8 @@ app.post(
           remap_failed: syncSummary.remap_failed || 0,
           model_used: COURSE_OBJECTIVE_BULK_RERUN_MODEL,
           rate_limit_failures: syncSummary.rate_limit_failures || 0,
-          stopped_due_to_rate_limit: syncSummary.stopped_due_to_rate_limit || false,
+          stopped_due_to_rate_limit:
+            syncSummary.stopped_due_to_rate_limit || false,
           preserved_existing_on_failure:
             syncSummary.preserved_existing_on_failure !== false,
           created_mapping: syncSummary.created_mapping || false,
@@ -5149,7 +5499,10 @@ app.post(
           rawCourse?.CourseID ?? rawCourse?.courseId ?? rawCourse?.code ?? "",
         ).trim();
         const courseName = String(
-          rawCourse?.CourseName ?? rawCourse?.courseName ?? rawCourse?.name ?? "",
+          rawCourse?.CourseName ??
+            rawCourse?.courseName ??
+            rawCourse?.name ??
+            "",
         ).trim();
         const timeline = String(
           rawCourse?.Timeline ?? rawCourse?.semester ?? "",
@@ -5178,11 +5531,11 @@ app.post(
         }
 
         const rawObjectives = rawCourse?.Objectives;
-        const objectiveList = Array.isArray(rawObjectives) ?
-          rawObjectives :
-          (rawObjectives && typeof rawObjectives === "object" ?
-            Object.values(rawObjectives) :
-            []);
+        const objectiveList = Array.isArray(rawObjectives)
+          ? rawObjectives
+          : rawObjectives && typeof rawObjectives === "object"
+            ? Object.values(rawObjectives)
+            : [];
 
         const objectives = {};
         let objectiveNumber = 1;
@@ -5201,7 +5554,6 @@ app.post(
             Description: description,
           };
           objectiveNumber += 1;
-    
         }
 
         normalizedCourses.push({
@@ -5396,8 +5748,10 @@ app.post(
       activateOnImport = true,
     } = req.body || {};
 
-    const hasStoragePath = typeof storagePath === "string" && storagePath.trim() !== "";
-    const hasInlinePdf = typeof pdfBase64 === "string" && pdfBase64.trim() !== "";
+    const hasStoragePath =
+      typeof storagePath === "string" && storagePath.trim() !== "";
+    const hasInlinePdf =
+      typeof pdfBase64 === "string" && pdfBase64.trim() !== "";
 
     if (!hasStoragePath && !hasInlinePdf) {
       return res.status(400).json({
@@ -5428,9 +5782,7 @@ app.post(
 
       if (hasStoragePath) {
         const storage = admin.storage();
-        const activeBucket = bucket ?
-          storage.bucket(bucket) :
-          storage.bucket();
+        const activeBucket = bucket ? storage.bucket(bucket) : storage.bucket();
         const [downloaded] = await activeBucket.file(storagePath).download();
         pdfBuffer = downloaded;
       } else {
@@ -5450,7 +5802,10 @@ app.post(
       try {
         extractedText = await extractPdfTextWithPdfParse(pdfBuffer);
       } catch (pdfParseErr) {
-        console.warn("pdf-parse failed, using low-level fallback:", pdfParseErr?.message);
+        console.warn(
+          "pdf-parse failed, using low-level fallback:",
+          pdfParseErr?.message,
+        );
         extractedText = extractPdfText(pdfBuffer);
       }
       const standards = parseCapteStandardsFromText(extractedText);
@@ -5464,9 +5819,9 @@ app.post(
         return res.status(422).json({
           error: "No data extracted",
           message:
-            standards.length === 0 ?
-              "The PDF was processed but no CAPTE standards were extracted." :
-              "Extracted CAPTE text appears unreadable. Likely a font-encoding/CID mapping issue.",
+            standards.length === 0
+              ? "The PDF was processed but no CAPTE standards were extracted."
+              : "Extracted CAPTE text appears unreadable. Likely a font-encoding/CID mapping issue.",
           diagnostics: {
             extracted_text_length: String(extractedText || "").length,
             extracted_text_preview: normalizedPreview,
@@ -5493,7 +5848,9 @@ app.post(
         success: true,
         message: "CAPTE PDF parsed and imported successfully",
         summary: {
-          source: hasStoragePath ? storagePath : String(fileName || "uploaded-capte.pdf"),
+          source: hasStoragePath
+            ? storagePath
+            : String(fileName || "uploaded-capte.pdf"),
           imported_count: standards.length,
           standards_set: importedSet,
           target_collection: CAPTE_STANDARDS_COLLECTION,
@@ -5683,7 +6040,10 @@ function sanitizeJsonResponse(rawText) {
   const trimmed = rawText.trim();
   const fenced = trimmed.match(/```json\s*([\s\S]*?)\s*```/i);
   if (fenced && fenced[1]) return fenced[1].trim();
-  return trimmed.replace(/^```[\w-]*\s*/i, "").replace(/\s*```$/i, "").trim();
+  return trimmed
+    .replace(/^```[\w-]*\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
 }
 
 function normalizeConfidence(value) {
@@ -5694,12 +6054,12 @@ function normalizeConfidence(value) {
 
 async function getCapteStandardsForMapping() {
   const activeSet = await getActiveCapteStandardsSet();
-  const snapshot = activeSet?.id ?
-    await getDb()
-      .collection(CAPTE_STANDARDS_COLLECTION)
-      .where("set_id", "==", activeSet.id)
-      .get() :
-    await getDb().collection(CAPTE_STANDARDS_COLLECTION).get();
+  const snapshot = activeSet?.id
+    ? await getDb()
+        .collection(CAPTE_STANDARDS_COLLECTION)
+        .where("set_id", "==", activeSet.id)
+        .get()
+    : await getDb().collection(CAPTE_STANDARDS_COLLECTION).get();
 
   return snapshot.docs.map((doc) => ({
     id: doc.id,
@@ -5707,7 +6067,8 @@ async function getCapteStandardsForMapping() {
     objective_text: String(doc.data().objective_text || "").trim(),
     set_id: String(doc.data().set_id || "").trim() || null,
     set_name: String(doc.data().set_name || "").trim() || null,
-    set_year: String(doc.data().set_year || doc.data().year || "").trim() || null,
+    set_year:
+      String(doc.data().set_year || doc.data().year || "").trim() || null,
   }));
 }
 
@@ -5718,9 +6079,9 @@ function buildGeminiMappingPrompt(objectiveText, standards, options = {}) {
         `- id: ${s.id}\n  code: ${s.objective_code}\n  text: ${s.objective_text}`,
     )
     .join("\n");
-  const retrySuffix = options.retryInvalidJson ?
-    "\n\nYour previous response was not valid JSON. Return ONLY strict JSON with double-quoted keys and values, no markdown fences, no commentary, and no trailing commas." :
-    "";
+  const retrySuffix = options.retryInvalidJson
+    ? "\n\nYour previous response was not valid JSON. Return ONLY strict JSON with double-quoted keys and values, no markdown fences, no commentary, and no trailing commas."
+    : "";
 
   return `
 You map course objectives to CAPTE standards.
@@ -5747,18 +6108,19 @@ async function runGeminiMapping(objectiveText, standards, options = {}) {
   const apiKey = customGeminiApiKey || process.env.GEMINI;
   const provider = resolveGeminiProvider(options);
   const modelName = String(options.model || "").trim() || "gemini-2.5-flash";
-  const maxInvalidJsonRetries = Number.isInteger(options.maxInvalidJsonRetries) ?
-    Math.max(0, options.maxInvalidJsonRetries) :
-    1;
-  const maxTemporaryUnavailableRetries =
-    Number.isInteger(options.maxTemporaryUnavailableRetries) ?
-      Math.max(0, options.maxTemporaryUnavailableRetries) :
-      1;
+  const maxInvalidJsonRetries = Number.isInteger(options.maxInvalidJsonRetries)
+    ? Math.max(0, options.maxInvalidJsonRetries)
+    : 1;
+  const maxTemporaryUnavailableRetries = Number.isInteger(
+    options.maxTemporaryUnavailableRetries,
+  )
+    ? Math.max(0, options.maxTemporaryUnavailableRetries)
+    : 1;
   const temporaryUnavailableRetryDelayMs =
     Number.isInteger(options.temporaryUnavailableRetryDelayMs) &&
-      options.temporaryUnavailableRetryDelayMs > 0 ?
-      options.temporaryUnavailableRetryDelayMs :
-      2500;
+    options.temporaryUnavailableRetryDelayMs > 0
+      ? options.temporaryUnavailableRetryDelayMs
+      : 2500;
   if (provider === "ai_studio" && !apiKey) {
     throw new Error("GEMINI secret is not configured");
   }
@@ -5766,14 +6128,15 @@ async function runGeminiMapping(objectiveText, standards, options = {}) {
     throw new Error("No CAPTE standards available for AI mapping");
   }
 
-  const model = provider === "ai_studio" ?
-    new GoogleGenerativeAI(apiKey).getGenerativeModel({
-      model: modelName,
-      generationConfig: {
-        responseMimeType: "application/json",
-      },
-    }) :
-    null;
+  const model =
+    provider === "ai_studio"
+      ? new GoogleGenerativeAI(apiKey).getGenerativeModel({
+          model: modelName,
+          generationConfig: {
+            responseMimeType: "application/json",
+          },
+        })
+      : null;
 
   let parsed = null;
   let lastResponseText = "";
@@ -5791,7 +6154,10 @@ async function runGeminiMapping(objectiveText, standards, options = {}) {
     ) {
       try {
         if (provider === "vertex") {
-          lastResponseText = await generateVertexGeminiContent(prompt, modelName);
+          lastResponseText = await generateVertexGeminiContent(
+            prompt,
+            modelName,
+          );
           result = { response: { text: () => lastResponseText } };
         } else {
           result = await model.generateContent(prompt);
@@ -5857,7 +6223,10 @@ function resolveMappedStandard(aiResult, standards) {
 
 function buildAiMappingId(courseId, objectiveNumber, objectiveText) {
   const signature = `${courseId}::${objectiveNumber}::${objectiveText}`;
-  const digest = createHash("sha256").update(signature).digest("hex").slice(0, 24);
+  const digest = createHash("sha256")
+    .update(signature)
+    .digest("hex")
+    .slice(0, 24);
   return `ai_${digest}`;
 }
 
@@ -5936,7 +6305,8 @@ async function generateAiMappingsForCourses(courses, actorEmail, options = {}) {
             objective_number: Number.parseInt(String(objectiveNumber), 10) || 0,
             objective_text: objectiveText,
             standard_id: standard?.id || null,
-            standard_code: standard?.objective_code || aiResult.standard_code || null,
+            standard_code:
+              standard?.objective_code || aiResult.standard_code || null,
             standard_text: standard?.objective_text || null,
             confidence: aiResult.confidence,
             rationale: aiResult.rationale,
@@ -6000,16 +6370,19 @@ app.post(
         });
       }
 
-      const numericObjectiveNumber = Number.parseInt(String(objective_number), 10);
+      const numericObjectiveNumber = Number.parseInt(
+        String(objective_number),
+        10,
+      );
 
       const data = {
         CourseID: String(course_id || "").trim(),
         CourseName: String(course_name || "").trim(),
         Timeline: String(timeline || "").trim(),
         Year: year ?? null,
-        objective_number: Number.isNaN(numericObjectiveNumber) ?
-          0 :
-          numericObjectiveNumber,
+        objective_number: Number.isNaN(numericObjectiveNumber)
+          ? 0
+          : numericObjectiveNumber,
         objective_text: String(objective_text || "").trim(),
         standard_id: standard_id || null,
         standard_code: standard_code || null,
@@ -6071,7 +6444,8 @@ app.put(
         source: "admin",
       };
 
-      if (course_id !== undefined) updateData.course_id = String(course_id).trim();
+      if (course_id !== undefined)
+        updateData.course_id = String(course_id).trim();
       if (course_name !== undefined)
         updateData.course_name = String(course_name).trim();
       if (timeline !== undefined) updateData.timeline = String(timeline).trim();
@@ -6082,14 +6456,16 @@ app.put(
       }
       if (objective_text !== undefined)
         updateData.objective_text = String(objective_text).trim();
-      if (standard_id !== undefined) updateData.standard_id = standard_id || null;
+      if (standard_id !== undefined)
+        updateData.standard_id = standard_id || null;
       if (standard_code !== undefined)
         updateData.standard_code = standard_code || null;
       if (standard_text !== undefined)
         updateData.standard_text = standard_text || null;
       if (confidence !== undefined)
         updateData.confidence = normalizeConfidence(confidence);
-      if (rationale !== undefined) updateData.rationale = String(rationale || "");
+      if (rationale !== undefined)
+        updateData.rationale = String(rationale || "");
 
       await docRef.update(updateData);
 
@@ -6218,11 +6594,16 @@ export const runAiMapping = functions
     };
   });
 // Cache management endpoint
-app.post("/cache/clear", verifyToken, requireRole("admin"), async (req, res) => {
-  objectiveCache.clear();
-  standardCache.clear();
-  res.json({ ok: true, message: "All caches cleared" });
-});
+app.post(
+  "/cache/clear",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    objectiveCache.clear();
+    standardCache.clear();
+    res.json({ ok: true, message: "All caches cleared" });
+  },
+);
 
 /**
  * List all users
@@ -6278,173 +6659,186 @@ app.get("/admin/users", verifyToken, requireRole("admin"), async (req, res) => {
  * @route GET /admin/ai-mappings
  * @access Private - requires admin role
  */
-app.get("/admin/ai-mappings", verifyToken, requireRole("admin"), async (req, res) => {
-  try {
-    const rawLimit = Array.isArray(req.query.limit)
-      ? req.query.limit[0]
-      : req.query.limit;
-    const parsedLimit = Number.parseInt(String(rawLimit || "10"), 10);
-    const limit = Number.isFinite(parsedLimit)
-      ? Math.min(Math.max(parsedLimit, 1), 25)
-      : 10;
+app.get(
+  "/admin/ai-mappings",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const rawLimit = Array.isArray(req.query.limit)
+        ? req.query.limit[0]
+        : req.query.limit;
+      const parsedLimit = Number.parseInt(String(rawLimit || "10"), 10);
+      const limit = Number.isFinite(parsedLimit)
+        ? Math.min(Math.max(parsedLimit, 1), 25)
+        : 10;
 
-    const uploadsSnapshot = await getDb()
-      .collection("Admin_Uploads")
-      .orderBy("uploaded_at", "desc")
-      .limit(limit)
-      .get();
+      const uploadsSnapshot = await getDb()
+        .collection("Admin_Uploads")
+        .orderBy("uploaded_at", "desc")
+        .limit(limit)
+        .get();
 
-    const uploadDocs = uploadsSnapshot.docs;
-    const uploadBucketName =
-      uploadDocs.find((doc) => doc.data()?.bucket_name)?.data()?.bucket_name || "";
-    const outputBucketName = getAiOutputBucketName(uploadBucketName);
-    const outputPrefix = normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX);
+      const uploadDocs = uploadsSnapshot.docs;
+      const uploadBucketName =
+        uploadDocs.find((doc) => doc.data()?.bucket_name)?.data()
+          ?.bucket_name || "";
+      const outputBucketName = getAiOutputBucketName(uploadBucketName);
+      const outputPrefix = normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX);
 
-    let outputWarning = null;
-    let outputCandidatesByStem = new Map();
-    const targetReportStems = uploadDocs.flatMap((doc) =>
-      collectAdminUploadReportStems(doc.data() || {}, doc.id),
-    );
+      let outputWarning = null;
+      let outputCandidatesByStem = new Map();
+      const targetReportStems = uploadDocs.flatMap((doc) =>
+        collectAdminUploadReportStems(doc.data() || {}, doc.id),
+      );
 
-    if (outputBucketName) {
-      try {
-        outputCandidatesByStem = await getAiOutputCandidatesByStem(
-          admin.storage().bucket(outputBucketName),
-          outputPrefix,
-          targetReportStems,
-        );
-      } catch (outputError) {
-        outputWarning =
-          outputError?.message ||
-          "Unable to load AI mapping outputs from Cloud Storage.";
-        console.error("Error loading AI mapping output files:", outputError);
-      }
-    }
-
-    const uploads = await Promise.all(
-      uploadDocs.map(async (doc) => {
-        const data = doc.data() || {};
-        const storagePath = String(data.storage_path || "");
-        const fallbackName = String(data.file_name || "");
-        const baseName = path.posix.basename(storagePath || fallbackName || doc.id);
-        const reportStem =
-          collectAdminUploadReportStems(data, doc.id)[0] ||
-          sanitizeReportStem(path.posix.parse(baseName).name);
-        const outputCandidates = outputCandidatesByStem.get(reportStem) || [];
-
-        let report = null;
-        let reportError = null;
-        let outputError = null;
-        let approval = null;
-        let approvalError = null;
-        let selectedOutputInfo = null;
-        let reconciledAnalysisStatus = data.analysis_status || "unknown";
-        let reconciledAnalysisError = data.analysis_error || null;
-        let reconciledAnalysisUpdatedAt = toIsoString(data.analysis_updated_at);
-        let reconciledOutputPath = String(data.analysis_storage_path || "").trim() || null;
-        let reconciledOutputFileName = String(data.analysis_file_name || "").trim() || null;
-        let reconciledOperationName = data.analysis_operation_name || null;
-
-        if (outputCandidates.length > 0) {
-          const resolvedOutput = await selectPreferredAiOutput(outputCandidates);
-          selectedOutputInfo = resolvedOutput.outputInfo || null;
-          report = resolvedOutput.report || null;
-          reportError = resolvedOutput.reportError || null;
-          outputError = resolvedOutput.outputError || null;
-        }
-
+      if (outputBucketName) {
         try {
-          const approvalSnapshot = await getDb()
-            .collection(SYLLABUS_APPROVAL_COLLECTION)
-            .doc(doc.id)
-            .get();
-          approval = serializeSyllabusApprovalSnapshot(approvalSnapshot);
-        } catch (existingApprovalError) {
-          approvalError =
-            existingApprovalError?.message ||
-            "Unable to load syllabus approval state from Firestore.";
+          outputCandidatesByStem = await getAiOutputCandidatesByStem(
+            admin.storage().bucket(outputBucketName),
+            outputPrefix,
+            targetReportStems,
+          );
+        } catch (outputError) {
+          outputWarning =
+            outputError?.message ||
+            "Unable to load AI mapping outputs from Cloud Storage.";
+          console.error("Error loading AI mapping output files:", outputError);
         }
+      }
 
-        if (report || outputError || reportError) {
-          try {
-            const reconciliation = await reconcileAdminUploadAnalysisState({
-              documentSnapshot: doc,
-              report,
-              failureMessage: outputError || reportError || null,
-              outputInfo: selectedOutputInfo,
-              actorEmail: req.user?.email || "system",
-            });
-            approval = reconciliation.approval || approval;
-            reconciledAnalysisStatus = reconciliation.analysisStatus;
-            reconciledAnalysisError = reconciliation.analysisError;
-            reconciledAnalysisUpdatedAt = reconciliation.analysisUpdatedAt;
-            reconciledOutputPath = reconciliation.outputPath;
-            reconciledOutputFileName = reconciliation.outputFileName;
-            reconciledOperationName = null;
-            approvalError = null;
-          } catch (syncError) {
-            approvalError =
-              syncError?.message ||
-              "Unable to reconcile syllabus analysis state for this upload.";
-            console.error(
-              `Error reconciling syllabus analysis for admin upload ${doc.id}:`,
-              syncError,
-            );
+      const uploads = await Promise.all(
+        uploadDocs.map(async (doc) => {
+          const data = doc.data() || {};
+          const storagePath = String(data.storage_path || "");
+          const fallbackName = String(data.file_name || "");
+          const baseName = path.posix.basename(
+            storagePath || fallbackName || doc.id,
+          );
+          const reportStem =
+            collectAdminUploadReportStems(data, doc.id)[0] ||
+            sanitizeReportStem(path.posix.parse(baseName).name);
+          const outputCandidates = outputCandidatesByStem.get(reportStem) || [];
+
+          let report = null;
+          let reportError = null;
+          let outputError = null;
+          let approval = null;
+          let approvalError = null;
+          let selectedOutputInfo = null;
+          let reconciledAnalysisStatus = data.analysis_status || "unknown";
+          let reconciledAnalysisError = data.analysis_error || null;
+          let reconciledAnalysisUpdatedAt = toIsoString(
+            data.analysis_updated_at,
+          );
+          let reconciledOutputPath =
+            String(data.analysis_storage_path || "").trim() || null;
+          let reconciledOutputFileName =
+            String(data.analysis_file_name || "").trim() || null;
+          let reconciledOperationName = data.analysis_operation_name || null;
+
+          if (outputCandidates.length > 0) {
+            const resolvedOutput =
+              await selectPreferredAiOutput(outputCandidates);
+            selectedOutputInfo = resolvedOutput.outputInfo || null;
+            report = resolvedOutput.report || null;
+            reportError = resolvedOutput.reportError || null;
+            outputError = resolvedOutput.outputError || null;
           }
-        }
 
-        const matchedStandards = Array.isArray(approval?.matchedStandards)
-          ? approval.matchedStandards
-          : Array.isArray(report?.matched_standards)
-            ? report.matched_standards
-            : [];
+          try {
+            const approvalSnapshot = await getDb()
+              .collection(SYLLABUS_APPROVAL_COLLECTION)
+              .doc(doc.id)
+              .get();
+            approval = serializeSyllabusApprovalSnapshot(approvalSnapshot);
+          } catch (existingApprovalError) {
+            approvalError =
+              existingApprovalError?.message ||
+              "Unable to load syllabus approval state from Firestore.";
+          }
 
-        return {
-          id: doc.id,
-          fileName: fallbackName || baseName || doc.id,
-          fileExtension: data.file_extension || null,
-          mimeType: data.mime_type || null,
-          sizeBytes: data.size_bytes || null,
-          uploadedAt: toIsoString(data.uploaded_at),
-          uploadedByEmail: data.uploaded_by_email || null,
-          uploadedByUid: data.uploaded_by_uid || null,
-          storagePath: storagePath || null,
-          uploadBucketName: data.bucket_name || uploadBucketName || null,
-          analysisStatus: reconciledAnalysisStatus,
-          analysisOperationName: reconciledOperationName,
-          analysisError: reconciledAnalysisError,
-          analysisUpdatedAt: reconciledAnalysisUpdatedAt,
-          outputPath: reconciledOutputPath,
-          outputUpdatedAt: reconciledAnalysisUpdatedAt,
-          outputFileName: reconciledOutputFileName,
-          reportError,
-          approval,
-          approvalError,
-          matchedCount: matchedStandards.length,
-          report,
-        };
-      }),
-    );
+          if (report || outputError || reportError) {
+            try {
+              const reconciliation = await reconcileAdminUploadAnalysisState({
+                documentSnapshot: doc,
+                report,
+                failureMessage: outputError || reportError || null,
+                outputInfo: selectedOutputInfo,
+                actorEmail: req.user?.email || "system",
+              });
+              approval = reconciliation.approval || approval;
+              reconciledAnalysisStatus = reconciliation.analysisStatus;
+              reconciledAnalysisError = reconciliation.analysisError;
+              reconciledAnalysisUpdatedAt = reconciliation.analysisUpdatedAt;
+              reconciledOutputPath = reconciliation.outputPath;
+              reconciledOutputFileName = reconciliation.outputFileName;
+              reconciledOperationName = null;
+              approvalError = null;
+            } catch (syncError) {
+              approvalError =
+                syncError?.message ||
+                "Unable to reconcile syllabus analysis state for this upload.";
+              console.error(
+                `Error reconciling syllabus analysis for admin upload ${doc.id}:`,
+                syncError,
+              );
+            }
+          }
 
-    const latestReport = uploads.find((upload) => upload.report);
+          const matchedStandards = Array.isArray(approval?.matchedStandards)
+            ? approval.matchedStandards
+            : Array.isArray(report?.matched_standards)
+              ? report.matched_standards
+              : [];
 
-    res.json({
-      success: true,
-      latestReportId: latestReport?.id || null,
-      outputBucketName: outputBucketName || null,
-      outputPrefix,
-      outputWarning,
-      uploads,
-    });
-  } catch (error) {
-    console.error("Error loading AI mapping reports:", error);
-    res.status(500).json({
-      error: "Failed to load AI mapping reports",
-      message:
-        error?.message || "Unable to load AI mapping reports at this time.",
-    });
-  }
-});
+          return {
+            id: doc.id,
+            fileName: fallbackName || baseName || doc.id,
+            fileExtension: data.file_extension || null,
+            mimeType: data.mime_type || null,
+            sizeBytes: data.size_bytes || null,
+            uploadedAt: toIsoString(data.uploaded_at),
+            uploadedByEmail: data.uploaded_by_email || null,
+            uploadedByUid: data.uploaded_by_uid || null,
+            storagePath: storagePath || null,
+            uploadBucketName: data.bucket_name || uploadBucketName || null,
+            analysisStatus: reconciledAnalysisStatus,
+            analysisOperationName: reconciledOperationName,
+            analysisError: reconciledAnalysisError,
+            analysisUpdatedAt: reconciledAnalysisUpdatedAt,
+            outputPath: reconciledOutputPath,
+            outputUpdatedAt: reconciledAnalysisUpdatedAt,
+            outputFileName: reconciledOutputFileName,
+            reportError,
+            approval,
+            approvalError,
+            matchedCount: matchedStandards.length,
+            report,
+          };
+        }),
+      );
+
+      const latestReport = uploads.find((upload) => upload.report);
+
+      res.json({
+        success: true,
+        latestReportId: latestReport?.id || null,
+        outputBucketName: outputBucketName || null,
+        outputPrefix,
+        outputWarning,
+        uploads,
+      });
+    } catch (error) {
+      console.error("Error loading AI mapping reports:", error);
+      res.status(500).json({
+        error: "Failed to load AI mapping reports",
+        message:
+          error?.message || "Unable to load AI mapping reports at this time.",
+      });
+    }
+  },
+);
 
 /**
  * Update the editable syllabus review copy stored in Firestore.
@@ -6459,7 +6853,9 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb()
+        .collection(SYLLABUS_APPROVAL_COLLECTION)
+        .doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6571,7 +6967,9 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb()
+        .collection(SYLLABUS_APPROVAL_COLLECTION)
+        .doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6596,9 +6994,8 @@ app.post(
         });
       }
 
-      const registeredCourse = await findRegisteredCourseRecordByCourseId(
-        requestedCourseId,
-      );
+      const registeredCourse =
+        await findRegisteredCourseRecordByCourseId(requestedCourseId);
 
       if (!registeredCourse) {
         return res.status(409).json({
@@ -6699,7 +7096,9 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb()
+        .collection(SYLLABUS_APPROVAL_COLLECTION)
+        .doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6765,7 +7164,9 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb()
+        .collection(SYLLABUS_APPROVAL_COLLECTION)
+        .doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6885,12 +7286,14 @@ app.post(
 
       const beforeData = beforeSnapshot.data() || {};
       const bucketName =
-        String(beforeData.bucket_name || "").trim() || getDefaultStorageBucketName();
+        String(beforeData.bucket_name || "").trim() ||
+        getDefaultStorageBucketName();
       const bucket = bucketName
         ? admin.storage().bucket(bucketName)
         : getAdminUploadBucket();
       const newStoragePath = buildAdminUploadStoragePath(fileName);
-      const deletedWorkingCopy = await deleteAdminUploadWorkingCopy(beforeSnapshot);
+      const deletedWorkingCopy =
+        await deleteAdminUploadWorkingCopy(beforeSnapshot);
 
       await bucket.file(newStoragePath).save(fileBuffer, {
         resumable: false,
@@ -6906,13 +7309,17 @@ app.post(
       });
 
       const oldStoragePath = String(beforeData.storage_path || "").trim();
-      const clearedDerivedData = await clearAdminUploadDerivedData(beforeSnapshot);
+      const clearedDerivedData =
+        await clearAdminUploadDerivedData(beforeSnapshot);
 
       if (oldStoragePath && oldStoragePath !== newStoragePath) {
         try {
           await bucket.file(oldStoragePath).delete({ ignoreNotFound: true });
         } catch (deleteSourceError) {
-          console.error("Error deleting replaced admin upload source object:", deleteSourceError);
+          console.error(
+            "Error deleting replaced admin upload source object:",
+            deleteSourceError,
+          );
         }
       }
 
@@ -6970,7 +7377,8 @@ app.post(
         deletedOutputCount: clearedDerivedData.deletedOutputCount,
         deletedOutputPaths: clearedDerivedData.deletedOutputPaths,
         analysis,
-        message: "Source syllabus replaced and analysis restarted for this upload.",
+        message:
+          "Source syllabus replaced and analysis restarted for this upload.",
       });
     } catch (error) {
       console.error("Error replacing admin upload source file:", error);
@@ -7008,7 +7416,8 @@ app.post(
         });
       }
 
-      const clearedDerivedData = await clearAdminUploadDerivedData(beforeSnapshot);
+      const clearedDerivedData =
+        await clearAdminUploadDerivedData(beforeSnapshot);
 
       await documentRef.set(
         {
@@ -7053,7 +7462,8 @@ app.post(
       res.status(500).json({
         error: "Rerun failed",
         message:
-          error?.message || "Unable to rerun analysis for this upload right now.",
+          error?.message ||
+          "Unable to rerun analysis for this upload right now.",
       });
     }
   },
@@ -7064,125 +7474,164 @@ app.post(
  * @route GET /admin/uploads/:id/file
  * @access Private - requires admin role
  */
-app.get("/admin/uploads/:id/file", verifyToken, requireRole("admin"), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+app.get(
+  "/admin/uploads/:id/file",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const documentSnapshot = await getDb()
+        .collection("Admin_Uploads")
+        .doc(id)
+        .get();
 
-    if (!documentSnapshot.exists) {
-      return res.status(404).json({
-        error: "Not found",
-        message: "Admin upload not found.",
+      if (!documentSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Admin upload not found.",
+        });
+      }
+
+      const source = await downloadAdminUploadSource(documentSnapshot);
+
+      res.set("Content-Type", source.mimeType);
+      res.set("Content-Length", String(source.buffer.length));
+      res.set(
+        "Content-Disposition",
+        `inline; filename="${source.safeFileName}"`,
+      );
+      res.set("Cache-Control", "private, max-age=300");
+      res.send(source.buffer);
+    } catch (error) {
+      if (
+        error?.code === "missing-storage-path" ||
+        error?.code === "storage-object-not-found"
+      ) {
+        return res.status(404).json({
+          error: "Not found",
+          message: error.message,
+        });
+      }
+      console.error("Error streaming admin upload source file:", error);
+      res.status(500).json({
+        error: "File open failed",
+        message: error?.message || "Unable to open the source syllabus file.",
       });
     }
-
-    const source = await downloadAdminUploadSource(documentSnapshot);
-
-    res.set("Content-Type", source.mimeType);
-    res.set("Content-Length", String(source.buffer.length));
-    res.set("Content-Disposition", `inline; filename="${source.safeFileName}"`);
-    res.set("Cache-Control", "private, max-age=300");
-    res.send(source.buffer);
-  } catch (error) {
-    if (error?.code === "missing-storage-path" || error?.code === "storage-object-not-found") {
-      return res.status(404).json({
-        error: "Not found",
-        message: error.message,
-      });
-    }
-    console.error("Error streaming admin upload source file:", error);
-    res.status(500).json({
-      error: "File open failed",
-      message: error?.message || "Unable to open the source syllabus file.",
-    });
-  }
-});
+  },
+);
 
 /**
  * Build an embedded preview payload for an admin-uploaded syllabus file.
  * @route GET /admin/uploads/:id/preview
  * @access Private - requires admin role
  */
-app.get("/admin/uploads/:id/preview", verifyToken, requireRole("admin"), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+app.get(
+  "/admin/uploads/:id/preview",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const documentSnapshot = await getDb()
+        .collection("Admin_Uploads")
+        .doc(id)
+        .get();
 
-    if (!documentSnapshot.exists) {
-      return res.status(404).json({
-        error: "Not found",
-        message: "Admin upload not found.",
+      if (!documentSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Admin upload not found.",
+        });
+      }
+
+      const source = await downloadAdminUploadSource(documentSnapshot);
+      const preview = await buildAdminUploadSourcePreview(source);
+
+      res.set("Cache-Control", "private, max-age=60");
+      res.json({
+        success: true,
+        uploadId: id,
+        fileName: source.fileName,
+        extension: source.extension,
+        mimeType: source.mimeType,
+        viewerType: preview.viewerType,
+        html: preview.html || null,
+        text: preview.text || null,
+        message: preview.message || null,
+      });
+    } catch (error) {
+      if (
+        error?.code === "missing-storage-path" ||
+        error?.code === "storage-object-not-found"
+      ) {
+        return res.status(404).json({
+          error: "Not found",
+          message: error.message,
+        });
+      }
+      console.error("Error building admin upload preview:", error);
+      res.status(500).json({
+        error: "Preview failed",
+        message:
+          error?.message || "Unable to preview the source syllabus file.",
       });
     }
-
-    const source = await downloadAdminUploadSource(documentSnapshot);
-    const preview = await buildAdminUploadSourcePreview(source);
-
-    res.set("Cache-Control", "private, max-age=60");
-    res.json({
-      success: true,
-      uploadId: id,
-      fileName: source.fileName,
-      extension: source.extension,
-      mimeType: source.mimeType,
-      viewerType: preview.viewerType,
-      html: preview.html || null,
-      text: preview.text || null,
-      message: preview.message || null,
-    });
-  } catch (error) {
-    if (error?.code === "missing-storage-path" || error?.code === "storage-object-not-found") {
-      return res.status(404).json({
-        error: "Not found",
-        message: error.message,
-      });
-    }
-    console.error("Error building admin upload preview:", error);
-    res.status(500).json({
-      error: "Preview failed",
-      message: error?.message || "Unable to preview the source syllabus file.",
-    });
-  }
-});
+  },
+);
 
 /**
  * Load the editable working copy for an admin-uploaded syllabus source.
  * @route GET /admin/uploads/:id/editable
  * @access Private - requires admin role
  */
-app.get("/admin/uploads/:id/editable", verifyToken, requireRole("admin"), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+app.get(
+  "/admin/uploads/:id/editable",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const documentSnapshot = await getDb()
+        .collection("Admin_Uploads")
+        .doc(id)
+        .get();
 
-    if (!documentSnapshot.exists) {
-      return res.status(404).json({
-        error: "Not found",
-        message: "Admin upload not found.",
+      if (!documentSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Admin upload not found.",
+        });
+      }
+
+      const editable = await buildAdminUploadEditablePayload(documentSnapshot);
+
+      res.set("Cache-Control", "private, max-age=30");
+      res.json({
+        success: true,
+        ...editable,
+      });
+    } catch (error) {
+      if (
+        error?.code === "missing-storage-path" ||
+        error?.code === "storage-object-not-found"
+      ) {
+        return res.status(404).json({
+          error: "Not found",
+          message: error.message,
+        });
+      }
+      console.error("Error loading admin upload editable working copy:", error);
+      res.status(500).json({
+        error: "Editable load failed",
+        message:
+          error?.message ||
+          "Unable to load the editable working copy right now.",
       });
     }
-
-    const editable = await buildAdminUploadEditablePayload(documentSnapshot);
-
-    res.set("Cache-Control", "private, max-age=30");
-    res.json({
-      success: true,
-      ...editable,
-    });
-  } catch (error) {
-    if (error?.code === "missing-storage-path" || error?.code === "storage-object-not-found") {
-      return res.status(404).json({
-        error: "Not found",
-        message: error.message,
-      });
-    }
-    console.error("Error loading admin upload editable working copy:", error);
-    res.status(500).json({
-      error: "Editable load failed",
-      message: error?.message || "Unable to load the editable working copy right now.",
-    });
-  }
-});
+  },
+);
 
 /**
  * Save the editable working copy for an admin-uploaded syllabus source.
@@ -7239,11 +7688,16 @@ app.put(
         ...editable,
       });
     } catch (error) {
-      if (error?.code === "empty-working-copy" || error?.code === "working-copy-too-large") {
-        return res.status(error.code === "working-copy-too-large" ? 413 : 400).json({
-          error: "Validation error",
-          message: error.message,
-        });
+      if (
+        error?.code === "empty-working-copy" ||
+        error?.code === "working-copy-too-large"
+      ) {
+        return res
+          .status(error.code === "working-copy-too-large" ? 413 : 400)
+          .json({
+            error: "Validation error",
+            message: error.message,
+          });
       }
       console.error("Error saving admin upload working copy:", error);
       res.status(500).json({
@@ -7266,7 +7720,10 @@ app.get(
   async (req, res) => {
     try {
       const { id } = req.params;
-      let documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+      let documentSnapshot = await getDb()
+        .collection("Admin_Uploads")
+        .doc(id)
+        .get();
 
       if (!documentSnapshot.exists) {
         return res.status(404).json({
@@ -7276,7 +7733,8 @@ app.get(
       }
 
       const data = documentSnapshot.data() || {};
-      const currentMapping = await resolveCurrentAdminUploadMapping(documentSnapshot);
+      const currentMapping =
+        await resolveCurrentAdminUploadMapping(documentSnapshot);
       const previewInputPath =
         String(data.preview_analysis_storage_path || "").trim() || null;
       const previewOutputPath =
@@ -7288,7 +7746,8 @@ app.get(
         ),
       );
 
-      let previewStatus = String(data.preview_analysis_status || "").trim() || "not_started";
+      let previewStatus =
+        String(data.preview_analysis_status || "").trim() || "not_started";
       let previewOperationName =
         String(data.preview_analysis_operation_name || "").trim() || null;
       let previewError =
@@ -7302,7 +7761,8 @@ app.get(
           String(data.preview_analysis_bucket_name || "").trim() ||
           getAdminUploadAnalysisBucketName(data);
         const previewPrefix = normalizePrefix(
-          String(data.preview_output_prefix || "").trim() || AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
+          String(data.preview_output_prefix || "").trim() ||
+            AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
         );
         const outputCandidatesByStem = await getAiOutputCandidatesByStem(
           getStorageBucket(getAiOutputBucketName(previewBucketName)),
@@ -7313,14 +7773,22 @@ app.get(
           outputCandidatesByStem.get(previewStem) || [],
         );
 
-        if (resolvedOutput.report || resolvedOutput.outputError || resolvedOutput.reportError) {
-          const reconciliation = await reconcileAdminUploadPreviewAnalysisState({
-            documentSnapshot,
-            report: resolvedOutput.report,
-            failureMessage:
-              resolvedOutput.outputError || resolvedOutput.reportError || null,
-            outputInfo: resolvedOutput.outputInfo,
-          });
+        if (
+          resolvedOutput.report ||
+          resolvedOutput.outputError ||
+          resolvedOutput.reportError
+        ) {
+          const reconciliation = await reconcileAdminUploadPreviewAnalysisState(
+            {
+              documentSnapshot,
+              report: resolvedOutput.report,
+              failureMessage:
+                resolvedOutput.outputError ||
+                resolvedOutput.reportError ||
+                null,
+              outputInfo: resolvedOutput.outputInfo,
+            },
+          );
 
           documentSnapshot = await documentSnapshot.ref.get();
           previewStatus = reconciliation.analysisStatus;
@@ -7330,7 +7798,9 @@ app.get(
           previewResolvedOutputPath = reconciliation.outputPath;
 
           if (resolvedOutput.report) {
-            const normalizedPreviewReport = normalizeAiReportForApproval(resolvedOutput.report);
+            const normalizedPreviewReport = normalizeAiReportForApproval(
+              resolvedOutput.report,
+            );
             draftMapping = {
               source: "preview_output",
               reviewStatus: null,
@@ -7405,7 +7875,8 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const suppliedText = typeof req.body?.text === "string" ? req.body.text : null;
+      const suppliedText =
+        typeof req.body?.text === "string" ? req.body.text : null;
       const customGeminiApiKey = getCustomGeminiApiKeyFromRequest(req);
       const documentRef = getDb().collection("Admin_Uploads").doc(id);
       const beforeSnapshot = await documentRef.get();
@@ -7431,7 +7902,8 @@ app.post(
         if (!editable.editable || !String(editable.text || "").trim()) {
           return res.status(400).json({
             error: "Validation error",
-            message: "No editable working copy is available for this upload yet.",
+            message:
+              "No editable working copy is available for this upload yet.",
           });
         }
         workingText = editable.text;
@@ -7445,7 +7917,8 @@ app.post(
         id,
         previewFileName,
       );
-      const clearedPreviewData = await clearAdminUploadPreviewDerivedData(latestSnapshot);
+      const clearedPreviewData =
+        await clearAdminUploadPreviewDerivedData(latestSnapshot);
       const docxBuffer = buildMinimalDocxBuffer(workingText);
 
       await analysisBucket.file(previewStoragePath).save(docxBuffer, {
@@ -7467,14 +7940,17 @@ app.post(
           preview_analysis_storage_path: previewStoragePath,
           preview_analysis_bucket_name: analysisBucket.name,
           preview_analysis_file_name: previewFileName,
-          preview_output_prefix: normalizePrefix(AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX),
+          preview_output_prefix: normalizePrefix(
+            AI_ALIGNMENT_PREVIEW_OUTPUT_PREFIX,
+          ),
           preview_output_path: null,
           preview_output_file_name: null,
           preview_output_updated_at: admin.firestore.FieldValue.delete(),
           preview_analysis_status: "queued",
           preview_analysis_operation_name: null,
           preview_analysis_error: null,
-          preview_analysis_updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          preview_analysis_updated_at:
+            admin.firestore.FieldValue.serverTimestamp(),
           preview_requested_by: req.user.email || null,
           preview_requested_at: admin.firestore.FieldValue.serverTimestamp(),
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -7524,7 +8000,8 @@ app.post(
           preview_analysis_status: analysis.status,
           preview_analysis_operation_name: analysis.operationName || null,
           preview_analysis_error: analysis.error || null,
-          preview_analysis_updated_at: admin.firestore.FieldValue.serverTimestamp(),
+          preview_analysis_updated_at:
+            admin.firestore.FieldValue.serverTimestamp(),
         },
         { merge: true },
       );
@@ -7552,11 +8029,16 @@ app.post(
             : "Draft mapping preview could not be started.",
       });
     } catch (error) {
-      if (error?.code === "empty-working-copy" || error?.code === "working-copy-too-large") {
-        return res.status(error.code === "working-copy-too-large" ? 413 : 400).json({
-          error: "Validation error",
-          message: error.message,
-        });
+      if (
+        error?.code === "empty-working-copy" ||
+        error?.code === "working-copy-too-large"
+      ) {
+        return res
+          .status(error.code === "working-copy-too-large" ? 413 : 400)
+          .json({
+            error: "Validation error",
+            message: error.message,
+          });
       }
       console.error("Error starting edited syllabus mapping preview:", error);
       res.status(500).json({
@@ -7582,7 +8064,8 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const suppliedText = typeof req.body?.text === "string" ? req.body.text : null;
+      const suppliedText =
+        typeof req.body?.text === "string" ? req.body.text : null;
       const customGeminiApiKey = getCustomGeminiApiKeyFromRequest(req);
       const documentRef = getDb().collection("Admin_Uploads").doc(id);
       const beforeSnapshot = await documentRef.get();
@@ -7608,7 +8091,8 @@ app.post(
         if (!editable.editable || !String(editable.text || "").trim()) {
           return res.status(400).json({
             error: "Validation error",
-            message: "No editable working copy is available for this upload yet.",
+            message:
+              "No editable working copy is available for this upload yet.",
           });
         }
         workingText = editable.text;
@@ -7622,7 +8106,8 @@ app.post(
         id,
         analysisFileName,
       );
-      const clearedDerivedData = await clearAdminUploadDerivedData(latestSnapshot);
+      const clearedDerivedData =
+        await clearAdminUploadDerivedData(latestSnapshot);
       const docxBuffer = buildMinimalDocxBuffer(workingText);
 
       await analysisBucket.file(analysisStoragePath).save(docxBuffer, {
@@ -7679,13 +8164,21 @@ app.post(
         message: "Analysis restarted from the saved working copy.",
       });
     } catch (error) {
-      if (error?.code === "empty-working-copy" || error?.code === "working-copy-too-large") {
-        return res.status(error.code === "working-copy-too-large" ? 413 : 400).json({
-          error: "Validation error",
-          message: error.message,
-        });
+      if (
+        error?.code === "empty-working-copy" ||
+        error?.code === "working-copy-too-large"
+      ) {
+        return res
+          .status(error.code === "working-copy-too-large" ? 413 : 400)
+          .json({
+            error: "Validation error",
+            message: error.message,
+          });
       }
-      console.error("Error rerunning admin upload analysis from working copy:", error);
+      console.error(
+        "Error rerunning admin upload analysis from working copy:",
+        error,
+      );
       res.status(500).json({
         error: "Rerun failed",
         message:
@@ -7709,7 +8202,8 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const suppliedText = typeof req.body?.text === "string" ? req.body.text : null;
+      const suppliedText =
+        typeof req.body?.text === "string" ? req.body.text : null;
       const customGeminiApiKey = getCustomGeminiApiKeyFromRequest(req);
       const documentRef = getDb().collection("Admin_Uploads").doc(id);
       const beforeSnapshot = await documentRef.get();
@@ -7735,7 +8229,8 @@ app.post(
         if (!editable.editable || !String(editable.text || "").trim()) {
           return res.status(400).json({
             error: "Validation error",
-            message: "No editable working copy is available for this upload yet.",
+            message:
+              "No editable working copy is available for this upload yet.",
           });
         }
         workingText = editable.text;
@@ -7766,13 +8261,19 @@ app.post(
         },
       });
 
-      const clearedDerivedData = await clearAdminUploadDerivedData(latestSnapshot);
+      const clearedDerivedData =
+        await clearAdminUploadDerivedData(latestSnapshot);
 
       if (oldStoragePath && oldStoragePath !== newStoragePath) {
         try {
-          await sourceBucket.file(oldStoragePath).delete({ ignoreNotFound: true });
+          await sourceBucket
+            .file(oldStoragePath)
+            .delete({ ignoreNotFound: true });
         } catch (deleteSourceError) {
-          console.error("Error deleting previous official source file:", deleteSourceError);
+          console.error(
+            "Error deleting previous official source file:",
+            deleteSourceError,
+          );
         }
       }
 
@@ -7793,7 +8294,8 @@ app.post(
           analysis_operation_name: null,
           analysis_error: null,
           analysis_updated_at: admin.firestore.FieldValue.serverTimestamp(),
-          promoted_from_working_copy_at: admin.firestore.FieldValue.serverTimestamp(),
+          promoted_from_working_copy_at:
+            admin.firestore.FieldValue.serverTimestamp(),
           promoted_from_working_copy_by: req.user.email || null,
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
           updated_by: req.user.email || null,
@@ -7825,14 +8327,20 @@ app.post(
         deletedOutputCount: clearedDerivedData.deletedOutputCount,
         deletedOutputPaths: clearedDerivedData.deletedOutputPaths,
         analysis,
-        message: "The edited working copy is now the official source file for this upload.",
+        message:
+          "The edited working copy is now the official source file for this upload.",
       });
     } catch (error) {
-      if (error?.code === "empty-working-copy" || error?.code === "working-copy-too-large") {
-        return res.status(error.code === "working-copy-too-large" ? 413 : 400).json({
-          error: "Validation error",
-          message: error.message,
-        });
+      if (
+        error?.code === "empty-working-copy" ||
+        error?.code === "working-copy-too-large"
+      ) {
+        return res
+          .status(error.code === "working-copy-too-large" ? 413 : 400)
+          .json({
+            error: "Validation error",
+            message: error.message,
+          });
       }
       console.error("Error promoting admin upload working copy:", error);
       res.status(500).json({
@@ -7850,57 +8358,73 @@ app.post(
  * @route GET /admin/uploads/:id/chunks
  * @access Private - requires admin role
  */
-app.get("/admin/uploads/:id/chunks", verifyToken, requireRole("admin"), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+app.get(
+  "/admin/uploads/:id/chunks",
+  verifyToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const documentSnapshot = await getDb()
+        .collection("Admin_Uploads")
+        .doc(id)
+        .get();
 
-    if (!documentSnapshot.exists) {
-      return res.status(404).json({
-        error: "Not found",
-        message: "Admin upload not found.",
-      });
-    }
+      if (!documentSnapshot.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Admin upload not found.",
+        });
+      }
 
-    const requestedChunkIds = String(req.query.ids || "")
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
-    const source = await downloadAdminUploadSource(documentSnapshot);
+      const requestedChunkIds = String(req.query.ids || "")
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      const source = await downloadAdminUploadSource(documentSnapshot);
 
-    if (source.extension !== "pdf") {
-      return res.json({
+      if (source.extension !== "pdf") {
+        return res.json({
+          success: true,
+          uploadId: id,
+          supported: false,
+          message:
+            "Chunk-to-page lookup is currently available for PDF uploads only.",
+          chunks: [],
+        });
+      }
+
+      const chunks = await buildPdfChunkLookup(
+        source.buffer,
+        requestedChunkIds,
+      );
+
+      res.json({
         success: true,
         uploadId: id,
-        supported: false,
-        message: "Chunk-to-page lookup is currently available for PDF uploads only.",
-        chunks: [],
+        supported: true,
+        message: null,
+        chunks,
+      });
+    } catch (error) {
+      if (
+        error?.code === "missing-storage-path" ||
+        error?.code === "storage-object-not-found"
+      ) {
+        return res.status(404).json({
+          error: "Not found",
+          message: error.message,
+        });
+      }
+      console.error("Error locating admin upload chunks:", error);
+      res.status(500).json({
+        error: "Chunk lookup failed",
+        message:
+          error?.message || "Unable to locate evidence chunks for this upload.",
       });
     }
-
-    const chunks = await buildPdfChunkLookup(source.buffer, requestedChunkIds);
-
-    res.json({
-      success: true,
-      uploadId: id,
-      supported: true,
-      message: null,
-      chunks,
-    });
-  } catch (error) {
-    if (error?.code === "missing-storage-path" || error?.code === "storage-object-not-found") {
-      return res.status(404).json({
-        error: "Not found",
-        message: error.message,
-      });
-    }
-    console.error("Error locating admin upload chunks:", error);
-    res.status(500).json({
-      error: "Chunk lookup failed",
-      message: error?.message || "Unable to locate evidence chunks for this upload.",
-    });
-  }
-});
+  },
+);
 
 /**
  * Delete an admin-uploaded syllabus, its Firestore record, and its AI output files.
@@ -7978,9 +8502,7 @@ app.post(
       const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
       const ids = Array.from(
         new Set(
-          rawIds
-            .map((value) => String(value || "").trim())
-            .filter(Boolean),
+          rawIds.map((value) => String(value || "").trim()).filter(Boolean),
         ),
       );
 
@@ -8005,7 +8527,10 @@ app.post(
       let rerunBucketName = "";
 
       for (const id of ids) {
-        const documentSnapshot = await getDb().collection("Admin_Uploads").doc(id).get();
+        const documentSnapshot = await getDb()
+          .collection("Admin_Uploads")
+          .doc(id)
+          .get();
         if (!documentSnapshot.exists) {
           notFoundIds.push(id);
           continue;
@@ -8040,9 +8565,12 @@ app.post(
         });
       }
 
-      const rerun = await triggerAiAlignmentRerunForRemainingUploads(rerunBucketName, {
-        customGeminiApiKey,
-      });
+      const rerun = await triggerAiAlignmentRerunForRemainingUploads(
+        rerunBucketName,
+        {
+          customGeminiApiKey,
+        },
+      );
 
       res.json({
         success: true,
@@ -8475,7 +9003,10 @@ app.post(
             analysis,
           });
         } catch (triggerError) {
-          console.error("Error triggering local admin upload analysis:", triggerError);
+          console.error(
+            "Error triggering local admin upload analysis:",
+            triggerError,
+          );
           return res.status(500).json({
             error: "Upload failed",
             message: triggerError?.message || "Unable to start local analysis.",
@@ -8502,18 +9033,20 @@ app.post(
         },
       });
 
-      const documentRef = await getDb().collection("Admin_Uploads").add({
-        file_name: fileName,
-        file_extension: extension,
-        mime_type: mimeType || null,
-        size_bytes: fileBuffer.length,
-        storage_path: storagePath,
-        bucket_name: bucket.name,
-        uploaded_by_uid: req.user.uid,
-        uploaded_by_email: req.user.email || null,
-        uploaded_at: admin.firestore.FieldValue.serverTimestamp(),
-        analysis_status: "queued",
-      });
+      const documentRef = await getDb()
+        .collection("Admin_Uploads")
+        .add({
+          file_name: fileName,
+          file_extension: extension,
+          mime_type: mimeType || null,
+          size_bytes: fileBuffer.length,
+          storage_path: storagePath,
+          bucket_name: bucket.name,
+          uploaded_by_uid: req.user.uid,
+          uploaded_by_email: req.user.email || null,
+          uploaded_at: admin.firestore.FieldValue.serverTimestamp(),
+          analysis_status: "queued",
+        });
 
       let analysis = {
         status: "queued",
@@ -8638,7 +9171,9 @@ export const reconcileAiAlignmentOutput = aiAlignmentOutputStorageBuilder
     return null;
   });
 
-export const api = functions.runWith({ secrets: ["GEMINI"] }).https.onRequest(app);
+export const api = functions
+  .runWith({ secrets: ["GEMINI"] })
+  .https.onRequest(app);
 
 // Export Express app for testing
 export { app as _testApp };

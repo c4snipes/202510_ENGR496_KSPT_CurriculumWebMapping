@@ -48,10 +48,27 @@ vi.mock("firebase-functions/v1", () => {
       }
     },
   };
+
+  const storageBucket = {
+    object: vi.fn(() => ({
+      onFinalize: vi.fn((handler) => handler),
+    })),
+  };
+
+  const storage = {
+    object: vi.fn(() => ({
+      onFinalize: vi.fn((handler) => handler),
+    })),
+    bucket: vi.fn(() => storageBucket),
+  };
+
+  const region = vi.fn(() => ({ storage }));
+
   return {
-    default: { runWith: vi.fn(() => ({ https: h })), https: h },
+    default: { runWith: vi.fn(() => ({ https: h })), https: h, region },
     runWith: vi.fn(() => ({ https: h })),
     https: h,
+    region,
   };
 });
 vi.mock("firebase-functions/params", () => ({
@@ -122,7 +139,15 @@ describe("GET endpoints", () => {
     "/client_mappings",
     "/course_objectives",
   ])("%s returns data", async (path) => {
-    mockGet.mockResolvedValueOnce(snap([{ id: "d1", name: "test" }]));
+    if (path === "/capte_standards_v2") {
+      const emptySnap = snap([]);
+      mockGet
+        .mockResolvedValueOnce(emptySnap)
+        .mockResolvedValueOnce(emptySnap)
+        .mockResolvedValueOnce(snap([{ id: "d1", name: "test" }]));
+    } else {
+      mockGet.mockResolvedValueOnce(snap([{ id: "d1", name: "test" }]));
+    }
     const res = await request(app).get(path);
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
@@ -191,10 +216,12 @@ describe("DELETE /client_mappings/:id", () => {
 
 describe("POST /courses", () => {
   test("creates with valid data", async () => {
+    mockGet.mockResolvedValueOnce(snap([]));
     mockAdd.mockResolvedValueOnce({ id: "c1" });
     const res = await auth(request(app).post("/courses")).send({
       CourseID: "PT701",
       CourseName: "Research",
+      Year: 1,
     });
     expect(res.status).toBe(201);
   });

@@ -126,6 +126,18 @@ service cloud.firestore {
       allow write: if isAuthenticated() && request.auth.uid == userId;
     }
 
+    /**
+     * Admin Uploads Config Collection
+     * Client uses: collection("Admin_Uploads") doc "user_manual_config"
+     * Tracks the currently active user manual PDF path in Storage.
+     * - Read: All authenticated users (Shell.svelte fetches the active URL)
+     * - Write: Admins only (upload/promote/delete from DataEditor)
+     */
+    match /Admin_Uploads/{docId} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+
     // ========================================================================
     // DEFAULT DENY
     // ========================================================================

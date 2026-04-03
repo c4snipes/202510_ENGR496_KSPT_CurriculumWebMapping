@@ -66,6 +66,8 @@ export interface Course {
 	Timeline?: string;
 	Year?: number | null;
 	year?: number | null;
+	CatalogYear?: string | null;
+	catalog_year?: string | null;
 	Objectives: CourseObjective[];
 }
 
@@ -76,6 +78,8 @@ export interface ClientMapping {
 	CourseName?: string;
 	Year?: number | null;
 	year?: number | null;
+	CatalogYear?: string | null;
+	catalog_year?: string | null;
 	Objectives: CourseObjective[];
 }
 
@@ -134,7 +138,7 @@ export interface AuthMeResponse {
 }
 
 /** Valid user statuses from PUT /users/:uid/status */
-export type UserStatus = 'active' | 'inactive' | 'suspended' | 'pending';
+export type UserStatus = 'active' | 'inactive';
 
 // ── Audit Types ──
 
@@ -205,12 +209,7 @@ export interface AdminAiMappingChunkResponse {
 	chunks: AdminAiMappingChunkDetail[];
 }
 
-export type AdminAiMappingSourcePreviewViewerType =
-	| 'pdf'
-	| 'html'
-	| 'text'
-	| 'csv'
-	| 'unsupported';
+export type AdminAiMappingSourcePreviewViewerType = 'pdf' | 'html' | 'text' | 'csv' | 'unsupported';
 
 export interface AdminAiMappingSourcePreviewResponse {
 	success: boolean;
