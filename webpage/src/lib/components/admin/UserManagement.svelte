@@ -24,7 +24,7 @@
 
 	interface User {
 		uid: string;
-		email: string;
+		email?: string;
 		displayName?: string;
 		role: 'admin' | 'viewer';
 		status: 'active' | 'inactive';
@@ -62,9 +62,11 @@
 	// Derived values using Svelte 5 runes
 	const filteredUsers = $derived(
 		users.filter((user) => {
+			const normalizedQuery = searchQuery.toLowerCase();
+			const emailText = String(user.email || '').toLowerCase();
+			const displayNameText = String(user.displayName || '').toLowerCase();
 			const matchesSearch =
-				user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-				user.displayName?.toLowerCase().includes(searchQuery.toLowerCase());
+				emailText.includes(normalizedQuery) || displayNameText.includes(normalizedQuery);
 			const matchesRole = filterRole === 'all' || user.role === filterRole;
 			return matchesSearch && matchesRole;
 		})
@@ -116,6 +118,10 @@
 		selectedRole = user.role;
 	}
 
+	function getUserLabel(user: Pick<User, 'email' | 'displayName' | 'uid'>): string {
+		return String(user.email || user.displayName || user.uid || 'this user');
+	}
+
 	function cancelEditing() {
 		editingUserId = null;
 	}
@@ -141,7 +147,7 @@
 	showAddUserModal = true;
 }
 
-async function submitAddUser() {
+	async function submitAddUser() {
 	if (!addUserForm.email.trim()) { addUserError = 'Email is required'; return; }
 	try {
 		const data = await fetchFromAPI<{ user: User }>('/admin/users', {
@@ -149,7 +155,7 @@ async function submitAddUser() {
 			body: JSON.stringify({ email: addUserForm.email.trim(), role: addUserForm.role }),
 		});
 		users = [data.user, ...users];
-		toast.success(`User ${data.user.email} created`);
+		toast.success(`User ${getUserLabel(data.user)} created`);
 		showAddUserModal = false;
 	} catch (err) {
 		addUserError = err instanceof Error ? err.message : 'Failed to create user';
@@ -171,8 +177,8 @@ async function submitAddUser() {
 			);
 
 			editingUserId = null;
-			logger.info(`Updated role for ${confirmingUser.email} to ${confirmingRole}`);
-			toast.success(`Successfully updated role for ${confirmingUser.email} to ${confirmingRole}`);
+			logger.info(`Updated role for ${getUserLabel(confirmingUser)} to ${confirmingRole}`);
+			toast.success(`Successfully updated role for ${getUserLabel(confirmingUser)} to ${confirmingRole}`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to update role';
 			toast.error(message);
@@ -193,7 +199,7 @@ async function submitAddUser() {
 
 		if (
 			!confirm(
-				`Are you sure you want to delete user ${user.email}?\n\nThis action cannot be undone!`
+				`Are you sure you want to delete user ${getUserLabel(user)}?\n\nThis action cannot be undone!`
 			)
 		) {
 			return;
@@ -205,9 +211,9 @@ async function submitAddUser() {
 
 			// Remove from local state
 			users = users.filter((u) => u.uid !== user.uid);
-			logger.info(`Deleted user ${user.email}`);
+			logger.info(`Deleted user ${getUserLabel(user)}`);
 
-			toast.success(`Successfully deleted user ${user.email}`);
+			toast.success(`Successfully deleted user ${getUserLabel(user)}`);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Failed to delete user';
 			toast.error(message);
@@ -312,7 +318,7 @@ async function submitAddUser() {
 							</Table.Cell>
 
 							<!-- Email -->
-							<Table.Cell class="text-muted-foreground">{user.email}</Table.Cell>
+							<Table.Cell class="text-muted-foreground">{user.email || 'No email'}</Table.Cell>
 
 							<!-- Role -->
 							<Table.Cell>
@@ -464,7 +470,7 @@ async function submitAddUser() {
 			<div class="confirm-dialog">
 				<h3>Confirm Role Change</h3>
 				<p>
-					Change <strong>{confirmingUser.email}</strong> from
+					Change <strong>{getUserLabel(confirmingUser)}</strong> from
 					<span class="role-badge {getRoleBadgeClass(confirmingUser.role)}">{confirmingUser.role}</span>
 					to
 					<span class="role-badge {getRoleBadgeClass(confirmingRole)}">{confirmingRole}</span>?
