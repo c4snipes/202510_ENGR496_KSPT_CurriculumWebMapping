@@ -125,12 +125,40 @@ const AI_ALIGNMENT_INPUT_PREFIX =
 const AI_ALIGNMENT_OUTPUT_PREFIX =
   process.env.AI_ALIGNMENT_OUTPUT_PREFIX || "ai_alignment/outputs";
 const CUSTOM_GEMINI_API_KEY_HEADER = "x-gemini-api-key";
+const COURSE_OBJECTIVE_BULK_RERUN_MODEL =
+  process.env.COURSE_OBJECTIVE_BULK_RERUN_MODEL || "gemini-2.5-flash-lite";
 const wordExtractor = new WordExtractor();
 
 const objectiveCache = createTTLCache(OBJECTIVE_TTL_MS);
 const standardCache = createTTLCache(STANDARD_TTL_MS);
 const GEMINI = defineSecret("GEMINI");
 let _pdfParse = null;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isGeminiRateLimitError(err) {
+  const message = String(err?.message || err || "").toLowerCase();
+  return (
+    message.includes("429") ||
+    message.includes("resource_exhausted") ||
+    message.includes("rate limit") ||
+    message.includes("quota")
+  );
+}
+
+function isGeminiTemporaryUnavailableError(err) {
+  const message = String(err?.message || err || "").toLowerCase();
+  return (
+    message.includes("503") ||
+    message.includes("service unavailable") ||
+    message.includes("high demand") ||
+    message.includes("temporarily unavailable") ||
+    message.includes("try again later")
+  );
+}
+
 async function getPdfParse() {
   if (_pdfParse) return _pdfParse;
   const mod = await import("pdf-parse");
@@ -1218,6 +1246,57 @@ function normalizeSyllabyCourseName(value = "", fallback = null) {
   return normalized || fallback || null;
 }
 
+function normalizeProgramYear(value = null, fallback = null) {
+  if (value === null || value === undefined || String(value).trim() === "") {
+    return fallback ?? null;
+  }
+
+  const normalized = String(value).trim().toLowerCase();
+  const parsed = Number.parseInt(normalized.replace(/[^\d]/g, ""), 10);
+
+  if (!Number.isNaN(parsed) && [1, 2, 3].includes(parsed)) {
+    return parsed;
+  }
+
+  if (/\bfirst\b/.test(normalized)) return 1;
+  if (/\bsecond\b/.test(normalized)) return 2;
+  if (/\bthird\b/.test(normalized)) return 3;
+
+  return fallback ?? null;
+}
+
+async function findRegisteredCourseRecordByCourseId(courseId = "") {
+  const normalizedCourseId = normalizeSyllabyCourseId(courseId, null);
+  if (!normalizedCourseId) {
+    return null;
+  }
+
+  const snapshot = await getDb().collection("Courses_Objectives").get();
+
+  for (const doc of snapshot.docs) {
+    const data = doc.data() || {};
+    const storedCourseId = normalizeSyllabyCourseId(
+      data.CourseID || data.course_id || doc.id,
+      null,
+    );
+
+    if (storedCourseId !== normalizedCourseId) {
+      continue;
+    }
+
+    return {
+      id: doc.id,
+      ...data,
+      CourseID: storedCourseId,
+      CourseName: normalizeSyllabyCourseName(data.CourseName, null),
+      Timeline: normalizeSyllabySemester(data.Timeline, null),
+      Year: normalizeProgramYear(data.Year, null),
+    };
+  }
+
+  return null;
+}
+
 function normalizeSyllabySemester(value = "", fallback = null) {
   const normalized = normalizeSyllabyCourseText(value).toLowerCase();
   if (!normalized) return fallback || null;
@@ -1482,6 +1561,10 @@ function buildSyllabyClientObjectives(matchedStandards = []) {
 function buildApprovedSyllabyClientMappingDoc(approvalId, approvalData = {}) {
   const identity = getStoredSyllabyCourseIdentity(approvalData);
   const matchedStandards = normalizeAiMatchedStandards(approvalData.matched_standards);
+  const programYear = normalizeProgramYear(
+    approvalData.year ?? approvalData.Year,
+    null,
+  );
   const semester = normalizeSyllabySemester(
     approvalData.semester || approvalData.Timeline,
     deriveSyllabySemesterFromText(
@@ -1498,6 +1581,8 @@ function buildApprovedSyllabyClientMappingDoc(approvalId, approvalData = {}) {
     SectionID: identity.SectionID,
     CourseName: identity.CourseName,
     Timeline: semester,
+    Year: programYear,
+    year: programYear,
     semester,
     Objectives: buildSyllabyClientObjectives(matchedStandards),
     matched_standards: matchedStandards,
@@ -1583,6 +1668,7 @@ function serializeSyllabyApprovalSnapshot(snapshot) {
     courseId: identity.CourseID || null,
     sectionId: identity.SectionID || null,
     courseName: identity.CourseName || null,
+    year: normalizeProgramYear(data.year ?? data.Year, null),
     semester: semester || null,
     reviewStatus: normalizeSyllabyReviewStatus(data.review_status),
     matchedStandards: normalizeAiMatchedStandards(data.matched_standards),
@@ -3132,6 +3218,8 @@ app.get("/client_mappings_syllaby", optionalAuth, async (req, res) => {
         CourseID: identity.CourseID,
         SectionID: identity.SectionID,
         CourseName: identity.CourseName,
+        Year: normalizeProgramYear(raw.Year ?? raw.year, null),
+        year: normalizeProgramYear(raw.Year ?? raw.year, null),
         Timeline: semester,
         semester,
       };
@@ -3306,19 +3394,34 @@ app.post(
   auditLog("create", "Courses_Objectives"),
   async (req, res) => {
     try {
-      const { CourseID, CourseName, Timeline, Objectives = [] } = req.body;
+      const { CourseID, CourseName, Timeline, Year, Objectives = [] } = req.body;
+      const normalizedCourseId = normalizeSyllabyCourseId(CourseID, null);
+      const normalizedCourseName = normalizeSyllabyCourseName(CourseName, null);
+      const normalizedYear = normalizeProgramYear(Year, null);
 
-      if (!CourseID || !CourseName) {
+      if (!normalizedCourseId || !normalizedCourseName || !normalizedYear) {
         return res.status(400).json({
           error: "Validation error",
-          message: "CourseID and CourseName are required",
+          message: "CourseID, CourseName, and Year (1, 2, or 3) are required",
+        });
+      }
+
+      const existingCourse = await findRegisteredCourseRecordByCourseId(
+        normalizedCourseId,
+      );
+
+      if (existingCourse) {
+        return res.status(409).json({
+          error: "Duplicate course",
+          message: `A course with code ${normalizedCourseId} is already registered.`,
         });
       }
 
       const courseData = {
-        CourseID,
-        CourseName,
-        Timeline: Timeline || null,
+        CourseID: normalizedCourseId,
+        CourseName: normalizedCourseName,
+        Timeline: normalizeSyllabySemester(Timeline, Timeline || null),
+        Year: normalizedYear,
         Objectives: Array.isArray(Objectives) ? Objectives : [],
         created_at: admin.firestore.FieldValue.serverTimestamp(),
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -3357,7 +3460,7 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const { CourseID, CourseName, Timeline, Objectives } = req.body;
+      const { CourseID, CourseName, Timeline, Year, Objectives } = req.body;
 
       const docRef = getDb().collection("Courses_Objectives").doc(id);
       const doc = await docRef.get();
@@ -3374,9 +3477,44 @@ app.put(
         updated_by: req.user.email,
       };
 
-      if (CourseID !== undefined) updateData.CourseID = CourseID;
-      if (CourseName !== undefined) updateData.CourseName = CourseName;
-      if (Timeline !== undefined) updateData.Timeline = Timeline;
+      if (CourseID !== undefined) {
+        const normalizedCourseId = normalizeSyllabyCourseId(
+          CourseID,
+          doc.data()?.CourseID || null,
+        );
+        const existingCourse = normalizedCourseId
+          ? await findRegisteredCourseRecordByCourseId(normalizedCourseId)
+          : null;
+
+        if (existingCourse && existingCourse.id !== id) {
+          return res.status(409).json({
+            error: "Duplicate course",
+            message: `A course with code ${normalizedCourseId} is already registered.`,
+          });
+        }
+
+        updateData.CourseID = normalizedCourseId;
+      }
+      if (CourseName !== undefined)
+        updateData.CourseName = normalizeSyllabyCourseName(
+          CourseName,
+          doc.data()?.CourseName || null,
+        );
+      if (Timeline !== undefined)
+        updateData.Timeline = normalizeSyllabySemester(
+          Timeline,
+          Timeline || null,
+        );
+      if (Year !== undefined) {
+        const normalizedYear = normalizeProgramYear(Year, null);
+        if (!normalizedYear) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: "Year must be 1, 2, or 3",
+          });
+        }
+        updateData.Year = normalizedYear;
+      }
       if (Objectives !== undefined)
         updateData.Objectives = Array.isArray(Objectives) ? Objectives : [];
 
@@ -3503,23 +3641,62 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
     const shouldRemapAll = options.remapAll === true;
     const shouldRemapAny = shouldRemapAll || remapIndexes.size > 0;
     const standards = shouldRemapAny ? await getCapteStandardsForMapping() : [];
+    const remapModel = String(options.remapModel || "").trim();
+    const preserveExistingMappingsOnFailure = options.preserveExistingMappingsOnFailure !== false;
+    const retryRateLimits = options.retryRateLimits !== false;
+    const rateLimitRetryDelaysMs = Array.isArray(options.rateLimitRetryDelaysMs) ?
+      options.rateLimitRetryDelaysMs
+        .map((value) => Number.parseInt(String(value), 10))
+        .filter((value) => Number.isInteger(value) && value > 0) :
+      [6000, 12000];
+    const stopAfterRateLimitFailure = options.stopAfterRateLimitFailure === true;
 
     let remappedCount = 0;
     let remapFailedCount = 0;
+    let rateLimitFailures = 0;
+    let stoppedDueToRateLimit = false;
+    const failedObjectives = [];
 
     // Merge: preserve CAPTEStandards on unchanged objectives and rerun AI when requested.
     const merged = [];
     for (let index = 0; index < nextObjectives.length; index += 1) {
       const obj = nextObjectives[index];
-      let mappedCodes = byDesc.get(obj.Description) || obj.CAPTEStandards || [];
+      const preservedCodes = byDesc.get(obj.Description) || obj.CAPTEStandards || [];
+      let mappedCodes = preservedCodes;
       const shouldRemapThisObjective = shouldRemapAll || remapIndexes.has(index);
+      let stopAfterThisObjective = false;
 
       if (shouldRemapThisObjective && obj.Description) {
         if (standards.length > 0) {
           try {
-            const aiResult = await runGeminiMapping(obj.Description, standards, {
-              customGeminiApiKey: String(options.customGeminiApiKey || "").trim(),
-            });
+            let aiResult = null;
+            let rateLimitRetryIndex = -1;
+
+            while (true) {
+              try {
+                aiResult = await runGeminiMapping(obj.Description, standards, {
+                  customGeminiApiKey: String(options.customGeminiApiKey || "").trim(),
+                  model: remapModel,
+                });
+                break;
+              } catch (err) {
+                if (!retryRateLimits || !isGeminiRateLimitError(err)) {
+                  throw err;
+                }
+
+                if (rateLimitRetryIndex >= rateLimitRetryDelaysMs.length - 1) {
+                  throw err;
+                }
+
+                rateLimitRetryIndex += 1;
+                const waitMs = rateLimitRetryDelaysMs[rateLimitRetryIndex];
+                console.warn(
+                  `⚠️ Rate limited while remapping ${courseCode} objective ${index + 1}; retrying in ${waitMs}ms`,
+                );
+                await sleep(waitMs);
+              }
+            }
+
             const standard = resolveMappedStandard(aiResult, standards);
             mappedCodes = standard?.objective_code || aiResult.standard_code ?
               [standard?.objective_code || aiResult.standard_code].filter(Boolean) :
@@ -3527,7 +3704,22 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
             remappedCount += 1;
           } catch (err) {
             remapFailedCount += 1;
-            mappedCodes = [];
+            const wasRateLimited = isGeminiRateLimitError(err);
+            if (wasRateLimited) {
+              rateLimitFailures += 1;
+              if (stopAfterRateLimitFailure) {
+                stoppedDueToRateLimit = true;
+                stopAfterThisObjective = true;
+              }
+            }
+            mappedCodes = preserveExistingMappingsOnFailure ? preservedCodes : [];
+            failedObjectives.push({
+              objective_number: index + 1,
+              objective_text: obj.Description,
+              message: String(err?.message || err || "Objective remap failed"),
+              rate_limited: wasRateLimited,
+              preserved_existing_on_failure: preserveExistingMappingsOnFailure,
+            });
             console.warn(
               `⚠️ Objective remap failed for ${courseCode} objective ${index + 1}:`,
               err.message,
@@ -3548,11 +3740,34 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
           ),
         ),
       });
+
+      if (stopAfterThisObjective) {
+        for (let remainingIndex = index + 1; remainingIndex < nextObjectives.length; remainingIndex += 1) {
+          const remainingObjective = nextObjectives[remainingIndex];
+          const remainingPreservedCodes =
+            byDesc.get(remainingObjective.Description) ||
+            remainingObjective.CAPTEStandards ||
+            [];
+
+          merged.push({
+            Description: remainingObjective.Description,
+            CAPTEStandards: Array.from(
+              new Set(
+                (Array.isArray(remainingPreservedCodes) ? remainingPreservedCodes : [])
+                  .map((code) => String(code || "").trim())
+                  .filter(Boolean),
+              ),
+            ),
+          });
+        }
+        break;
+      }
     }
 
     const payload = {
       CourseID: courseCode,
       CourseName: courseData.CourseName || null,
+      Year: normalizeProgramYear(courseData.Year, null),
       Objectives: merged,
       updated_at: admin.firestore.FieldValue.serverTimestamp(),
       updated_by: userEmail,
@@ -3576,6 +3791,10 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
       objective_count: merged.length,
       remapped: remappedCount,
       remap_failed: remapFailedCount,
+      failed_objectives: failedObjectives,
+      rate_limit_failures: rateLimitFailures,
+      stopped_due_to_rate_limit: stoppedDueToRateLimit,
+      preserved_existing_on_failure: preserveExistingMappingsOnFailure,
       created_mapping: !cmDoc,
     };
   } catch (err) {
@@ -3584,6 +3803,10 @@ async function syncObjectivesToClientMappings(courseId, newObjectives, userEmail
       objective_count: 0,
       remapped: 0,
       remap_failed: 0,
+      failed_objectives: [],
+      rate_limit_failures: 0,
+      stopped_due_to_rate_limit: false,
+      preserved_existing_on_failure: false,
       created_mapping: false,
       error: err.message,
     };
@@ -3847,6 +4070,96 @@ app.delete(
 );
 
 /**
+ * Rerun AI remapping for every objective in a single course.
+ * @route POST /courses/:courseId/rerun-analysis
+ * @access Private - requires admin role
+ */
+app.post(
+  "/courses/:courseId/rerun-analysis",
+  verifyToken,
+  requireRole("admin"),
+  auditLog("update", "Client_Mappings"),
+  async (req, res) => {
+    try {
+      const { courseId } = req.params;
+      const customGeminiApiKey = getCustomGeminiApiKeyFromRequest(req);
+
+      if (!courseId) {
+        return res.status(400).json({
+          error: "Validation error",
+          message: "courseId is required",
+        });
+      }
+
+      const standards = await getCapteStandardsForMapping();
+      if (!standards.length) {
+        return res.status(409).json({
+          error: "Missing CAPTE standards",
+          message: "No CAPTE standards are available for course-objective analysis right now.",
+        });
+      }
+
+      const courseRef = getDb().collection("Courses_Objectives").doc(courseId);
+      const courseDoc = await courseRef.get();
+
+      if (!courseDoc.exists) {
+        return res.status(404).json({
+          error: "Not found",
+          message: "Course not found",
+        });
+      }
+
+      const courseData = courseDoc.data() || {};
+      const objectives = normalizeEmbeddedObjectives(courseData.Objectives);
+
+      const syncSummary = await syncObjectivesToClientMappings(
+        courseId,
+        objectives,
+        req.user.email,
+        {
+          remapAll: true,
+          customGeminiApiKey,
+          remapModel: COURSE_OBJECTIVE_BULK_RERUN_MODEL,
+          retryRateLimits: true,
+          rateLimitRetryDelaysMs: [6000, 12000],
+          stopAfterRateLimitFailure: true,
+          preserveExistingMappingsOnFailure: true,
+        },
+      );
+
+      objectiveCache.clear();
+
+      console.log(
+        `✅ Reran objective analysis for ${courseData.CourseID || courseId} by ${req.user.email}`,
+      );
+
+      res.json({
+        success: true,
+        message: "Course objective analysis reran successfully",
+        course_id: courseData.CourseID || courseId,
+        summary: {
+          objectives_processed: objectives.length,
+          remapped: syncSummary.remapped || 0,
+          remap_failed: syncSummary.remap_failed || 0,
+          model_used: COURSE_OBJECTIVE_BULK_RERUN_MODEL,
+          rate_limit_failures: syncSummary.rate_limit_failures || 0,
+          stopped_due_to_rate_limit: syncSummary.stopped_due_to_rate_limit || false,
+          preserved_existing_on_failure:
+            syncSummary.preserved_existing_on_failure !== false,
+          created_mapping: syncSummary.created_mapping || false,
+        },
+      });
+    } catch (err) {
+      console.error("Error rerunning course objective analysis:", err);
+      res.status(500).json({
+        error: err.message,
+        message: "Unable to rerun course objective analysis right now.",
+      });
+    }
+  },
+);
+
+/**
  * Bulk import courses and objectives from CSV-transformed payload
  * @route POST /courses/import-csv
  * @access Private - requires admin role
@@ -3882,17 +4195,13 @@ app.post(
           rawCourse?.Timeline ?? rawCourse?.semester ?? "",
         ).trim();
         const yearRaw = rawCourse?.Year ?? rawCourse?.year ?? "";
-        let year = null;
+        const year = normalizeProgramYear(yearRaw, null);
 
-        if (yearRaw !== null && yearRaw !== undefined && String(yearRaw).trim() !== "") {
-          const parsedYear = Number.parseInt(String(yearRaw), 10);
-          if (Number.isNaN(parsedYear)) {
-            return res.status(400).json({
-              error: "Validation error",
-              message: `Invalid Year at course index ${index}: ${yearRaw}`,
-            });
-          }
-          year = parsedYear;
+        if (!year) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: `Year must be 1, 2, or 3 at course index ${index}: ${yearRaw}`,
+          });
         }
 
         if (!courseId || !courseName) {
@@ -3944,6 +4253,28 @@ app.post(
         });
       }
 
+      const duplicateCourseIds = [];
+      for (const course of normalizedCourses) {
+        const existing = await getDb()
+          .collection("Courses_Objectives")
+          .doc(course.CourseID)
+          .get();
+        if (existing.exists) {
+          duplicateCourseIds.push(course.CourseID);
+        }
+      }
+
+      if (duplicateCourseIds.length > 0) {
+        const uniqueDuplicates = Array.from(new Set(duplicateCourseIds));
+        return res.status(409).json({
+          error: "Duplicate course codes",
+          message:
+            `These course codes already exist and were not imported: ${uniqueDuplicates.join(", ")}. ` +
+            "Use new course codes or edit the existing courses in Course Objectives Review.",
+          duplicate_course_ids: uniqueDuplicates,
+        });
+      }
+
       let batch = getDb().batch();
       let opsInBatch = 0;
       let createdCount = 0;
@@ -3956,7 +4287,6 @@ app.post(
         const docRef = getDb()
           .collection("Courses_Objectives")
           .doc(course.CourseID);
-        const existing = await docRef.get();
 
         const nowData = {
           ...course,
@@ -3966,17 +4296,12 @@ app.post(
           updated_by: req.user.email,
         };
 
-        if (existing.exists) {
-          batch.set(docRef, nowData, { merge: true });
-          updatedCount += 1;
-        } else {
-          batch.set(docRef, {
-            ...nowData,
-            created_at: admin.firestore.FieldValue.serverTimestamp(),
-            created_by: req.user.email,
-          });
-          createdCount += 1;
-        }
+        batch.set(docRef, {
+          ...nowData,
+          created_at: admin.firestore.FieldValue.serverTimestamp(),
+          created_by: req.user.email,
+        });
+        createdCount += 1;
 
         opsInBatch += 1;
 
@@ -4366,26 +4691,18 @@ async function getCapteStandardsForMapping() {
   }));
 }
 
-async function runGeminiMapping(objectiveText, standards, options = {}) {
-  const customGeminiApiKey = String(options.customGeminiApiKey || "").trim();
-  const apiKey = customGeminiApiKey || process.env.GEMINI;
-  if (!apiKey) {
-    throw new Error("GEMINI secret is not configured");
-  }
-  if (!Array.isArray(standards) || standards.length === 0) {
-    throw new Error("No CAPTE standards available for AI mapping");
-  }
-
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+function buildGeminiMappingPrompt(objectiveText, standards, options = {}) {
   const standardsContext = standards
     .map(
       (s) =>
         `- id: ${s.id}\n  code: ${s.objective_code}\n  text: ${s.objective_text}`,
     )
     .join("\n");
+  const retrySuffix = options.retryInvalidJson ?
+    "\n\nYour previous response was not valid JSON. Return ONLY strict JSON with double-quoted keys and values, no markdown fences, no commentary, and no trailing commas." :
+    "";
 
-  const prompt = `
+  return `
 You map course objectives to CAPTE standards.
 
 Choose the best single standard from the list below.
@@ -4401,19 +4718,92 @@ CAPTE standards:
 ${standardsContext}
 
 Course objective:
-${objectiveText}
+${objectiveText}${retrySuffix}
 `;
+}
 
-  const result = await model.generateContent(prompt);
-  const responseText = result.response.text();
-  const jsonText = sanitizeJsonResponse(responseText);
+async function runGeminiMapping(objectiveText, standards, options = {}) {
+  const customGeminiApiKey = String(options.customGeminiApiKey || "").trim();
+  const apiKey = customGeminiApiKey || process.env.GEMINI;
+  const modelName = String(options.model || "").trim() || "gemini-2.5-flash";
+  const maxInvalidJsonRetries = Number.isInteger(options.maxInvalidJsonRetries) ?
+    Math.max(0, options.maxInvalidJsonRetries) :
+    1;
+  const maxTemporaryUnavailableRetries =
+    Number.isInteger(options.maxTemporaryUnavailableRetries) ?
+      Math.max(0, options.maxTemporaryUnavailableRetries) :
+      1;
+  const temporaryUnavailableRetryDelayMs =
+    Number.isInteger(options.temporaryUnavailableRetryDelayMs) &&
+      options.temporaryUnavailableRetryDelayMs > 0 ?
+      options.temporaryUnavailableRetryDelayMs :
+      2500;
+  if (!apiKey) {
+    throw new Error("GEMINI secret is not configured");
+  }
+  if (!Array.isArray(standards) || standards.length === 0) {
+    throw new Error("No CAPTE standards available for AI mapping");
+  }
 
-  let parsed;
-  try {
-    parsed = JSON.parse(jsonText);
-  } catch (err) {
-    console.error("Gemini raw output:", responseText);
-    throw new Error("Gemini returned invalid JSON");
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({
+    model: modelName,
+    generationConfig: {
+      responseMimeType: "application/json",
+    },
+  });
+
+  let parsed = null;
+  let lastResponseText = "";
+
+  for (let attempt = 0; attempt <= maxInvalidJsonRetries; attempt += 1) {
+    const prompt = buildGeminiMappingPrompt(objectiveText, standards, {
+      retryInvalidJson: attempt > 0,
+    });
+    let result = null;
+
+    for (
+      let serviceAttempt = 0;
+      serviceAttempt <= maxTemporaryUnavailableRetries;
+      serviceAttempt += 1
+    ) {
+      try {
+        result = await model.generateContent(prompt);
+        break;
+      } catch (err) {
+        if (
+          !isGeminiTemporaryUnavailableError(err) ||
+          serviceAttempt >= maxTemporaryUnavailableRetries
+        ) {
+          throw err;
+        }
+
+        const waitMs =
+          temporaryUnavailableRetryDelayMs * Math.max(1, serviceAttempt + 1);
+        console.warn(
+          `⚠️ Gemini service temporarily unavailable for objective remap; retrying in ${waitMs}ms (attempt ${serviceAttempt + 2}/${maxTemporaryUnavailableRetries + 1})`,
+        );
+        await sleep(waitMs);
+      }
+    }
+
+    lastResponseText = result?.response?.text?.() || "";
+    const jsonText = sanitizeJsonResponse(lastResponseText);
+
+    try {
+      parsed = JSON.parse(jsonText);
+      break;
+    } catch (err) {
+      if (attempt < maxInvalidJsonRetries) {
+        console.warn(
+          `⚠️ Gemini returned invalid JSON for objective remap; retrying once with stricter JSON instructions (attempt ${attempt + 2}/${maxInvalidJsonRetries + 1})`,
+        );
+        continue;
+      }
+
+      console.error("Gemini raw output:", lastResponseText);
+      throw new Error("Gemini returned invalid JSON");
+    }
   }
 
   return {
@@ -4421,7 +4811,7 @@ ${objectiveText}
     standard_code: String(parsed.standard_code || "").trim(),
     confidence: normalizeConfidence(parsed.confidence),
     rationale: String(parsed.rationale || "").trim(),
-    model: "gemini-2.5-flash",
+    model: modelName,
     prompt_version: "v2",
   };
 }
@@ -5056,6 +5446,10 @@ app.put(
         req.body?.matched_standards,
       );
       const currentData = beforeSnapshot.data() || {};
+      const programYear = normalizeProgramYear(
+        req.body?.year,
+        currentData.year ?? currentData.Year ?? null,
+      );
       const identityFallback = getStoredSyllabyCourseIdentity(currentData);
       const courseId = normalizeSyllabyCourseId(
         req.body?.course_id,
@@ -5092,6 +5486,7 @@ app.put(
           course_id: courseId,
           section_id: sectionId,
           course_name: courseName,
+          year: programYear,
           semester: semester || null,
           matched_standards: matchedStandards,
           review_status: SYLLABY_REVIEW_PENDING,
@@ -5159,8 +5554,66 @@ app.post(
         });
       }
 
+      const currentData = beforeSnapshot.data() || {};
+      const storedIdentity = getStoredSyllabyCourseIdentity(currentData);
+      const requestedCourseId = normalizeSyllabyCourseId(
+        req.body?.course_id,
+        storedIdentity.CourseID,
+      );
+
+      if (!requestedCourseId) {
+        return res.status(400).json({
+          error: "Course required",
+          message:
+            "Choose which registered course this syllabus should save to before approving it.",
+        });
+      }
+
+      const registeredCourse = await findRegisteredCourseRecordByCourseId(
+        requestedCourseId,
+      );
+
+      if (!registeredCourse) {
+        return res.status(409).json({
+          error: "Course not registered",
+          message: `Register ${requestedCourseId} first, then approve this syllabus mapping.`,
+        });
+      }
+
+      const courseId = registeredCourse.CourseID || requestedCourseId;
+      const programYear = normalizeProgramYear(
+        registeredCourse.Year ?? registeredCourse.year,
+        null,
+      );
+
+      if (!programYear) {
+        return res.status(409).json({
+          error: "Course year required",
+          message: `Update ${courseId} with Program Year 1, 2, or 3 before approving this syllabus mapping.`,
+        });
+      }
+
+      const courseName = normalizeSyllabyCourseName(
+        req.body?.course_name,
+        registeredCourse.CourseName || storedIdentity.CourseName,
+      );
+      const sectionId = normalizeSyllabySectionId(
+        req.body?.section_id,
+        storedIdentity.SectionID || courseId,
+      );
+      const semester = normalizeSyllabySemester(
+        req.body?.semester,
+        currentData.semester || registeredCourse.Timeline || null,
+      );
+
       await approvalRef.set(
         {
+          course_id: courseId,
+          section_id: sectionId || courseId,
+          course_name: courseName || registeredCourse.CourseName || null,
+          year: programYear,
+          semester: semester || null,
+          linked_course_record_id: registeredCourse.id,
           review_status: SYLLABY_REVIEW_APPROVED,
           reviewed_at: admin.firestore.FieldValue.serverTimestamp(),
           reviewed_by: req.user.email || null,

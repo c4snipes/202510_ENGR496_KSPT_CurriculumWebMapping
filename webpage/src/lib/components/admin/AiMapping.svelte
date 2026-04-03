@@ -23,6 +23,7 @@
 	const MAX_SOURCE_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 	const STALE_ANALYSIS_THRESHOLD_MS = 5 * 60 * 1000;
 	const ACTIVE_ANALYSIS_POLL_INTERVAL_MS = 15000;
+	const PROGRAM_YEAR_OPTIONS = [1, 2, 3] as const;
 
 	type ReviewFilter = 'pending' | 'approved' | 'denied' | 'all';
 	type SourceViewerMode = AdminAiMappingSourcePreviewViewerType | null;
@@ -31,7 +32,23 @@
 		sectionId: string;
 		courseName: string;
 		semester: string;
+		programYear: string;
 	};
+	type RegisteredCourseOption = {
+		id: string;
+		courseId: string;
+		courseName: string;
+		timeline: string;
+		year: number | null;
+		objectivesCount: number;
+	};
+	let {
+		focusUploadId = null,
+		focusReviewFilter = null
+	}: {
+		focusUploadId?: string | null;
+		focusReviewFilter?: ReviewFilter | null;
+	} = $props();
 
 	let loading = $state(true);
 	let refreshing = $state(false);
@@ -62,6 +79,11 @@
 	let editingReviewUploadId = $state<string | null>(null);
 	let reviewFilter = $state<ReviewFilter>('pending');
 	let uploads = $state<AdminAiMappingUpload[]>([]);
+	let registeredCourses = $state<RegisteredCourseOption[]>([]);
+	let registeredCoursesError = $state<string | null>(null);
+	let loadingRegisteredCourses = $state(false);
+	let registeringCourseUploadId = $state<string | null>(null);
+	let linkedCourseSelectionByUploadId = $state<Record<string, string>>({});
 	let selectedUploadId = $state<string | null>(null);
 	let batchSelectedUploadIds = $state<string[]>([]);
 	let capteStandards = $state<CAPTEStandard[]>([]);
@@ -89,7 +111,8 @@
 				courseId: '',
 				sectionId: '',
 				courseName: '',
-				semester: ''
+				semester: '',
+				programYear: ''
 			};
 		}
 
@@ -101,7 +124,8 @@
 			courseId: getUploadCourseId(selectedUpload),
 			sectionId: getUploadSectionId(selectedUpload),
 			courseName: getUploadCourseName(selectedUpload),
-			semester: getUploadSemester(selectedUpload)
+			semester: getUploadSemester(selectedUpload),
+			programYear: getUploadProgramYear(selectedUpload)
 		};
 	});
 	let matchedStandards = $derived.by(() => {
@@ -131,6 +155,36 @@
 	let allUploadsSelected = $derived(
 		visibleUploads.length > 0 && visibleUploads.every((upload) => batchSelectedUploadIds.includes(upload.id))
 	);
+	let registeredCourseMap = $derived.by(() => {
+		const byCode = new Map<string, RegisteredCourseOption>();
+		for (const course of registeredCourses) {
+			const key = normalizeCourseRegistryKey(course.courseId);
+			if (!key || byCode.has(key)) continue;
+			byCode.set(key, course);
+		}
+		return byCode;
+	});
+	let selectedRegisteredCourse = $derived.by(() => {
+		if (!selectedUpload) return null;
+		const explicitKey = normalizeCourseRegistryKey(linkedCourseSelectionByUploadId[selectedUpload.id]);
+		if (explicitKey && registeredCourseMap.has(explicitKey)) {
+			return registeredCourseMap.get(explicitKey) ?? null;
+		}
+
+		const implicitKey = normalizeCourseRegistryKey(selectedReviewCourseDraft.courseId);
+		if (implicitKey && registeredCourseMap.has(implicitKey)) {
+			return registeredCourseMap.get(implicitKey) ?? null;
+		}
+
+		return null;
+	});
+	let canRegisterCurrentCourse = $derived.by(() => {
+		if (!selectedUpload) return false;
+		const normalizedCourseId = normalizeCourseDraftId(selectedReviewCourseDraft.courseId);
+		const courseName = String(selectedReviewCourseDraft.courseName || '').trim();
+		const programYear = normalizeProgramYear(selectedReviewCourseDraft.programYear);
+		return Boolean(normalizedCourseId && courseName && programYear && !selectedRegisteredCourse);
+	});
 	let capteStandardDescriptions = $derived.by(() => {
 		const byCode = new Map<string, string>();
 		for (const standard of capteStandards) {
@@ -175,7 +229,7 @@
 	});
 
 	onMount(async () => {
-		await Promise.all([loadReports(), loadCapteStandards()]);
+		await Promise.all([loadReports(), loadCapteStandards(), loadRegisteredCourses()]);
 	});
 
 	onDestroy(() => {
@@ -214,6 +268,29 @@
 		const currentSelectedId = selectedUpload?.id ?? null;
 		if (sourceViewerUploadId && sourceViewerUploadId !== currentSelectedId) {
 			clearSourceViewer();
+		}
+	});
+
+	$effect(() => {
+		const targetFilter = focusReviewFilter;
+		const targetUploadId = String(focusUploadId || '').trim();
+
+		if (targetFilter && reviewFilter !== targetFilter) {
+			reviewFilter = targetFilter;
+			return;
+		}
+
+		if (!targetUploadId || uploads.length === 0) return;
+		const targetUpload = uploads.find((upload) => upload.id === targetUploadId);
+		if (!targetUpload) return;
+
+		const effectiveFilter = targetFilter ?? reviewFilter;
+		if (effectiveFilter !== 'all' && !matchesReviewFilter(targetUpload, effectiveFilter)) {
+			return;
+		}
+
+		if (selectedUploadId !== targetUploadId) {
+			selectedUploadId = targetUploadId;
 		}
 	});
 
@@ -256,6 +333,72 @@
 		if (!bytes || bytes <= 0) return 'Unknown size';
 		if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 		return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+	}
+
+	function normalizeCourseRegistryKey(value: string | null | undefined): string {
+		return String(value || '')
+			.trim()
+			.replace(/\s+/g, ' ')
+			.toUpperCase();
+	}
+
+	function normalizeCourseDraftId(value: string | null | undefined): string {
+		const normalized = String(value || '')
+			.replace(/\.[^.]+$/g, '')
+			.replace(/[_-]+/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+		if (!normalized) return '';
+
+		const match = normalized.match(/\b([A-Za-z]{2,4})\s*[-_ ]?(\d{3})(?:\s*[-_ ]?\d{2})?\b/i);
+		if (match) {
+			return `${match[1].toUpperCase()} ${match[2]}`;
+		}
+
+		return normalized.toUpperCase();
+	}
+
+	function normalizeProgramYear(value: string | number | null | undefined): number | null {
+		const parsed = Number.parseInt(String(value ?? '').trim(), 10);
+		return parsed === 1 || parsed === 2 || parsed === 3 ? parsed : null;
+	}
+
+	function formatProgramYearLabel(value: string | number | null | undefined): string {
+		const normalized = normalizeProgramYear(value);
+		return normalized ? `Year ${normalized}` : 'Program year not set';
+	}
+
+	function formatRegisteredCourseLabel(course: RegisteredCourseOption | null | undefined): string {
+		if (!course) return '';
+		const courseId = String(course.courseId || '').trim();
+		const courseName = String(course.courseName || '').trim();
+		const yearLabel = normalizeProgramYear(course.year) ? ` (${formatProgramYearLabel(course.year)})` : '';
+		if (courseId && courseName) return `${courseId} - ${courseName}${yearLabel}`;
+		return courseId || courseName || 'Registered course';
+	}
+
+	function getDisplayedCourseCode(upload: AdminAiMappingUpload | null | undefined): string {
+		if (!upload) return '';
+		if (upload.id === selectedUpload?.id && selectedRegisteredCourse?.courseId) {
+			return selectedRegisteredCourse.courseId;
+		}
+		return getUploadCourseId(upload);
+	}
+
+	function getDisplayedCourseName(upload: AdminAiMappingUpload | null | undefined): string {
+		if (!upload) return '';
+		if (upload.id === selectedUpload?.id && selectedRegisteredCourse?.courseName) {
+			return selectedRegisteredCourse.courseName;
+		}
+		return getUploadCourseName(upload);
+	}
+
+	function getDisplayedProgramYear(upload: AdminAiMappingUpload | null | undefined): string {
+		if (!upload) return '';
+		if (upload.id === selectedUpload?.id && normalizeProgramYear(selectedRegisteredCourse?.year)) {
+			return String(selectedRegisteredCourse?.year ?? '');
+		}
+		return getUploadProgramYear(upload);
 	}
 
 	function getFileExtension(fileName: string): string {
@@ -611,12 +754,18 @@
 		return String(upload?.approval?.semester || '').trim();
 	}
 
+	function getUploadProgramYear(upload: AdminAiMappingUpload | null | undefined): string {
+		const normalized = normalizeProgramYear(upload?.approval?.year ?? upload?.report?.year ?? null);
+		return normalized ? String(normalized) : '';
+	}
+
 	function cloneReviewCourseDraft(upload: AdminAiMappingUpload): ReviewCourseDraft {
 		return {
 			courseId: getUploadCourseId(upload),
 			sectionId: getUploadSectionId(upload),
 			courseName: getUploadCourseName(upload),
-			semester: getUploadSemester(upload)
+			semester: getUploadSemester(upload),
+			programYear: getUploadProgramYear(upload)
 		};
 	}
 
@@ -1099,9 +1248,21 @@
 			...reviewDraftsByUploadId,
 			[selectedUpload.id]: cloneMatchedStandards(getUploadMatchedStandards(selectedUpload))
 		};
+		const selectedCourse = selectedRegisteredCourse;
 		reviewCourseDraftsByUploadId = {
 			...reviewCourseDraftsByUploadId,
-			[selectedUpload.id]: cloneReviewCourseDraft(selectedUpload)
+			[selectedUpload.id]: selectedCourse
+				? {
+						courseId: selectedCourse.courseId,
+						sectionId: getUploadSectionId(selectedUpload) || selectedCourse.courseId,
+						courseName: selectedCourse.courseName || getUploadCourseName(selectedUpload),
+						semester: getUploadSemester(selectedUpload) || selectedCourse.timeline || '',
+						programYear:
+							selectedCourse.year !== null && selectedCourse.year !== undefined
+								? String(selectedCourse.year)
+								: getUploadProgramYear(selectedUpload)
+					}
+				: cloneReviewCourseDraft(selectedUpload)
 		};
 		editingReviewUploadId = selectedUpload.id;
 	}
@@ -1139,6 +1300,116 @@
 				[field]: value
 			}
 		};
+	}
+
+	async function loadRegisteredCourses(showUiError = false) {
+		loadingRegisteredCourses = true;
+		registeredCoursesError = null;
+
+		try {
+			const response = await fetchFromAPI<any[]>('/courses');
+			const deduped = new Map<string, RegisteredCourseOption>();
+
+			for (const rawCourse of Array.isArray(response) ? response : []) {
+				const courseId = normalizeCourseDraftId(
+					rawCourse?.CourseID ?? rawCourse?.course_code ?? rawCourse?.id ?? ''
+				);
+				if (!courseId) continue;
+
+				const key = normalizeCourseRegistryKey(courseId);
+				if (deduped.has(key)) continue;
+
+				const objectives = Array.isArray(rawCourse?.Objectives)
+					? rawCourse.Objectives
+					: rawCourse?.Objectives && typeof rawCourse.Objectives === 'object'
+						? Object.values(rawCourse.Objectives)
+						: [];
+
+				deduped.set(key, {
+					id: String(rawCourse?.id ?? '').trim(),
+					courseId,
+					courseName: String(rawCourse?.CourseName ?? rawCourse?.course_name ?? '').trim(),
+					timeline: String(rawCourse?.Timeline ?? rawCourse?.semester ?? '').trim(),
+					year: normalizeProgramYear(rawCourse?.Year ?? rawCourse?.year),
+					objectivesCount: objectives.length
+				});
+			}
+
+			registeredCourses = Array.from(deduped.values()).sort((a, b) =>
+				a.courseId.localeCompare(b.courseId, undefined, {
+					numeric: true,
+					sensitivity: 'base'
+				})
+			);
+		} catch (loadError) {
+			registeredCoursesError =
+				loadError instanceof Error
+					? loadError.message
+					: 'Unable to load the registered course list right now.';
+			if (showUiError) {
+				actionError = registeredCoursesError;
+			} else {
+				console.error('Unable to load registered syllabus courses:', loadError);
+			}
+		} finally {
+			loadingRegisteredCourses = false;
+		}
+	}
+
+	function updateLinkedCourseSelection(courseId: string) {
+		if (!selectedUpload) return;
+		actionError = null;
+		actionMessage = null;
+
+		linkedCourseSelectionByUploadId = {
+			...linkedCourseSelectionByUploadId,
+			[selectedUpload.id]: courseId
+		};
+	}
+
+	async function registerCurrentCourseForApproval() {
+		if (!selectedUpload || registeringCourseUploadId || !canRegisterCurrentCourse) return;
+
+		const candidateCourseId = normalizeCourseDraftId(selectedReviewCourseDraft.courseId);
+		const candidateCourseName = String(selectedReviewCourseDraft.courseName || '').trim();
+		const candidateSemester = String(selectedReviewCourseDraft.semester || '').trim();
+		const candidateProgramYear = normalizeProgramYear(selectedReviewCourseDraft.programYear);
+
+		if (!candidateCourseId || !candidateCourseName || !candidateProgramYear) {
+			actionError =
+				'Edit the course code, course name, and program year first, then register this course before approval.';
+			return;
+		}
+
+		registeringCourseUploadId = selectedUpload.id;
+		actionError = null;
+		actionMessage = null;
+
+		try {
+			const response = await fetchFromAPI<{ success: boolean; message?: string; course?: any }>('/courses', {
+				method: 'POST',
+				body: JSON.stringify({
+					CourseID: candidateCourseId,
+					CourseName: candidateCourseName,
+					Timeline: candidateSemester || null,
+					Year: candidateProgramYear,
+					Objectives: []
+				})
+			});
+
+			await loadRegisteredCourses(true);
+			updateLinkedCourseSelection(candidateCourseId);
+			actionMessage =
+				response.message ||
+				`Registered ${candidateCourseId}. You can now approve this syllabus under that course.`;
+		} catch (registerError) {
+			actionError =
+				registerError instanceof Error
+					? registerError.message
+					: 'Unable to register this course right now.';
+		} finally {
+			registeringCourseUploadId = null;
+		}
 	}
 
 	function updateReviewStandard(
@@ -1250,6 +1521,7 @@
 						course_id: reviewCourseDraft.courseId,
 						section_id: reviewCourseDraft.sectionId,
 						course_name: reviewCourseDraft.courseName,
+						year: normalizeProgramYear(reviewCourseDraft.programYear),
 						semester: reviewCourseDraft.semester,
 						matched_standards: matchedStandardsDraft
 					})
@@ -1273,6 +1545,13 @@
 		if (!selectedUpload || reviewActionUploadId || savingReviewUploadId) return;
 		const uploadId = selectedUpload.id;
 
+		if (action === 'approve' && !selectedRegisteredCourse) {
+			actionError =
+				'Choose a registered course for this syllabus before approving it. If the course is not listed yet, register it first.';
+			actionMessage = null;
+			return;
+		}
+
 		if (action === 'deny') {
 			const confirmed = confirm(
 				`Deny the syllabus mapping review for ${getUploadTitle(selectedUpload)}?\n\nThis keeps the upload available but marks its mapping as denied.`
@@ -1285,14 +1564,37 @@
 		actionMessage = null;
 
 		try {
+			const requestBody =
+				action === 'approve' && selectedRegisteredCourse
+					? JSON.stringify({
+							course_id: selectedRegisteredCourse.courseId,
+							course_name: selectedRegisteredCourse.courseName,
+							section_id:
+								String(selectedReviewCourseDraft.sectionId || '').trim() ||
+								selectedRegisteredCourse.courseId,
+							year:
+								normalizeProgramYear(selectedRegisteredCourse.year) ??
+								normalizeProgramYear(selectedReviewCourseDraft.programYear),
+							semester:
+								String(selectedReviewCourseDraft.semester || '').trim() ||
+								selectedRegisteredCourse.timeline ||
+								''
+					  })
+					: undefined;
 			const response = await fetchFromAPI<AdminAiMappingApprovalMutationResponse>(
 				`/admin/ai-mappings/${uploadId}/${action}`,
 				{
-					method: 'POST'
+					method: 'POST',
+					body: requestBody
 				}
 			);
 
 			updateSelectedUploadApproval(uploadId, response.approval);
+			if (action === 'approve') {
+				const nextSelections = { ...linkedCourseSelectionByUploadId };
+				delete nextSelections[uploadId];
+				linkedCourseSelectionByUploadId = nextSelections;
+			}
 			actionMessage = response.message;
 			if (action === 'reevaluate') {
 				setReviewFilter('pending');
@@ -1419,8 +1721,13 @@
 			</p>
 		</div>
 		<div class="header-actions">
-			<button class="btn btn-secondary" type="button" onclick={() => loadReports(true)} disabled={loading || refreshing}>
-				{refreshing ? 'Refreshing...' : 'Refresh'}
+			<button
+				class="btn btn-secondary"
+				type="button"
+				onclick={() => Promise.all([loadReports(true), loadRegisteredCourses(true)])}
+				disabled={loading || refreshing || loadingRegisteredCourses}
+			>
+				{refreshing || loadingRegisteredCourses ? 'Refreshing...' : 'Refresh'}
 			</button>
 		</div>
 	</div>
@@ -1705,7 +2012,7 @@
 											class="btn btn-primary"
 											type="button"
 											onclick={() => runReviewAction('approve')}
-											disabled={deleting || refreshing || loading || reviewActionUploadId === selectedUpload.id || matchedStandards.length === 0}
+											disabled={deleting || refreshing || loading || loadingRegisteredCourses || reviewActionUploadId === selectedUpload.id || matchedStandards.length === 0 || !selectedRegisteredCourse}
 										>
 											{reviewActionUploadId === selectedUpload.id ? 'Working...' : 'Approve'}
 										</button>
@@ -1806,6 +2113,71 @@
 								<code>{selectedUpload.outputPath || 'Pending'}</code>
 							</div>
 							<div class="ai-meta-card">
+								{#if isEditingSelectedUpload || getReviewStatus(selectedUpload) === 'pending' || getReviewStatus(selectedUpload) === 'unavailable'}
+									<label class="ai-field">
+										<span class="ai-meta-label">Save approved syllabus to</span>
+										<select
+											class="ai-input"
+											value={selectedRegisteredCourse?.courseId || ''}
+											onchange={(event) =>
+												updateLinkedCourseSelection(
+													(event.currentTarget as HTMLSelectElement).value
+												)}
+											disabled={loadingRegisteredCourses || registeringCourseUploadId === selectedUpload.id}
+										>
+											<option value="">
+												{loadingRegisteredCourses
+													? 'Loading registered courses...'
+													: 'Select a registered course'}
+											</option>
+											{#each registeredCourses as course}
+												<option value={course.courseId}>
+													{formatRegisteredCourseLabel(course)}
+												</option>
+											{/each}
+										</select>
+									</label>
+									{#if selectedRegisteredCourse}
+										<p class="ai-meta-hint">
+											This syllabus will be saved under <strong>{formatRegisteredCourseLabel(selectedRegisteredCourse)}</strong> in Course Review when you approve it.
+										</p>
+									{:else if registeredCoursesError}
+										<p class="ai-meta-hint">{registeredCoursesError}</p>
+									{:else}
+										<p class="ai-meta-hint">
+											Approval is locked until you choose a registered course. If it is not listed yet, register it first so it has a home in the course directory.
+										</p>
+									{/if}
+									{#if !selectedRegisteredCourse}
+										<div class="ai-course-link-actions">
+											<button
+												class="btn btn-secondary"
+												type="button"
+												onclick={registerCurrentCourseForApproval}
+												disabled={!canRegisterCurrentCourse || registeringCourseUploadId === selectedUpload.id}
+											>
+												{registeringCourseUploadId === selectedUpload.id
+													? 'Registering...'
+													: 'Register This Course First'}
+											</button>
+											<p class="ai-meta-hint">
+												Use this when the syllabus points to a course that is not in the registry yet. It creates the course shell first, then you can approve the syllabus into it.
+											</p>
+										</div>
+									{/if}
+								{:else}
+									<span class="ai-meta-label">Saved to course</span>
+									<code>
+										{selectedRegisteredCourse
+											? formatRegisteredCourseLabel(selectedRegisteredCourse)
+											: getDisplayedCourseCode(selectedUpload) || getDisplayedCourseName(selectedUpload) || 'No registered course linked'}
+									</code>
+									<p class="ai-meta-hint">
+										This approved syllabus is currently saved under the course above in Course Review.
+									</p>
+								{/if}
+							</div>
+							<div class="ai-meta-card">
 								{#if isEditingSelectedUpload}
 									<label class="ai-field">
 										<span class="ai-meta-label">Course code</span>
@@ -1824,7 +2196,7 @@
 									<p class="ai-meta-hint">This drives the title format shown for the syllabus mapping.</p>
 								{:else}
 									<span class="ai-meta-label">Course code</span>
-									<code>{getUploadCourseId(selectedUpload) || 'Best guess pending'}</code>
+									<code>{getDisplayedCourseCode(selectedUpload) || 'Best guess pending'}</code>
 									<p class="ai-meta-hint">Best guess from the AI result and uploaded syllabus filename.</p>
 								{/if}
 							</div>
@@ -1847,7 +2219,7 @@
 									<p class="ai-meta-hint">Use the official human-readable course title here.</p>
 								{:else}
 									<span class="ai-meta-label">Course name</span>
-									<code>{getUploadCourseName(selectedUpload) || 'Best guess pending'}</code>
+									<code>{getDisplayedCourseName(selectedUpload) || 'Best guess pending'}</code>
 								{/if}
 							</div>
 							<div class="ai-meta-card">
@@ -1874,6 +2246,32 @@
 									<span class="ai-meta-label">Semester</span>
 									<code>{getUploadSemester(selectedUpload) || 'Best guess pending'}</code>
 									<p class="ai-meta-hint">Semester I = fall. Semester II = winter or spring. Summer = summer term.</p>
+								{/if}
+							</div>
+							<div class="ai-meta-card">
+								{#if isEditingSelectedUpload}
+									<label class="ai-field">
+										<span class="ai-meta-label">Program year</span>
+										<select
+											class="ai-input"
+											value={selectedReviewCourseDraft.programYear}
+											onchange={(event) =>
+												updateReviewCourseDraft(
+													'programYear',
+													(event.currentTarget as HTMLSelectElement).value
+												)}
+										>
+											<option value="">Select program year</option>
+											{#each PROGRAM_YEAR_OPTIONS as programYear}
+												<option value={programYear}>Year {programYear}</option>
+											{/each}
+										</select>
+									</label>
+									<p class="ai-meta-hint">Every registered course must belong to Year 1, Year 2, or Year 3 of the program.</p>
+								{:else}
+									<span class="ai-meta-label">Program year</span>
+									<code>{getDisplayedProgramYear(selectedUpload) ? formatProgramYearLabel(getDisplayedProgramYear(selectedUpload)) : 'Choose before registering'}</code>
+									<p class="ai-meta-hint">Pick this before registering a new course from syllabus review.</p>
 								{/if}
 							</div>
 							<div class="ai-meta-card">
@@ -2749,6 +3147,13 @@
 		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 		gap: 0.75rem;
 		min-width: 0;
+	}
+
+	.ai-course-link-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		margin-top: 0.35rem;
 	}
 
 	.ai-action-card {

@@ -124,6 +124,13 @@ function shouldAttachCustomGeminiApiKey(endpoint: string, method?: string): bool
 	}
 
 	if (
+		normalizedMethod === 'POST' &&
+		/^\/courses\/[^/]+\/rerun-analysis$/.test(normalizedEndpoint)
+	) {
+		return true;
+	}
+
+	if (
 		(normalizedMethod === 'POST' || normalizedMethod === 'PUT') &&
 		(normalizedEndpoint === '/objectives' || /^\/objectives\/[^/]+$/.test(normalizedEndpoint))
 	) {

@@ -40,7 +40,8 @@ export interface Course {
 	CourseID: string;
 	CourseName: string;
 	Timeline: string;
-	year: number;
+	Year?: number | null;
+	year?: number | null;
 	Objectives: CourseObjective[];
 }
 
@@ -49,6 +50,8 @@ export interface ClientMapping {
 	id: string;
 	CourseID?: string;
 	CourseName?: string;
+	Year?: number | null;
+	year?: number | null;
 	Objectives: CourseObjective[];
 }
 
@@ -62,6 +65,8 @@ export interface ClientSyllabyMapping {
 	SectionID?: string | null;
 	CourseName?: string | null;
 	Timeline?: string | null;
+	Year?: number | null;
+	year?: number | null;
 	semester?: string | null;
 	Objectives: ClientSyllabyObjective[];
 	matched_standards?: AiMappingMatchedStandard[];
@@ -163,6 +168,7 @@ export interface AiMappingMatchedStandard {
 
 export interface AiMappingReport {
 	course: string;
+	year?: number | null;
 	matched_standards: AiMappingMatchedStandard[];
 }
 
@@ -173,6 +179,7 @@ export interface AdminAiMappingApproval {
 	courseId?: string | null;
 	sectionId?: string | null;
 	courseName?: string | null;
+	year?: number | null;
 	semester?: string | null;
 	reviewStatus: 'pending' | 'approved' | 'denied' | string;
 	matchedStandards: AiMappingMatchedStandard[];

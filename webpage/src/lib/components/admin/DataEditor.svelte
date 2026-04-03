@@ -29,6 +29,7 @@
     buildAuthenticatedApiHeaders,
     clearStoredGeminiApiKey,
     fetchFromAPI,
+    fetchResponseFromAPI,
     getStoredGeminiApiKey,
     getStoredGeminiApiKeyMode,
     type GeminiApiKeyMode,
@@ -64,16 +65,24 @@
     | "aiMappings";
 
   type UploadImportType = "csvUpload" | "capteUpload" | "syllabusUpload";
+  type CurriculumReviewMode = "view" | "edit";
+  type CourseReviewMode = "view" | "edit";
+  type ProgramYear = 1 | 2 | 3;
 
   const ALLOWED_SYLLABUS_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
   const MAX_SYLLABUS_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
+  const COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS = [15000, 30000, 60000];
+  const PROGRAM_YEAR_OPTIONS: ProgramYear[] = [1, 2, 3];
 
   let activeDataType: DataType = $state("curriculum");
   let activeUploadType: UploadImportType = $state("csvUpload");
+  let curriculumReviewMode = $state<CurriculumReviewMode>("view");
+  let courseReviewMode = $state<CourseReviewMode>("view");
   let courses: any[] = $state([]);
   let objectives: any[] = $state([]);
   let standards: any[] = $state([]);
   let clientMappings: any[] = $state([]);
+  let clientSyllabyMappings: any[] = $state([]);
   let aiMappings: any[] = $state([]);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -83,6 +92,13 @@
 
   // Track expanded courses
   let expandedCourses = $state<Set<string>>(new Set());
+  let expandedCourseDirectory = $state<Set<string>>(new Set());
+  let expandedCourseReviewSyllabi = $state<Set<string>>(new Set());
+  let courseReviewChunkDetailsByUploadId = $state<Record<string, Record<string, any>>>({});
+  let courseReviewChunkMessageByUploadId = $state<Record<string, string | null>>({});
+  let loadingCourseReviewChunkUploadId = $state<string | null>(null);
+  let openingCourseReviewSourceUploadId = $state<string | null>(null);
+  let courseReviewFocusedUploadId = $state<string | null>(null);
 
   // Pagination state
   let coursesPage = $state(1);
@@ -91,9 +107,11 @@
   let standardsPerPage = $state(25);
   let aiMappingsPage = $state(1);
   let aiMappingsPerPage = $state(25);
+  const COURSE_OBJECTIVE_TEST_LIMIT = 10;
 
   // Search/filter
   let searchQuery = $state("");
+  let courseReviewSearchQuery = $state("");
   let csvFileName = $state("");
   let csvPreviewCourses: any[] = $state([]);
   let csvParseIssues: string[] = $state([]);
@@ -116,6 +134,12 @@
   let syllabusHasSavedGeminiApiKey = $state(false);
   let showSyllabusGeminiApiKey = $state(false);
   let syllabusGeminiApiKeyMode = $state<GeminiApiKeyMode>("project");
+  let rerunningCourseObjectiveAnalysis = $state(false);
+  let rerunningCourseIds = $state<string[]>([]);
+
+  const isCurriculumEditorMode = $derived(
+    activeDataType === "curriculum" && curriculumReviewMode === "edit",
+  );
 
   const filteredCourses = $derived(
     searchQuery.trim()
@@ -155,6 +179,325 @@
         })
       : aiMappings,
   );
+
+  function toNormalizedArray<T = any>(value: any): T[] {
+    if (Array.isArray(value)) return value as T[];
+    if (value && typeof value === "object") return Object.values(value) as T[];
+    return [];
+  }
+
+  function getObjectiveDescription(objective: any): string {
+    return String(
+      objective?.Description ??
+        objective?.description ??
+        objective?.objective_text ??
+        objective?.rationale ??
+        "",
+    ).trim();
+  }
+
+  function uniqueSortedCodes(codes: Array<string | null | undefined>): string[] {
+    return Array.from(
+      new Set(
+        codes
+          .map((code) => String(code ?? "").trim())
+          .filter(Boolean),
+      ),
+    ).sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+    );
+  }
+
+  function getObjectiveStandardCodes(objective: any): string[] {
+    return uniqueSortedCodes(
+      toNormalizedArray(objective?.CAPTEStandards).map((code) => String(code)),
+    );
+  }
+
+  function getSyllabyStandardCodes(mapping: any): string[] {
+    const objectiveCodes = toNormalizedArray(mapping?.Objectives).flatMap((objective: any) => [
+      ...toNormalizedArray(objective?.CAPTEStandards),
+      objective?.matched_standard?.code,
+    ]);
+
+    const matchedCodes = toNormalizedArray(mapping?.matched_standards).map(
+      (standard: any) => standard?.code,
+    );
+
+    return uniqueSortedCodes([...objectiveCodes, ...matchedCodes]);
+  }
+
+  function getSyllabyMatchedStandards(mapping: any): any[] {
+    const directMatches = toNormalizedArray(mapping?.matched_standards)
+      .map((standard: any) => ({
+        code: String(standard?.code ?? "").trim(),
+        description: String(standard?.description ?? "").trim(),
+        confidence: String(standard?.confidence ?? "").trim() || "unknown",
+        rationale: String(standard?.rationale ?? "").trim(),
+        evidence: toNormalizedArray(standard?.evidence).map((evidence: any) => ({
+          chunk_id: String(evidence?.chunk_id ?? "").trim(),
+          quote: String(evidence?.quote ?? "").trim(),
+        })),
+      }))
+      .filter(
+        (standard: any) =>
+          standard.code ||
+          standard.description ||
+          standard.rationale ||
+          standard.evidence.length > 0,
+      );
+
+    if (directMatches.length > 0) {
+      return directMatches;
+    }
+
+    return toNormalizedArray(mapping?.Objectives)
+      .map((objective: any) => {
+        const matchedStandard = objective?.matched_standard ?? {};
+        return {
+          code: String(matchedStandard?.code ?? "").trim(),
+          description: String(matchedStandard?.description ?? "").trim(),
+          confidence: String(matchedStandard?.confidence ?? "").trim() || "unknown",
+          rationale: String(
+            matchedStandard?.rationale ?? objective?.Description ?? "",
+          ).trim(),
+          evidence: toNormalizedArray(matchedStandard?.evidence).map((evidence: any) => ({
+            chunk_id: String(evidence?.chunk_id ?? "").trim(),
+            quote: String(evidence?.quote ?? "").trim(),
+          })),
+        };
+      })
+      .filter(
+        (standard: any) =>
+          standard.code ||
+          standard.description ||
+          standard.rationale ||
+          standard.evidence.length > 0,
+      );
+  }
+
+  function collectSyllabyEvidenceChunkIds(matchedStandards: any[]): string[] {
+    return Array.from(
+      new Set(
+        matchedStandards.flatMap((standard: any) =>
+          toNormalizedArray(standard?.evidence)
+            .map((evidence: any) => String(evidence?.chunk_id ?? "").trim())
+            .filter(Boolean),
+        ),
+      ),
+    );
+  }
+
+  function getSyllabyDisplayName(mapping: any): string {
+    return (
+      String(mapping?.source_course ?? "").trim() ||
+      String(mapping?.CourseName ?? "").trim() ||
+      String(mapping?.SectionID ?? "").trim() ||
+      String(mapping?.id ?? "").trim() ||
+      "Approved syllabus"
+    );
+  }
+
+  function wait(ms: number): Promise<void> {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+
+  function formatDuration(ms: number): string {
+    if (ms >= 60000) {
+      const minutes = Math.round(ms / 60000);
+      return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+    }
+
+    const seconds = Math.max(1, Math.round(ms / 1000));
+    return `${seconds} second${seconds === 1 ? "" : "s"}`;
+  }
+
+  function normalizeProgramYear(value: unknown): ProgramYear | null {
+    const parsed = Number.parseInt(String(value ?? "").trim(), 10);
+    if (parsed === 1 || parsed === 2 || parsed === 3) {
+      return parsed;
+    }
+    return null;
+  }
+
+  function formatProgramYear(value: unknown): string {
+    const normalized = normalizeProgramYear(value);
+    return normalized ? `Year ${normalized}` : "—";
+  }
+
+  function getCurriculumVisibleColumnCount(): number {
+    return 5 + (showKeyAlerts ? 0 : 1) + (curriculumReviewMode === "edit" ? 1 : 0);
+  }
+
+  const courseDirectoryEntries = $derived.by(() => {
+    const entryMap = new Map<string, any>();
+
+    function ensureEntry(key: string) {
+      if (!entryMap.has(key)) {
+        entryMap.set(key, {
+          key,
+          CourseID: key,
+          CourseName: "",
+          Timeline: "",
+          Year: null,
+          courseObjectives: [],
+          objectiveStandards: [],
+          approvedSyllabi: [],
+          syllabusStandards: [],
+          combinedStandards: [],
+          hasApprovedObjectiveMapping: false,
+        });
+      }
+      return entryMap.get(key);
+    }
+
+    for (const course of courses) {
+      const courseCode = String(course?.CourseID ?? course?.id ?? "").trim();
+      if (!courseCode) continue;
+
+      const entry = ensureEntry(courseCode);
+      entry.CourseID = entry.CourseID || courseCode;
+      entry.CourseName =
+        entry.CourseName || String(course?.CourseName ?? "").trim();
+      entry.Timeline = entry.Timeline || String(course?.Timeline ?? "").trim();
+      entry.Year = entry.Year ?? normalizeProgramYear(course?.Year ?? course?.year);
+
+      if (entry.courseObjectives.length === 0) {
+        entry.courseObjectives = toNormalizedArray(course?.Objectives).filter(
+          (objective) => getObjectiveDescription(objective).length > 0,
+        );
+      }
+    }
+
+    for (const mapping of clientMappings) {
+      const courseCode = String(mapping?.CourseID ?? mapping?.id ?? "").trim();
+      if (!courseCode) continue;
+
+      const entry = ensureEntry(courseCode);
+      const mappedObjectives = toNormalizedArray(mapping?.Objectives).filter(
+        (objective) => getObjectiveDescription(objective).length > 0,
+      );
+
+      entry.CourseID = entry.CourseID || courseCode;
+      entry.CourseName =
+        entry.CourseName || String(mapping?.CourseName ?? "").trim();
+      entry.Year = entry.Year ?? normalizeProgramYear(mapping?.Year ?? mapping?.year);
+      entry.hasApprovedObjectiveMapping =
+        entry.hasApprovedObjectiveMapping || mappedObjectives.length > 0;
+
+      if (mappedObjectives.length > 0) {
+        entry.courseObjectives = mappedObjectives;
+      }
+    }
+
+    for (const mapping of clientSyllabyMappings) {
+      const reviewStatus = String(mapping?.review_status ?? "approved")
+        .trim()
+        .toLowerCase();
+      if (reviewStatus && reviewStatus !== "approved") continue;
+
+      const courseCode = String(
+        mapping?.CourseID ??
+          mapping?.SectionID ??
+          mapping?.CourseName ??
+          mapping?.id ??
+          "",
+      ).trim();
+
+      if (!courseCode) continue;
+
+      const entry = ensureEntry(courseCode);
+      const syllabusStandards = getSyllabyStandardCodes(mapping);
+      const matchedStandards = getSyllabyMatchedStandards(mapping);
+      const semester = String(mapping?.Timeline ?? mapping?.semester ?? "").trim();
+
+      entry.CourseID = entry.CourseID || courseCode;
+      entry.CourseName =
+        entry.CourseName || String(mapping?.CourseName ?? "").trim();
+      entry.Timeline = entry.Timeline || semester;
+      entry.Year = entry.Year ?? normalizeProgramYear(mapping?.Year ?? mapping?.year);
+      entry.approvedSyllabi.push({
+        id: String(mapping?.id ?? ""),
+        title: getSyllabyDisplayName(mapping),
+        semester,
+        standards: syllabusStandards,
+        objectiveCount: toNormalizedArray(mapping?.Objectives).length,
+        sourceUploadId: String(mapping?.source_upload_id ?? "").trim(),
+        sourceApprovalId: String(mapping?.source_approval_id ?? "").trim(),
+        sourceOutputPath: String(mapping?.source_output_path ?? "").trim(),
+        sourceStoragePath: String(mapping?.upload_storage_path ?? "").trim(),
+        fileName: String(mapping?.file_name ?? "").trim(),
+        matchedStandards,
+      });
+    }
+
+    const entries = Array.from(entryMap.values()).map((entry) => {
+      const objectiveStandards = uniqueSortedCodes(
+        entry.courseObjectives.flatMap((objective: any) =>
+          getObjectiveStandardCodes(objective),
+        ),
+      );
+      const syllabusStandards = uniqueSortedCodes(
+        entry.approvedSyllabi.flatMap((syllabus: any) => syllabus.standards ?? []),
+      );
+
+      return {
+        ...entry,
+        objectiveStandards,
+        syllabusStandards,
+        combinedStandards: uniqueSortedCodes([
+          ...objectiveStandards,
+          ...syllabusStandards,
+        ]),
+      };
+    });
+
+    return entries.sort((a, b) =>
+      String(a.CourseID || a.CourseName).localeCompare(
+        String(b.CourseID || b.CourseName),
+        undefined,
+        { numeric: true, sensitivity: "base" },
+      ),
+    );
+  });
+
+  const filteredCourseDirectoryEntries = $derived(
+    courseReviewSearchQuery.trim()
+      ? courseDirectoryEntries.filter((entry) => {
+          const q = courseReviewSearchQuery.toLowerCase();
+          const haystack = [
+            entry.CourseID,
+            entry.CourseName,
+            entry.Timeline,
+            formatProgramYear(entry.Year),
+            ...entry.combinedStandards,
+            ...entry.approvedSyllabi.map((syllabus: any) => syllabus.title),
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          return haystack.includes(q);
+        })
+      : courseDirectoryEntries,
+  );
+
+  const courseDirectorySummary = $derived.by(() => {
+    const entries = courseDirectoryEntries;
+    return {
+      totalCourses: entries.length,
+      withObjectiveMappings: entries.filter(
+        (entry) => entry.courseObjectives.length > 0,
+      ).length,
+      withApprovedSyllabi: entries.filter(
+        (entry) => entry.approvedSyllabi.length > 0,
+      ).length,
+      readyInBoth: entries.filter(
+        (entry) =>
+          entry.courseObjectives.length > 0 && entry.approvedSyllabi.length > 0,
+      ).length,
+    };
+  });
 
   // Reset to page 1 when search changes
   $effect(() => {
@@ -286,7 +629,6 @@
   // Load data when component mounts or data type changes
   $effect(() => {
     if (
-      activeDataType === "courseReview" ||
       activeDataType === "uploads" ||
       activeDataType === "aiMappings"
     ) return;
@@ -523,6 +865,7 @@
           CourseID: c.CourseID ?? c.code ?? c.course_code ?? '',
           CourseName: c.CourseName ?? c.name ?? c.course_name ?? '',
           Timeline: c.Timeline ?? c.semester ?? '',
+          Year: normalizeProgramYear(c.Year ?? c.year),
           Objectives: c.Objectives
             ? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
             : []
@@ -545,6 +888,52 @@
         lastLoadTimestamp = Date.now();
         logger.info(
           `Loaded ${courses.length} courses, ${objectives.length} objectives, ${clientMappings.length} client mappings, ${standards.length} standards`,
+        );
+      } else if (type === "courseReview") {
+        const [coursesResult, mappingsResult, syllabyResult] = await Promise.all([
+          fetchFromAPI("/courses"),
+          fetchFromAPI("/client_mappings"),
+          fetchFromAPI("/client_mappings_syllaby"),
+        ]);
+
+        const rawCourses = Array.isArray(coursesResult) ? coursesResult : [];
+        courses = rawCourses.map((c: any) => ({
+          id: c.id ?? "",
+          CourseID: c.CourseID ?? c.code ?? c.course_code ?? "",
+          CourseName: c.CourseName ?? c.name ?? c.course_name ?? "",
+          Timeline: c.Timeline ?? c.semester ?? "",
+          Year: normalizeProgramYear(c.Year ?? c.year),
+          Objectives: c.Objectives
+            ? (Array.isArray(c.Objectives) ? c.Objectives : Object.values(c.Objectives))
+            : [],
+        }));
+
+        const rawMappings = Array.isArray(mappingsResult) ? mappingsResult : [];
+        clientMappings = rawMappings.map((cm: any) => ({
+          ...cm,
+          Objectives: cm.Objectives
+            ? (Array.isArray(cm.Objectives) ? cm.Objectives : Object.values(cm.Objectives))
+            : [],
+        }));
+
+        const rawSyllaby = Array.isArray(syllabyResult) ? syllabyResult : [];
+        clientSyllabyMappings = rawSyllaby.map((mapping: any) => ({
+          ...mapping,
+          Objectives: mapping.Objectives
+            ? (Array.isArray(mapping.Objectives)
+              ? mapping.Objectives
+              : Object.values(mapping.Objectives))
+            : [],
+          matched_standards: mapping.matched_standards
+            ? (Array.isArray(mapping.matched_standards)
+              ? mapping.matched_standards
+              : Object.values(mapping.matched_standards))
+            : [],
+        }));
+
+        lastLoadTimestamp = Date.now();
+        logger.info(
+          `Loaded course directory with ${courses.length} courses, ${clientMappings.length} objective mappings, and ${clientSyllabyMappings.length} approved syllabi`,
         );
       } else if (type === "standards") {
         const result = await fetchFromAPI("/capte_standards_v2");
@@ -599,6 +988,211 @@
       newSet.add(courseId);
     }
     expandedCourses = newSet;
+  }
+
+  function toggleCourseDirectory(courseKey: string) {
+    const newSet = new Set(expandedCourseDirectory);
+    if (newSet.has(courseKey)) {
+      newSet.delete(courseKey);
+    } else {
+      newSet.add(courseKey);
+    }
+    expandedCourseDirectory = newSet;
+  }
+
+  function buildCourseReviewSyllabusKey(courseKey: string, syllabus: any): string {
+    return `${courseKey}::${String(syllabus?.id ?? syllabus?.sourceApprovalId ?? syllabus?.title ?? "syllabus")}`;
+  }
+
+  function isCourseReviewSyllabusExpanded(courseKey: string, syllabus: any): boolean {
+    return expandedCourseReviewSyllabi.has(
+      buildCourseReviewSyllabusKey(courseKey, syllabus),
+    );
+  }
+
+  function formatCourseReviewConfidence(value: string | null | undefined): string {
+    const normalized = String(value || "").trim().toLowerCase();
+    if (!normalized) return "Unknown confidence";
+    return `${normalized.charAt(0).toUpperCase()}${normalized.slice(1)} confidence`;
+  }
+
+  async function loadCourseReviewChunkDetails(uploadId: string, matchedStandards: any[]) {
+    const normalizedUploadId = String(uploadId || "").trim();
+    if (!normalizedUploadId) return;
+
+    const chunkIds = collectSyllabyEvidenceChunkIds(matchedStandards);
+    if (chunkIds.length === 0) return;
+
+    const existingDetails = courseReviewChunkDetailsByUploadId[normalizedUploadId] ?? {};
+    if (chunkIds.every((chunkId) => !!existingDetails[chunkId])) return;
+    if (loadingCourseReviewChunkUploadId === normalizedUploadId) return;
+
+    loadingCourseReviewChunkUploadId = normalizedUploadId;
+
+    try {
+      const search = new URLSearchParams({ ids: chunkIds.join(",") });
+      const response = await fetchFromAPI<any>(
+        `/admin/uploads/${normalizedUploadId}/chunks?${search.toString()}`,
+      );
+      const detailMap = Object.fromEntries(
+        toNormalizedArray(response?.chunks).map((chunk: any) => [
+          String(chunk?.chunkId ?? "").trim(),
+          chunk,
+        ]),
+      );
+
+      courseReviewChunkDetailsByUploadId = {
+        ...courseReviewChunkDetailsByUploadId,
+        [normalizedUploadId]: {
+          ...existingDetails,
+          ...detailMap,
+        },
+      };
+      courseReviewChunkMessageByUploadId = {
+        ...courseReviewChunkMessageByUploadId,
+        [normalizedUploadId]: response?.message ?? null,
+      };
+    } catch (chunkError: any) {
+      courseReviewChunkMessageByUploadId = {
+        ...courseReviewChunkMessageByUploadId,
+        [normalizedUploadId]:
+          chunkError instanceof Error
+            ? `Unable to locate evidence pages: ${chunkError.message}`
+            : "Unable to locate evidence pages for this syllabus source.",
+      };
+    } finally {
+      if (loadingCourseReviewChunkUploadId === normalizedUploadId) {
+        loadingCourseReviewChunkUploadId = null;
+      }
+    }
+  }
+
+  async function toggleCourseReviewSyllabus(courseKey: string, syllabus: any) {
+    const syllabusKey = buildCourseReviewSyllabusKey(courseKey, syllabus);
+    const newSet = new Set(expandedCourseReviewSyllabi);
+    if (newSet.has(syllabusKey)) {
+      newSet.delete(syllabusKey);
+      expandedCourseReviewSyllabi = newSet;
+      return;
+    }
+
+    newSet.add(syllabusKey);
+    expandedCourseReviewSyllabi = newSet;
+
+    const uploadId = String(syllabus?.sourceUploadId ?? "").trim();
+    if (uploadId) {
+      await loadCourseReviewChunkDetails(uploadId, syllabus?.matchedStandards ?? []);
+    }
+  }
+
+  function getCourseReviewChunkDetail(uploadId: string, chunkId: string): any | null {
+    const normalizedUploadId = String(uploadId || "").trim();
+    const normalizedChunkId = String(chunkId || "").trim();
+    if (!normalizedUploadId || !normalizedChunkId) return null;
+
+    return courseReviewChunkDetailsByUploadId[normalizedUploadId]?.[normalizedChunkId] ?? null;
+  }
+
+  function formatCourseReviewEvidenceLocation(uploadId: string, evidence: any): string {
+    const detail = getCourseReviewChunkDetail(uploadId, evidence?.chunk_id);
+    if (detail?.pageLabel) return detail.pageLabel;
+    if (detail?.page) return `Page ${detail.page}`;
+    const chunkId = String(evidence?.chunk_id ?? "").trim();
+    return chunkId ? `Chunk ${chunkId}` : "Location unavailable";
+  }
+
+  function normalizeCourseDirectoryCode(value: string | null | undefined): string {
+    return String(value || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toUpperCase();
+  }
+
+  function findCourseRecordByCourseCode(courseCode: string | null | undefined): any | null {
+    const normalizedCourseCode = normalizeCourseDirectoryCode(courseCode);
+    if (!normalizedCourseCode) return null;
+
+    return (
+      courses.find(
+        (course) =>
+          normalizeCourseDirectoryCode(course?.CourseID ?? course?.id ?? "") === normalizedCourseCode,
+      ) ?? null
+    );
+  }
+
+  function openCourseReviewCourseRecordEditor(entry: any) {
+    const courseRecord = findCourseRecordByCourseCode(entry?.CourseID);
+
+    if (courseRecord) {
+      openEditModal(courseRecord, "course");
+      return;
+    }
+
+    modalMode = "create";
+    modalType = "course";
+    editingItem = null;
+    formData = {
+      ...getEmptyFormData("course"),
+      CourseID: String(entry?.CourseID ?? "").trim(),
+      CourseName: String(entry?.CourseName ?? "").trim(),
+      Timeline: String(entry?.Timeline ?? "").trim(),
+      Year: normalizeProgramYear(entry?.Year) ?? "",
+    };
+    showModal = true;
+  }
+
+  function openCourseReviewObjectiveEditor(entry: any) {
+    const courseCode = String(entry?.CourseID ?? "").trim();
+    const courseName = String(entry?.CourseName ?? "").trim();
+    const courseRecord = findCourseRecordByCourseCode(courseCode);
+
+    courseReviewFocusedUploadId = null;
+    activeDataType = "curriculum";
+    curriculumReviewMode = "edit";
+    searchQuery = courseCode || courseName;
+    coursesPage = 1;
+    error = null;
+
+    if (courseRecord?.id) {
+      expandedCourses = new Set([courseRecord.id]);
+    }
+  }
+
+  function openCourseReviewSyllabusEditor(uploadId: string | null | undefined) {
+    const normalizedUploadId = String(uploadId || "").trim();
+    if (!normalizedUploadId) return;
+
+    courseReviewFocusedUploadId = normalizedUploadId;
+    activeDataType = "aiMappings";
+    error = null;
+  }
+
+  async function openCourseReviewOriginalFile(syllabus: any) {
+    const uploadId = String(syllabus?.sourceUploadId ?? "").trim();
+    if (!uploadId || openingCourseReviewSourceUploadId) return;
+
+    openingCourseReviewSourceUploadId = uploadId;
+    error = null;
+    successMessage = null;
+
+    try {
+      const response = await fetchResponseFromAPI(`/admin/uploads/${uploadId}/file`);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      window.open(objectUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    } catch (openError: any) {
+      const message = openError instanceof Error ? openError.message : "Unable to open the original syllabus file.";
+      error = message.includes("HTTP 404")
+        ? "The original syllabus file could not be found for this course source."
+        : message.includes("HTTP 401") || message.includes("HTTP 403")
+          ? "Your session no longer has access to that syllabus file. Refresh and sign in again if needed."
+          : message;
+    } finally {
+      if (openingCourseReviewSourceUploadId === uploadId) {
+        openingCourseReviewSourceUploadId = null;
+      }
+    }
   }
 
   // Get objectives for a course (using Objectives from API)
@@ -714,9 +1308,9 @@
         continue;
       }
 
-      const parsedYear = Number.parseInt(yearRaw, 10);
-      if (Number.isNaN(parsedYear)) {
-        issues.push(`Line ${lineNumber}: Year "${yearRaw}" is not a valid integer.`);
+      const parsedYear = normalizeProgramYear(yearRaw);
+      if (!parsedYear) {
+        issues.push(`Line ${lineNumber}: Year "${yearRaw}" must be Year 1, Year 2, or Year 3.`);
         continue;
       }
 
@@ -850,6 +1444,222 @@
     }
   }
 
+  async function rerunAllCourseObjectiveAnalysis() {
+    if (rerunningCourseObjectiveAnalysis) return;
+
+    const rerunCourses = paginatedCourses.slice(0, COURSE_OBJECTIVE_TEST_LIMIT);
+
+    if (rerunCourses.length === 0) {
+      error = "No courses are loaded to rerun right now.";
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Rerun AI analysis for ${rerunCourses.length} visible course(s)?\n\n` +
+      `This testing-safe rerun only uses the first ${COURSE_OBJECTIVE_TEST_LIMIT} course(s) shown on the current page, not the whole database.`,
+    );
+
+    if (!confirmed) return;
+
+    rerunningCourseObjectiveAnalysis = true;
+    error = null;
+    successMessage = null;
+
+    let coursesProcessed = 0;
+    let objectivesProcessed = 0;
+    let remappedCount = 0;
+    let remapFailedCount = 0;
+    const failedCourses: string[] = [];
+    let rateLimitedCourses = 0;
+    let routeUnavailable = false;
+    let batchPausedForRateLimit = false;
+
+    try {
+      for (const course of rerunCourses) {
+        const courseId = String(course.id || course.CourseID || "").trim();
+        const courseCode = String(course.CourseID || courseId).trim();
+
+        if (!courseId) continue;
+
+        successMessage =
+          `Rerunning visible course objective analysis ${coursesProcessed + 1}/${rerunCourses.length}: ${courseCode}`;
+
+        const endpoint = `/courses/${encodeURIComponent(courseId)}/rerun-analysis`;
+        const rerunHeaders = await buildAuthenticatedApiHeaders(endpoint, {
+          method: "POST",
+        });
+
+        if (!rerunHeaders.has("Authorization")) {
+          throw new Error("Authentication token expired. Please refresh the page.");
+        }
+
+        try {
+          const response = await fetch(`${API_BASE}${endpoint}`, {
+            method: "POST",
+            headers: rerunHeaders,
+          });
+
+          if (response.status === 404) {
+            routeUnavailable = true;
+            throw new Error(
+              "This rerun-analysis backend route is not available on the current API environment yet.",
+            );
+          }
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || errorData.error || "Rerun failed");
+          }
+
+          const result = await response.json();
+          const summary = result.summary || {};
+          coursesProcessed += 1;
+          objectivesProcessed += Number(summary.objectives_processed || 0);
+          remappedCount += Number(summary.remapped || 0);
+          remapFailedCount += Number(summary.remap_failed || 0);
+          const failedObjectives = Array.isArray(summary.failed_objectives) ?
+            summary.failed_objectives :
+            [];
+
+          if (failedObjectives.length > 0) {
+            const failedObjectiveLabel = failedObjectives
+              .slice(0, 3)
+              .map((detail: any) => `objective ${detail.objective_number}${detail.message ? `: ${detail.message}` : ""}`)
+              .join(" | ");
+            failedCourses.push(`${courseCode}: ${failedObjectiveLabel}`);
+          }
+
+          const stoppedDueToRateLimit = summary.stopped_due_to_rate_limit === true;
+          const rateLimitFailures = Number(summary.rate_limit_failures || 0);
+          if (stoppedDueToRateLimit || rateLimitFailures > 0) {
+            rateLimitedCourses += 1;
+            const cooldownMs =
+              COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS[
+                Math.min(
+                  rateLimitedCourses - 1,
+                  COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS.length - 1,
+                )
+              ];
+
+            if (rateLimitedCourses >= 3) {
+              batchPausedForRateLimit = true;
+              error =
+                "Paused the rerun after repeated Gemini rate limits. Existing mappings were kept. Wait a bit, then rerun again.";
+              break;
+            }
+
+            if (coursesProcessed < rerunCourses.length) {
+              successMessage =
+                `Gemini rate limit hit while rerunning ${courseCode}. ` +
+                `Existing mappings were kept. Waiting ${formatDuration(cooldownMs)} before continuing...`;
+              await wait(cooldownMs);
+            }
+          }
+        } catch (courseError: any) {
+          if (routeUnavailable) {
+            throw courseError;
+          }
+          coursesProcessed += 1;
+          failedCourses.push(`${courseCode}: ${courseError.message}`);
+          logger.error("Course objective analysis rerun failed for course:", {
+            courseId,
+            message: courseError.message,
+          });
+        }
+      }
+
+      await loadData("curriculum");
+
+      if (!batchPausedForRateLimit) {
+        successMessage =
+          `Reran visible course objective analysis for ${coursesProcessed} course(s). ` +
+          `Processed ${objectivesProcessed} objective(s), remapped ${remappedCount}, failed ${remapFailedCount}.` +
+          (rateLimitedCourses > 0
+            ? ` ${rateLimitedCourses} course(s) hit Gemini rate limits and were cooled down automatically.`
+            : "");
+      }
+
+      if (failedCourses.length > 0) {
+        error =
+          "Some course reruns were only partially successful: " + failedCourses.join(" | ");
+      }
+    } catch (err: any) {
+      error =
+        err?.message ||
+        "Course objective rerun could not start on the current backend.";
+      logger.error("Error rerunning course objective analysis:", err);
+    } finally {
+      rerunningCourseObjectiveAnalysis = false;
+    }
+  }
+
+  async function rerunSingleCourseObjectiveAnalysis(course: any) {
+    const courseId = String(course?.id || course?.CourseID || "").trim();
+    const courseCode = String(course?.CourseID || courseId).trim();
+
+    if (!courseId || rerunningCourseIds.includes(courseId)) return;
+
+    const confirmed = window.confirm(
+      `Rerun AI analysis for ${courseCode} only?\n\nThis only reruns the objectives for this single course.`,
+    );
+
+    if (!confirmed) return;
+
+    rerunningCourseIds = [...rerunningCourseIds, courseId];
+    error = null;
+    successMessage = `Rerunning course objective analysis for ${courseCode}...`;
+
+    try {
+      const endpoint = `/courses/${encodeURIComponent(courseId)}/rerun-analysis`;
+      const rerunHeaders = await buildAuthenticatedApiHeaders(endpoint, {
+        method: "POST",
+      });
+
+      if (!rerunHeaders.has("Authorization")) {
+        throw new Error("Authentication token expired. Please refresh the page.");
+      }
+
+      const response = await fetch(`${API_BASE}${endpoint}`, {
+        method: "POST",
+        headers: rerunHeaders,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || "Rerun failed");
+      }
+
+      const result = await response.json();
+      const summary = result.summary || {};
+      const failedObjectives = Array.isArray(summary.failed_objectives) ?
+        summary.failed_objectives :
+        [];
+
+      if (failedObjectives.length > 0) {
+        error =
+          `${courseCode} reran with ${failedObjectives.length} objective failure(s): ` +
+          failedObjectives
+            .slice(0, 5)
+            .map((detail: any) => `objective ${detail.objective_number}${detail.message ? `: ${detail.message}` : ""}`)
+            .join(" | ");
+      } else {
+        successMessage =
+          `Reran ${courseCode}. Processed ${summary.objectives_processed || 0} objective(s), ` +
+          `remapped ${summary.remapped || 0}, failed ${summary.remap_failed || 0}.`;
+      }
+
+      await loadData("curriculum");
+    } catch (err: any) {
+      error = `${courseCode}: ${err.message || "Rerun failed"}`;
+      logger.error("Single course objective analysis rerun failed:", {
+        courseId,
+        message: err?.message,
+      });
+    } finally {
+      rerunningCourseIds = rerunningCourseIds.filter((id) => id !== courseId);
+    }
+  }
+
   async function handleCaptePdfSelected(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0] ?? null;
@@ -969,6 +1779,7 @@
       ...getEmptyFormData("objective"),
       course_id: course.id,
       course_code: course.CourseID,
+      course_year: normalizeProgramYear(course.Year),
     };
     logger.info("Opening create modal for course:", {
       courseId: course.id,
@@ -985,7 +1796,12 @@
     modalMode = "edit";
     modalType = type;
     editingItem = item;
-    formData = { ...item };
+    formData = {
+      ...item,
+      ...(type === "course"
+        ? { Year: normalizeProgramYear(item?.Year ?? item?.year) ?? "" }
+        : {}),
+    };
     showModal = true;
   }
 
@@ -1000,7 +1816,7 @@
   ): Record<string, any> {
     switch (type) {
       case "course":
-        return { CourseID: "", CourseName: "", Timeline: "" };
+        return { CourseID: "", CourseName: "", Timeline: "", Year: "" };
       case "objective":
         return { Description: "" };
       case "standard":
@@ -1052,6 +1868,7 @@
       if (modalType === 'course') {
         if (!formData.CourseID?.trim()) { error = 'Course ID is required.'; saving = false; return; }
         if (!formData.CourseName?.trim()) { error = 'Course Name is required.'; saving = false; return; }
+        if (!normalizeProgramYear(formData.Year)) { error = 'Program year must be Year 1, Year 2, or Year 3.'; saving = false; return; }
       }
 
       const endpoint = getEndpoint(modalType);
@@ -1083,6 +1900,7 @@
           CourseID: formData.CourseID.trim(),
           CourseName: formData.CourseName.trim(),
           Timeline: formData.Timeline,
+          Year: normalizeProgramYear(formData.Year),
         };
       } else if (modalType === 'objective') {
         saveData = {
@@ -1307,35 +2125,50 @@
     <button
       class="tab"
       class:active={activeDataType === "curriculum"}
-      onclick={() => (activeDataType = "curriculum")}
+      onclick={() => {
+        courseReviewFocusedUploadId = null;
+        activeDataType = "curriculum";
+      }}
     >
       Course Objectives Review
     </button>
     <button
       class="tab"
       class:active={activeDataType === "courseReview"}
-      onclick={() => (activeDataType = "courseReview")}
+      onclick={() => {
+        courseReviewFocusedUploadId = null;
+        activeDataType = "courseReview";
+      }}
     >
       Course Review
     </button>
     <button
       class="tab"
       class:active={activeDataType === "standards"}
-      onclick={() => (activeDataType = "standards")}
+      onclick={() => {
+        courseReviewFocusedUploadId = null;
+        activeDataType = "standards";
+      }}
     >
       CAPTE Standards
     </button>
     <button
       class="tab"
       class:active={activeDataType === "uploads"}
-      onclick={() => (activeDataType = "uploads")}
+      onclick={() => {
+        courseReviewFocusedUploadId = null;
+        activeDataType = "uploads";
+      }}
     >
       Uploads & Imports
     </button>
     <button
       class="tab"
       class:active={activeDataType === "aiMappings"}
-      onclick={() => (activeDataType = "aiMappings")}
+      onclick={() => {
+        courseReviewFocusedUploadId = null;
+        activeDataType = "aiMappings";
+      }}
     >
       Syllabus Review
     </button>
@@ -1359,6 +2192,40 @@
             >Clear Cache</button
           >
         </span>
+        {#if activeDataType === "curriculum"}
+          <div class="mode-toggle" role="tablist" aria-label="Course objectives review mode">
+            <button
+              type="button"
+              class="mode-toggle-btn"
+              class:active={curriculumReviewMode === "view"}
+              onclick={() => (curriculumReviewMode = "view")}
+            >
+              Viewer Mode
+            </button>
+            <button
+              type="button"
+              class="mode-toggle-btn"
+              class:active={curriculumReviewMode === "edit"}
+              onclick={() => (curriculumReviewMode = "edit")}
+            >
+              Editor Mode
+            </button>
+          </div>
+        {/if}
+        {#if activeDataType === "curriculum"}
+          <span
+            class="tooltip-wrapper"
+            data-tooltip="Rerun Visible Objective Analysis — Rechecks only the visible courses on this page, up to 10 at a time, using the selected project or personal Gemini key for this browser."
+          >
+            <button
+              class="refresh-btn"
+              onclick={rerunAllCourseObjectiveAnalysis}
+              disabled={loading || rerunningCourseObjectiveAnalysis || curriculumReviewMode !== "edit"}
+            >
+              {rerunningCourseObjectiveAnalysis ? "Rerunning..." : "Rerun Visible Objective Analysis"}
+            </button>
+          </span>
+        {/if}
         <button
           class="toggle-colors-btn"
           class:active={showRowColoring}
@@ -1381,7 +2248,7 @@
         </button>
       </div>
       <div class="right-actions">
-        {#if activeDataType === "curriculum"}
+        {#if activeDataType === "curriculum" && curriculumReviewMode === "edit"}
           <button class="add-btn" onclick={() => openCreateModal("course")}
             >+ Add Course</button
           >
@@ -1476,32 +2343,402 @@
       </div>
     {:else if activeDataType === "courseReview"}
       <div class="section">
-        <h3 class="admin-section-title">Course Review</h3>
-        <p class="section-hint">
-          This area is ready for the course review workflow. It is intentionally empty for now.
-        </p>
-        <div class="empty-state">
-          <p>Course Review is coming next.</p>
+        <div class="course-review-header-row">
+          <div>
+            <h3 class="admin-section-title">Course Directory</h3>
+            <p class="section-hint">
+              {#if courseReviewMode === "view"}
+                See each course as a whole using the current course-objective mapping plus any approved syllabus mapping.
+              {:else}
+                Use this as the editing hub. Start from the combined course view here, then jump straight into the objective-side or syllabus-side editor for the specific course you want to change.
+              {/if}
+            </p>
+          </div>
+          <div class="course-review-header-actions">
+            <div class="course-review-mode-toggle" role="tablist" aria-label="Course review mode">
+              <button
+                type="button"
+                class:active={courseReviewMode === "view"}
+                onclick={() => (courseReviewMode = "view")}
+              >
+                Viewer Mode
+              </button>
+              <button
+                type="button"
+                class:active={courseReviewMode === "edit"}
+                onclick={() => (courseReviewMode = "edit")}
+              >
+                Editor Mode
+              </button>
+            </div>
+            <span class="curriculum-mode-badge" class:edit={courseReviewMode === "edit"}>
+              {courseReviewMode === "view" ? "Viewer Mode" : "Editor Mode"}
+            </span>
+            <button class="refresh-btn" onclick={() => loadData("courseReview")}>
+              Refresh Directory
+            </button>
+          </div>
         </div>
+
+        <div class="course-review-summary-grid">
+          <div class="course-review-stat-card">
+            <span class="course-review-stat-label">Courses In Directory</span>
+            <strong class="course-review-stat-value">{courseDirectorySummary.totalCourses}</strong>
+            <span class="course-review-stat-note">combined course hubs</span>
+          </div>
+          <div class="course-review-stat-card">
+            <span class="course-review-stat-label">With Objective Mapping</span>
+            <strong class="course-review-stat-value">{courseDirectorySummary.withObjectiveMappings}</strong>
+            <span class="course-review-stat-note">current course-objective data</span>
+          </div>
+          <div class="course-review-stat-card">
+            <span class="course-review-stat-label">With Approved Syllabus</span>
+            <strong class="course-review-stat-value">{courseDirectorySummary.withApprovedSyllabi}</strong>
+            <span class="course-review-stat-note">approved syllabus source</span>
+          </div>
+          <div class="course-review-stat-card">
+            <span class="course-review-stat-label">Ready In Both</span>
+            <strong class="course-review-stat-value">{courseDirectorySummary.readyInBoth}</strong>
+            <span class="course-review-stat-note">objective + syllabus together</span>
+          </div>
+        </div>
+
+        <div class="search-bar course-review-search">
+          <input
+            class="search-input"
+            type="text"
+            bind:value={courseReviewSearchQuery}
+            placeholder="Search the course directory by code, name, semester, syllabus, or CAPTE standard..."
+          />
+          {#if courseReviewSearchQuery}
+            <button class="search-clear" onclick={() => (courseReviewSearchQuery = "")}>
+              Clear
+            </button>
+          {/if}
+        </div>
+
+        {#if courseDirectoryEntries.length === 0}
+          <div class="empty-state">
+            <p>No courses are ready for the directory yet.</p>
+            <p class="course-review-empty-note">
+              Once course-objective data and approved syllabus data exist, they will show up together here as one course hub.
+            </p>
+          </div>
+        {:else if filteredCourseDirectoryEntries.length === 0}
+          <div class="empty-state">
+            <p>No course directory entries match that search.</p>
+          </div>
+        {:else}
+          <div class="data-table-wrapper">
+            <table class="data-table course-review-table">
+              <thead>
+                <tr>
+                  <th class="expand-col"></th>
+                  <th>Course ID</th>
+                  <th>Course Name</th>
+                  <th>Timeline</th>
+                  <th>Program Year</th>
+                  <th>Course Objectives</th>
+                  <th>Approved Syllabi</th>
+                  <th>Combined Standards</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each filteredCourseDirectoryEntries as entry}
+                  {@const isExpanded = expandedCourseDirectory.has(entry.key)}
+                  {@const courseRecord = findCourseRecordByCourseCode(entry.CourseID)}
+                  <tr
+                    class="course-row"
+                    class:expanded={isExpanded}
+                    onclick={() => toggleCourseDirectory(entry.key)}
+                  >
+                    <td class="expand-cell">
+                      <span class="expand-icon" class:rotated={isExpanded}>▶</span>
+                    </td>
+                    <td class="code-cell">{entry.CourseID || "—"}</td>
+                    <td>{entry.CourseName || "—"}</td>
+                    <td>{entry.Timeline || "—"}</td>
+                    <td>{formatProgramYear(entry.Year)}</td>
+                    <td>{entry.courseObjectives.length}</td>
+                    <td>{entry.approvedSyllabi.length}</td>
+                    <td>
+                      <div class="course-review-inline-pills">
+                        {#if entry.combinedStandards.length === 0}
+                          <span class="course-review-muted">No mapped standards yet</span>
+                        {:else}
+                          {#each entry.combinedStandards.slice(0, 5) as standardCode}
+                            <span class="course-review-pill">{standardCode}</span>
+                          {/each}
+                          {#if entry.combinedStandards.length > 5}
+                            <span class="course-review-pill extra">
+                              +{entry.combinedStandards.length - 5}
+                            </span>
+                          {/if}
+                        {/if}
+                      </div>
+                    </td>
+                  </tr>
+                  {#if isExpanded}
+                    <tr class="objectives-row course-review-expanded-row">
+                      <td colspan="8">
+                        <div class="course-review-detail-grid">
+                          <div class="course-review-panel">
+                            <div class="course-review-panel-header">
+                              <div>
+                                <h4>Course Objective Mapping</h4>
+                                <p>
+                                  {#if courseReviewMode === "view"}
+                                    Current objective-side view for this course.
+                                  {:else}
+                                    Use this side to jump into course-level editing without losing the full course context.
+                                  {/if}
+                                </p>
+                              </div>
+                              <div class="course-review-panel-header-actions">
+                                {#if courseReviewMode === "edit"}
+                                  <button
+                                    type="button"
+                                    class="course-review-inline-btn secondary"
+                                    onclick={(event) => {
+                                      event.stopPropagation();
+                                      openCourseReviewCourseRecordEditor(entry);
+                                    }}
+                                  >
+                                    {courseRecord ? "Edit Course Record" : "Register Course Record"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="course-review-inline-btn"
+                                    onclick={(event) => {
+                                      event.stopPropagation();
+                                      openCourseReviewObjectiveEditor(entry);
+                                    }}
+                                  >
+                                    Open Objective Editor
+                                  </button>
+                                {/if}
+                                <span class="course-review-panel-count">
+                                  {entry.courseObjectives.length} objective(s)
+                                </span>
+                              </div>
+                            </div>
+
+                            {#if entry.courseObjectives.length === 0}
+                              <p class="no-objectives">
+                                No course objectives are saved for this course yet.
+                              </p>
+                            {:else}
+                              <div class="course-review-card-list">
+                                {#each entry.courseObjectives as objective, index}
+                                  <article class="course-review-objective-card">
+                                    <div class="course-review-card-topline">
+                                      <strong>Objective {index + 1}</strong>
+                                    </div>
+                                    <p>{getObjectiveDescription(objective) || "—"}</p>
+                                    <div class="course-review-pill-row">
+                                      {#if getObjectiveStandardCodes(objective).length === 0}
+                                        <span class="course-review-muted">No CAPTE standards linked yet</span>
+                                      {:else}
+                                        {#each getObjectiveStandardCodes(objective) as standardCode}
+                                          <span class="course-review-pill">{standardCode}</span>
+                                        {/each}
+                                      {/if}
+                                    </div>
+                                  </article>
+                                {/each}
+                              </div>
+                            {/if}
+                          </div>
+
+                          <div class="course-review-panel">
+                            <div class="course-review-panel-header">
+                              <div>
+                                <h4>Approved Syllabus Mapping</h4>
+                                <p>
+                                  {#if courseReviewMode === "view"}
+                                    Approved syllabus-side source(s) for this course.
+                                  {:else}
+                                    Use the syllabus editor when you need to change approved rationale, evidence, or course-linking details.
+                                  {/if}
+                                </p>
+                              </div>
+                              <div class="course-review-panel-header-actions">
+                                <span class="course-review-panel-count">
+                                  {entry.approvedSyllabi.length} syllabus source(s)
+                                </span>
+                              </div>
+                            </div>
+
+                            {#if entry.approvedSyllabi.length === 0}
+                              <p class="no-objectives">
+                                No approved syllabus mapping has been saved for this course yet.
+                              </p>
+                            {:else}
+                              <div class="course-review-card-list">
+                                {#each entry.approvedSyllabi as syllabus}
+                                  {@const syllabusExpanded = isCourseReviewSyllabusExpanded(entry.key, syllabus)}
+                                  <article class="course-review-syllabus-card">
+                                    <div class="course-review-card-topline">
+                                      <strong>{syllabus.title}</strong>
+                                      <span class="course-review-status">
+                                        {syllabus.semester || "No semester"}
+                                      </span>
+                                    </div>
+                                    <p>
+                                      {syllabus.objectiveCount} matched syllabus objective(s)
+                                    </p>
+                                    <div class="course-review-syllabus-actions">
+                                      {#if courseReviewMode === "edit" && syllabus.sourceUploadId}
+                                        <button
+                                          type="button"
+                                          class="course-review-inline-btn"
+                                          onclick={(event) => {
+                                            event.stopPropagation();
+                                            openCourseReviewSyllabusEditor(syllabus.sourceUploadId);
+                                          }}
+                                        >
+                                          Edit In Syllabus Review
+                                        </button>
+                                      {/if}
+                                      <button
+                                        type="button"
+                                        class="course-review-inline-btn secondary"
+                                        onclick={(event) => {
+                                          event.stopPropagation();
+                                          void openCourseReviewOriginalFile(syllabus);
+                                        }}
+                                        disabled={!syllabus.sourceUploadId || openingCourseReviewSourceUploadId === syllabus.sourceUploadId}
+                                      >
+                                        {openingCourseReviewSourceUploadId === syllabus.sourceUploadId
+                                          ? "Opening..."
+                                          : "View Original File"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="course-review-inline-btn secondary"
+                                        onclick={(event) => {
+                                          event.stopPropagation();
+                                          void toggleCourseReviewSyllabus(entry.key, syllabus);
+                                        }}
+                                      >
+                                        {syllabusExpanded ? "Hide Mapping Details" : "Show Mapping Details"}
+                                      </button>
+                                    </div>
+                                    <div class="course-review-pill-row">
+                                      {#if syllabus.standards.length === 0}
+                                        <span class="course-review-muted">No approved standards saved yet</span>
+                                      {:else}
+                                        {#each syllabus.standards as standardCode}
+                                          <span class="course-review-pill syllabus">
+                                            {standardCode}
+                                          </span>
+                                        {/each}
+                                      {/if}
+                                    </div>
+                                    {#if syllabusExpanded}
+                                      <div class="course-review-syllabus-details">
+                                        {#if syllabus.matchedStandards.length === 0}
+                                          <p class="course-review-muted">
+                                            No detailed rationale or evidence was saved for this syllabus mapping.
+                                          </p>
+                                        {:else}
+                                          {#each syllabus.matchedStandards as standard}
+                                            <article class="course-review-syllabus-standard-card">
+                                              <div class="course-review-syllabus-standard-header">
+                                                <div class="course-review-syllabus-standard-title">
+                                                  <span class="course-review-pill syllabus">
+                                                    {standard.code || "No code"}
+                                                  </span>
+                                                  <strong>{standard.description || "Approved syllabus mapping"}</strong>
+                                                </div>
+                                                <span class="course-review-confidence-badge">
+                                                  {formatCourseReviewConfidence(standard.confidence)}
+                                                </span>
+                                              </div>
+                                              <p class="course-review-syllabus-rationale">
+                                                {standard.rationale || "No rationale saved for this standard yet."}
+                                              </p>
+                                              <div class="course-review-evidence-list">
+                                                {#if standard.evidence.length === 0}
+                                                  <span class="course-review-muted">
+                                                    No evidence quotes saved for this standard.
+                                                  </span>
+                                                {:else}
+                                                  {#each standard.evidence as evidence}
+                                                    <div class="course-review-evidence-item">
+                                                      <div class="course-review-evidence-meta">
+                                                        <span>
+                                                          {formatCourseReviewEvidenceLocation(syllabus.sourceUploadId, evidence)}
+                                                        </span>
+                                                        {#if evidence.chunk_id}
+                                                          <span>{evidence.chunk_id}</span>
+                                                        {/if}
+                                                      </div>
+                                                      <blockquote>
+                                                        {evidence.quote || "No saved quote text."}
+                                                      </blockquote>
+                                                    </div>
+                                                  {/each}
+                                                {/if}
+                                              </div>
+                                            </article>
+                                          {/each}
+                                          {#if syllabus.sourceUploadId && courseReviewChunkMessageByUploadId[syllabus.sourceUploadId]}
+                                            <p class="course-review-evidence-note">
+                                              {courseReviewChunkMessageByUploadId[syllabus.sourceUploadId]}
+                                            </p>
+                                          {/if}
+                                        {/if}
+                                      </div>
+                                    {/if}
+                                  </article>
+                                {/each}
+                              </div>
+                            {/if}
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  {/if}
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {/if}
       </div>
     {:else if activeDataType === "curriculum"}
       <!-- Courses with Expandable Objectives -->
       <div class="section">
-        <h3 class="admin-section-title">
-          Courses ({filteredCourses.length}{searchQuery
-            ? ` of ${courses.length}`
-            : ""})
-        </h3>
-        <p class="section-hint">
-          Click on a course row to expand and view its objectives
-        </p>
+        <div class="curriculum-header-row">
+          <div>
+            <h3 class="admin-section-title">
+              Courses ({paginatedCourses.length} shown on this page{filteredCourses.length !== paginatedCourses.length
+                ? ` of ${filteredCourses.length}`
+                : ""}{searchQuery
+                ? `, filtered from ${courses.length}`
+                : ""})
+            </h3>
+            <p class="section-hint">
+              {#if curriculumReviewMode === "view"}
+                Viewer Mode is for checking courses, objectives, and coverage without showing edit controls.
+              {:else}
+                Editor Mode lets you add, update, delete, and rerun objective analysis for course data. For cheaper testing, reruns only use up to 10 visible courses on the current page.
+              {/if}
+            </p>
+          </div>
+          <span class="curriculum-mode-badge" class:edit={curriculumReviewMode === "edit"}>
+            {curriculumReviewMode === "view" ? "Viewer Mode" : "Editor Mode"}
+          </span>
+        </div>
         {#if courses.length === 0}
           <div class="empty-state">
             <p>No courses found</p>
-            <button
-              class="add-btn small"
-              onclick={() => openCreateModal("course")}>Add First Course</button
-            >
+            {#if curriculumReviewMode === "edit"}
+              <button
+                class="add-btn small"
+                onclick={() => openCreateModal("course")}>Add First Course</button
+              >
+            {/if}
           </div>
         {:else}
           <div class="data-table-wrapper">
@@ -1512,8 +2749,11 @@
                   <th>Course ID</th>
                   <th>Course Name</th>
                   {#if !showKeyAlerts}<th>Timeline</th>{/if}
+                  <th>Program Year</th>
                   <th class="objectives-col">Objectives</th>
-                  <th class="actions-col">Actions</th>
+                  {#if curriculumReviewMode === "edit"}
+                    <th class="actions-col">Actions</th>
+                  {/if}
                 </tr>
               </thead>
               <tbody>
@@ -1537,38 +2777,62 @@
                     <td class="code-cell">{course.CourseID || "—"}</td>
                     <td>{course.CourseName || "—"}</td>
                     {#if !showKeyAlerts}<td>{course.Timeline || "—"}</td>{/if}
+                    <td>{formatProgramYear(course.Year)}</td>
                     <td class="objectives-cell">{courseObjectives.length}</td>
-                    <td
-                      class="actions-cell"
-                      onclick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        class="action-btn edit"
-                        onclick={() => openEditModal(course, "course")}
-                        >Edit</button
+                    {#if curriculumReviewMode === "edit"}
+                      <td
+                        class="actions-cell"
+                        onclick={(e) => e.stopPropagation()}
                       >
-                      <button
-                        class="action-btn delete"
-                        onclick={() => confirmDelete(course, "course")}
-                        >Delete</button
-                      >
-                    </td>
+                        <button
+                          class="action-btn rerun"
+                          disabled={rerunningCourseIds.includes(course.id)}
+                          onclick={() => rerunSingleCourseObjectiveAnalysis(course)}
+                        >
+                          {rerunningCourseIds.includes(course.id) ? "Rerunning..." : "Rerun"}
+                        </button>
+                        <button
+                          class="action-btn edit"
+                          onclick={() => openEditModal(course, "course")}
+                          >Edit</button
+                        >
+                        <button
+                          class="action-btn delete"
+                          onclick={() => confirmDelete(course, "course")}
+                          >Delete</button
+                        >
+                      </td>
+                    {/if}
                   </tr>
                   {#if isExpanded}
                     <tr class="objectives-row">
-                      <td colspan="7">
+                      <td colspan={getCurriculumVisibleColumnCount()}>
                         <div class="objectives-container">
                           <div class="objectives-header">
                             <h4>Course Objectives</h4>
-                            <button
-                              class="action-btn add-obj"
-                              onclick={(e) => {
-                                e.stopPropagation();
-                                openCreateModalForCourse(course);
-                              }}
-                            >
-                              + Add Objective
-                            </button>
+                            {#if curriculumReviewMode === "edit"}
+                              <div class="objectives-header-actions">
+                                <button
+                                  class="action-btn rerun"
+                                  disabled={rerunningCourseIds.includes(course.id)}
+                                  onclick={(e) => {
+                                    e.stopPropagation();
+                                    rerunSingleCourseObjectiveAnalysis(course);
+                                  }}
+                                >
+                                  {rerunningCourseIds.includes(course.id) ? "Rerunning..." : "Rerun This Course"}
+                                </button>
+                                <button
+                                  class="action-btn add-obj"
+                                  onclick={(e) => {
+                                    e.stopPropagation();
+                                    openCreateModalForCourse(course);
+                                  }}
+                                >
+                                  + Add Objective
+                                </button>
+                              </div>
+                            {/if}
                           </div>
                           {#if courseObjectives.length === 0}
                             <p class="no-objectives">
@@ -1580,7 +2844,9 @@
                                 <tr>
                                   <th>#</th>
                                   <th>Description</th>
-                                  <th class="actions-col">Actions</th>
+                                  {#if curriculumReviewMode === "edit"}
+                                    <th class="actions-col">Actions</th>
+                                  {/if}
                                 </tr>
                               </thead>
                               <tbody>
@@ -1590,20 +2856,22 @@
                                     <td class="obj-text"
                                       >{objective.Description || "—"}</td
                                     >
-                                    <td class="actions-cell">
-                                      <button
-                                        class="action-btn edit small"
-                                        onclick={() =>
-                                          openEditModal({ ...objective, _course_id: course.id, _objective_index: index }, "objective")}
-                                        >Edit</button
-                                      >
-                                      <button
-                                        class="action-btn delete small"
-                                        onclick={() =>
-                                          confirmDelete({ ...objective, _course_id: course.id, _objective_index: index }, "objective")}
-                                        >Delete</button
-                                      >
-                                    </td>
+                                    {#if curriculumReviewMode === "edit"}
+                                      <td class="actions-cell">
+                                        <button
+                                          class="action-btn edit small"
+                                          onclick={() =>
+                                            openEditModal({ ...objective, _course_id: course.id, _objective_index: index }, "objective")}
+                                          >Edit</button
+                                        >
+                                        <button
+                                          class="action-btn delete small"
+                                          onclick={() =>
+                                            confirmDelete({ ...objective, _course_id: course.id, _objective_index: index }, "objective")}
+                                          >Delete</button
+                                        >
+                                      </td>
+                                    {/if}
                                   </tr>
                                 {/each}
                               </tbody>
@@ -1623,7 +2891,7 @@
             itemsPerPage={coursesPerPage}
             onPageChange={(page) => (coursesPage = page)}
             onItemsPerPageChange={(size) => {
-              coursesPerPage = size;
+              coursesPerPage = Math.min(size, COURSE_OBJECTIVE_TEST_LIMIT);
               coursesPage = 1;
             }}
           />
@@ -1876,7 +3144,7 @@
                         <td class="code-cell">{course.CourseID}</td>
                         <td>{course.CourseName}</td>
                         <td>{course.Timeline || "—"}</td>
-                        <td>{course.Year || "—"}</td>
+                        <td>{formatProgramYear(course.Year)}</td>
                         <td>{Object.keys(course.Objectives || {}).length}</td>
                       </tr>
                     {/each}
@@ -2017,7 +3285,10 @@
       </div>
     {:else if activeDataType === "aiMappings"}
       <div class="section data-editor-ai-review">
-        <AiMapping />
+        <AiMapping
+          focusUploadId={courseReviewFocusedUploadId}
+          focusReviewFilter={courseReviewFocusedUploadId ? "approved" : null}
+        />
       </div>
     {/if}
   </div>
@@ -2067,6 +3338,15 @@
                 <option value="Semester I">Semester I</option>
                 <option value="Semester II">Semester II</option>
                 <option value="Summer">Summer</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="Year">Program Year *</label>
+              <select id="Year" bind:value={formData.Year} required>
+                <option value="">Select...</option>
+                {#each PROGRAM_YEAR_OPTIONS as programYear}
+                  <option value={programYear}>Year {programYear}</option>
+                {/each}
               </select>
             </div>
           </div>
@@ -2473,6 +3753,23 @@
     color: #374151;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+
+  .objectives-header-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .action-btn.rerun {
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+  }
+
+  .action-btn.rerun:hover:not(:disabled) {
+    background: #e0e7ff;
+    color: #3730a3;
   }
 
   .action-btn.add-obj {
