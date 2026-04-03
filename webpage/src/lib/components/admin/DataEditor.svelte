@@ -92,7 +92,7 @@
   let objectives: any[] = $state([]);
   let standards: any[] = $state([]);
   let clientMappings: any[] = $state([]);
-  let clientSyllabyMappings: any[] = $state([]);
+  let clientSyllabusMappings: any[] = $state([]);
   let aiMappings: any[] = $state([]);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -231,7 +231,7 @@
     );
   }
 
-  function getSyllabyStandardCodes(mapping: any): string[] {
+  function getSyllabusStandardCodes(mapping: any): string[] {
     const objectiveCodes = toNormalizedArray(mapping?.Objectives).flatMap((objective: any) => [
       ...toNormalizedArray(objective?.CAPTEStandards),
       objective?.matched_standard?.code,
@@ -244,7 +244,7 @@
     return uniqueSortedCodes([...objectiveCodes, ...matchedCodes]);
   }
 
-  function getSyllabyMatchedStandards(mapping: any): any[] {
+  function getSyllabusMatchedStandards(mapping: any): any[] {
     const directMatches = toNormalizedArray(mapping?.matched_standards)
       .map((standard: any) => ({
         code: String(standard?.code ?? "").trim(),
@@ -293,7 +293,7 @@
       );
   }
 
-  function collectSyllabyEvidenceChunkIds(matchedStandards: any[]): string[] {
+  function collectSyllabusEvidenceChunkIds(matchedStandards: any[]): string[] {
     return Array.from(
       new Set(
         matchedStandards.flatMap((standard: any) =>
@@ -305,7 +305,7 @@
     );
   }
 
-  function getSyllabyDisplayName(mapping: any): string {
+  function getSyllabusDisplayName(mapping: any): string {
     return (
       String(mapping?.source_course ?? "").trim() ||
       String(mapping?.CourseName ?? "").trim() ||
@@ -499,7 +499,7 @@
       }
     }
 
-    for (const mapping of clientSyllabyMappings) {
+    for (const mapping of clientSyllabusMappings) {
       const reviewStatus = String(mapping?.review_status ?? "approved")
         .trim()
         .toLowerCase();
@@ -516,8 +516,8 @@
       if (!courseCode) continue;
 
       const entry = ensureEntry(courseCode);
-      const syllabusStandards = getSyllabyStandardCodes(mapping);
-      const matchedStandards = getSyllabyMatchedStandards(mapping);
+      const syllabusStandards = getSyllabusStandardCodes(mapping);
+      const matchedStandards = getSyllabusMatchedStandards(mapping);
       const semester = String(mapping?.Timeline ?? mapping?.semester ?? "").trim();
 
       entry.CourseID = entry.CourseID || courseCode;
@@ -527,7 +527,7 @@
       entry.Year = entry.Year ?? normalizeProgramYear(mapping?.Year ?? mapping?.year);
       entry.approvedSyllabi.push({
         id: String(mapping?.id ?? ""),
-        title: getSyllabyDisplayName(mapping),
+        title: getSyllabusDisplayName(mapping),
         semester,
         standards: syllabusStandards,
         objectiveCount: toNormalizedArray(mapping?.Objectives).length,
@@ -1036,10 +1036,10 @@
           `Loaded ${courses.length} courses, ${objectives.length} objectives, ${clientMappings.length} client mappings, ${standards.length} standards`,
         );
       } else if (type === "courseReview") {
-        const [coursesResult, mappingsResult, syllabyResult] = await Promise.all([
+        const [coursesResult, mappingsResult, syllabusResult] = await Promise.all([
           fetchFromAPI("/courses"),
           fetchFromAPI("/client_mappings"),
-          fetchFromAPI("/client_mappings_syllaby"),
+          fetchFromAPI("/client_mappings_syllabus"),
         ]);
 
         const rawCourses = Array.isArray(coursesResult) ? coursesResult : [];
@@ -1062,8 +1062,8 @@
             : [],
         }));
 
-        const rawSyllaby = Array.isArray(syllabyResult) ? syllabyResult : [];
-        clientSyllabyMappings = rawSyllaby.map((mapping: any) => ({
+        const rawSyllabus = Array.isArray(syllabusResult) ? syllabusResult : [];
+        clientSyllabusMappings = rawSyllabus.map((mapping: any) => ({
           ...mapping,
           Objectives: mapping.Objectives
             ? (Array.isArray(mapping.Objectives)
@@ -1079,7 +1079,7 @@
 
         lastLoadTimestamp = Date.now();
         logger.info(
-          `Loaded course directory with ${courses.length} courses, ${clientMappings.length} objective mappings, and ${clientSyllabyMappings.length} approved syllabi`,
+          `Loaded course directory with ${courses.length} courses, ${clientMappings.length} objective mappings, and ${clientSyllabusMappings.length} approved syllabi`,
         );
       } else if (type === "standards") {
         const [result, setsResult] = await Promise.all([
@@ -1170,7 +1170,7 @@
     const normalizedUploadId = String(uploadId || "").trim();
     if (!normalizedUploadId) return;
 
-    const chunkIds = collectSyllabyEvidenceChunkIds(matchedStandards);
+    const chunkIds = collectSyllabusEvidenceChunkIds(matchedStandards);
     if (chunkIds.length === 0) return;
 
     const existingDetails = courseReviewChunkDetailsByUploadId[normalizedUploadId] ?? {};

@@ -1626,7 +1626,7 @@
 		if (!selectedUpload || deleting) return;
 
 		const confirmed = confirm(
-			`Delete ${getUploadTitle(selectedUpload)} permanently?\n\nThis will remove the Firestore Admin_Uploads record, the AI_Mappings_Syllaby_Approval record, any Client_Mappings_Syllaby record, the uploaded source file, matching AI output JSON files, and then rerun analysis for any uploads that remain.`
+			`Delete ${getUploadTitle(selectedUpload)} permanently?\n\nThis will remove the Firestore Admin_Uploads record, the AI syllabus approval record, any client syllabus mapping record, the uploaded source file, matching AI output JSON files, and then rerun analysis for any uploads that remain.`
 		);
 		if (!confirmed) return;
 
@@ -1671,7 +1671,7 @@
 				: `\n\nSelected uploads:\n- ${selectedTitles.join('\n- ')}${batchSelectionCount > selectedTitles.length ? `\n- and ${batchSelectionCount - selectedTitles.length} more` : ''}`;
 
 		const confirmed = confirm(
-			`Delete ${batchSelectionCount} selected upload${batchSelectionCount === 1 ? '' : 's'} permanently?${titlePreview}\n\nThis will remove each Firestore Admin_Uploads record, each AI_Mappings_Syllaby_Approval record, any Client_Mappings_Syllaby records, the uploaded source files, matching AI output JSON files, and then rerun analysis once for any uploads that remain.`
+			`Delete ${batchSelectionCount} selected upload${batchSelectionCount === 1 ? '' : 's'} permanently?${titlePreview}\n\nThis will remove each Firestore Admin_Uploads record, each AI syllabus approval record, any client syllabus mapping records, the uploaded source files, matching AI output JSON files, and then rerun analysis once for any uploads that remain.`
 		);
 		if (!confirmed) return;
 
@@ -2502,7 +2502,7 @@
 							{#if isEditingSelectedUpload}
 								<div class="ai-edit-toolbar">
 									<p class="ai-edit-hint">
-										Editing the Firestore review copy stored in <code>AI_Mappings_Syllaby_Approval</code>.
+										Editing the Firestore syllabus review copy.
 									</p>
 									<button class="btn btn-secondary" type="button" onclick={addReviewStandard}>
 										Add Standard

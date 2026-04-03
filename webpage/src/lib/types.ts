@@ -79,11 +79,11 @@ export interface ClientMapping {
 	Objectives: CourseObjective[];
 }
 
-export interface ClientSyllabyObjective extends CourseObjective {
+export interface ClientSyllabusObjective extends CourseObjective {
 	matched_standard?: AiMappingMatchedStandard;
 }
 
-export interface ClientSyllabyMapping {
+export interface ClientSyllabusMapping {
 	id: string;
 	CourseID?: string;
 	SectionID?: string | null;
@@ -92,7 +92,7 @@ export interface ClientSyllabyMapping {
 	Year?: number | null;
 	year?: number | null;
 	semester?: string | null;
-	Objectives: ClientSyllabyObjective[];
+	Objectives: ClientSyllabusObjective[];
 	matched_standards?: AiMappingMatchedStandard[];
 	review_status?: string;
 	mapping_source?: string;

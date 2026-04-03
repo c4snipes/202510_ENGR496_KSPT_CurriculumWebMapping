@@ -105,21 +105,22 @@ const DEFAULT_LEGACY_CAPTE_SET_YEAR = "2024";
 const MAX_ADMIN_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ALLOWED_ADMIN_UPLOAD_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
 const AI_ALIGNMENT_CHUNK_WORDS = 700;
-const SYLLABY_APPROVAL_COLLECTION = "AI_Mappings_Syllaby_Approval";
-const CLIENT_MAPPINGS_SYLLABY_COLLECTION = "Client_Mappings_Syllaby";
-const SYLLABY_REVIEW_PENDING = "pending";
-const SYLLABY_REVIEW_APPROVED = "approved";
-const SYLLABY_REVIEW_DENIED = "denied";
-const SYLLABY_SEMESTER_ONE = "Semester I";
-const SYLLABY_SEMESTER_TWO = "Semester II";
-const SYLLABY_SEMESTER_SUMMER = "Summer";
+// Keep the legacy Firestore collection names so existing production data continues to work.
+const SYLLABUS_APPROVAL_COLLECTION = "AI_Mappings_Syllaby_Approval";
+const CLIENT_MAPPINGS_SYLLABUS_COLLECTION = "Client_Mappings_Syllaby";
+const SYLLABUS_REVIEW_PENDING = "pending";
+const SYLLABUS_REVIEW_APPROVED = "approved";
+const SYLLABUS_REVIEW_DENIED = "denied";
+const SYLLABUS_SEMESTER_ONE = "Semester I";
+const SYLLABUS_SEMESTER_TWO = "Semester II";
+const SYLLABUS_SEMESTER_SUMMER = "Summer";
 const ADMIN_UPLOAD_EDIT_PREFIX =
   process.env.ADMIN_UPLOAD_EDIT_PREFIX || "admin_upload_edits";
 const MAX_EDITABLE_WORKING_COPY_BYTES = 2 * 1024 * 1024;
-const VALID_SYLLABY_REVIEW_STATUSES = new Set([
-  SYLLABY_REVIEW_PENDING,
-  SYLLABY_REVIEW_APPROVED,
-  SYLLABY_REVIEW_DENIED,
+const VALID_SYLLABUS_REVIEW_STATUSES = new Set([
+  SYLLABUS_REVIEW_PENDING,
+  SYLLABUS_REVIEW_APPROVED,
+  SYLLABUS_REVIEW_DENIED,
 ]);
 const PREVIEW_TEXT_EXTENSIONS = new Set(["csv", "json", "md", "text", "tsv", "txt"]);
 const AI_ALIGNMENT_JOB_NAME =
@@ -1301,9 +1302,9 @@ function isUsableAiMappingReport(payload) {
   return Boolean(String(payload.course || "").trim());
 }
 
-function normalizeSyllabyReviewStatus(value, fallback = SYLLABY_REVIEW_PENDING) {
+function normalizeSyllabusReviewStatus(value, fallback = SYLLABUS_REVIEW_PENDING) {
   const normalized = String(value || "").trim().toLowerCase();
-  return VALID_SYLLABY_REVIEW_STATUSES.has(normalized) ? normalized : fallback;
+  return VALID_SYLLABUS_REVIEW_STATUSES.has(normalized) ? normalized : fallback;
 }
 
 function normalizeAiEvidenceEntry(entry, index = 0) {
@@ -1446,7 +1447,7 @@ function normalizeAiReportForApproval(report) {
   };
 }
 
-function normalizeSyllabyCourseText(value = "") {
+function normalizeSyllabusCourseText(value = "") {
   return String(value || "")
     .replace(/\.[^.]+$/g, "")
     .replace(/[_-]+/g, " ")
@@ -1454,42 +1455,42 @@ function normalizeSyllabyCourseText(value = "") {
     .trim();
 }
 
-function buildSyllabyCourseId(prefix = "", courseNumber = "") {
+function buildSyllabusCourseId(prefix = "", courseNumber = "") {
   if (!prefix || !courseNumber) return null;
   return `${String(prefix).toUpperCase()} ${courseNumber}`;
 }
 
-function normalizeSyllabyCourseId(value = "", fallback = null) {
-  const normalized = normalizeSyllabyCourseText(value);
+function normalizeSyllabusCourseId(value = "", fallback = null) {
+  const normalized = normalizeSyllabusCourseText(value);
   if (!normalized) return fallback;
 
   const match = normalized.match(
     /\b([A-Za-z]{2,4})\s*[-_ ]?(\d{3})(?:\s*[-_ ]?\d{2})?\b/i,
   );
   if (match) {
-    return buildSyllabyCourseId(match[1], match[2]);
+    return buildSyllabusCourseId(match[1], match[2]);
   }
 
   return fallback || normalized.toUpperCase();
 }
 
-function normalizeSyllabySectionId(value = "", fallback = null) {
-  const normalized = normalizeSyllabyCourseText(value);
+function normalizeSyllabusSectionId(value = "", fallback = null) {
+  const normalized = normalizeSyllabusCourseText(value);
   if (!normalized) return fallback;
 
   const match = normalized.match(
     /\b([A-Za-z]{2,4})\s*[-_ ]?(\d{3})(?:\s*[-_ ]?(\d{2}))?\b/i,
   );
   if (match) {
-    const courseId = buildSyllabyCourseId(match[1], match[2]);
+    const courseId = buildSyllabusCourseId(match[1], match[2]);
     return match[3] ? `${courseId}-${match[3]}` : courseId;
   }
 
   return fallback || normalized;
 }
 
-function normalizeSyllabyCourseName(value = "", fallback = null) {
-  const normalized = normalizeSyllabyCourseText(value);
+function normalizeSyllabusCourseName(value = "", fallback = null) {
+  const normalized = normalizeSyllabusCourseText(value);
   return normalized || fallback || null;
 }
 
@@ -1513,7 +1514,7 @@ function normalizeProgramYear(value = null, fallback = null) {
 }
 
 async function findRegisteredCourseRecordByCourseId(courseId = "") {
-  const normalizedCourseId = normalizeSyllabyCourseId(courseId, null);
+  const normalizedCourseId = normalizeSyllabusCourseId(courseId, null);
   if (!normalizedCourseId) {
     return null;
   }
@@ -1522,7 +1523,7 @@ async function findRegisteredCourseRecordByCourseId(courseId = "") {
 
   for (const doc of snapshot.docs) {
     const data = doc.data() || {};
-    const storedCourseId = normalizeSyllabyCourseId(
+    const storedCourseId = normalizeSyllabusCourseId(
       data.CourseID || data.course_id || doc.id,
       null,
     );
@@ -1535,8 +1536,8 @@ async function findRegisteredCourseRecordByCourseId(courseId = "") {
       id: doc.id,
       ...data,
       CourseID: storedCourseId,
-      CourseName: normalizeSyllabyCourseName(data.CourseName, null),
-      Timeline: normalizeSyllabySemester(data.Timeline, null),
+      CourseName: normalizeSyllabusCourseName(data.CourseName, null),
+      Timeline: normalizeSyllabusSemester(data.Timeline, null),
       Year: normalizeProgramYear(data.Year, null),
     };
   }
@@ -1544,8 +1545,8 @@ async function findRegisteredCourseRecordByCourseId(courseId = "") {
   return null;
 }
 
-function normalizeSyllabySemester(value = "", fallback = null) {
-  const normalized = normalizeSyllabyCourseText(value).toLowerCase();
+function normalizeSyllabusSemester(value = "", fallback = null) {
+  const normalized = normalizeSyllabusCourseText(value).toLowerCase();
   if (!normalized) return fallback || null;
 
   const summerPatterns = [
@@ -1562,7 +1563,7 @@ function normalizeSyllabySemester(value = "", fallback = null) {
   ];
 
   if (summerPatterns.some((pattern) => pattern.test(normalized))) {
-    return SYLLABY_SEMESTER_SUMMER;
+    return SYLLABUS_SEMESTER_SUMMER;
   }
 
   const semesterTwoPatterns = [
@@ -1575,7 +1576,7 @@ function normalizeSyllabySemester(value = "", fallback = null) {
   ];
 
   if (semesterTwoPatterns.some((pattern) => pattern.test(normalized))) {
-    return SYLLABY_SEMESTER_TWO;
+    return SYLLABUS_SEMESTER_TWO;
   }
 
   const semesterOnePatterns = [
@@ -1589,15 +1590,15 @@ function normalizeSyllabySemester(value = "", fallback = null) {
   ];
 
   if (semesterOnePatterns.some((pattern) => pattern.test(normalized))) {
-    return SYLLABY_SEMESTER_ONE;
+    return SYLLABUS_SEMESTER_ONE;
   }
 
   return fallback || null;
 }
 
-function deriveSyllabySemesterFromText(...values) {
+function deriveSyllabusSemesterFromText(...values) {
   for (const value of values) {
-    const normalized = normalizeSyllabySemester(value);
+    const normalized = normalizeSyllabusSemester(value);
     if (normalized) {
       return normalized;
     }
@@ -1606,14 +1607,14 @@ function deriveSyllabySemesterFromText(...values) {
   return null;
 }
 
-async function deriveSyllabySemesterFromUploadSource(uploadData = {}) {
+async function deriveSyllabusSemesterFromUploadSource(uploadData = {}) {
   const fileName = String(uploadData?.file_name || "").trim();
   const storagePath = String(uploadData?.storage_path || "").trim();
   const bucketName = String(uploadData?.bucket_name || "").trim();
   const extension = getFileExtension(fileName || storagePath);
 
   if (!storagePath || extension !== "pdf") {
-    return deriveSyllabySemesterFromText(fileName, storagePath);
+    return deriveSyllabusSemesterFromText(fileName, storagePath);
   }
 
   try {
@@ -1630,7 +1631,7 @@ async function deriveSyllabySemesterFromUploadSource(uploadData = {}) {
       .join("\n");
 
     return (
-      deriveSyllabySemesterFromText(leadingText, fileName, storagePath) ||
+      deriveSyllabusSemesterFromText(leadingText, fileName, storagePath) ||
       null
     );
   } catch (error) {
@@ -1638,12 +1639,12 @@ async function deriveSyllabySemesterFromUploadSource(uploadData = {}) {
       `Unable to derive syllabus semester from source file ${storagePath}:`,
       error,
     );
-    return deriveSyllabySemesterFromText(fileName, storagePath);
+    return deriveSyllabusSemesterFromText(fileName, storagePath);
   }
 }
 
-async function lookupSyllabySemesterFromCourses(courseId = "") {
-  const normalizedCourseId = normalizeSyllabyCourseId(courseId, null);
+async function lookupSyllabusSemesterFromCourses(courseId = "") {
+  const normalizedCourseId = normalizeSyllabusCourseId(courseId, null);
   if (!normalizedCourseId) return null;
 
   try {
@@ -1654,7 +1655,7 @@ async function lookupSyllabySemesterFromCourses(courseId = "") {
 
     if (directSnapshot.exists) {
       const directData = directSnapshot.data() || {};
-      const directSemester = normalizeSyllabySemester(
+      const directSemester = normalizeSyllabusSemester(
         directData.Timeline || directData.semester,
       );
       if (directSemester) return directSemester;
@@ -1668,7 +1669,7 @@ async function lookupSyllabySemesterFromCourses(courseId = "") {
 
     if (!querySnapshot.empty) {
       const queryData = querySnapshot.docs[0]?.data() || {};
-      return normalizeSyllabySemester(
+      return normalizeSyllabusSemester(
         queryData.Timeline || queryData.semester,
         null,
       );
@@ -1683,7 +1684,7 @@ async function lookupSyllabySemesterFromCourses(courseId = "") {
   return null;
 }
 
-async function resolveSyllabySemester({
+async function resolveSyllabusSemester({
   semester = "",
   sourceCourse = "",
   fileName = "",
@@ -1692,22 +1693,22 @@ async function resolveSyllabySemester({
   courseName = "",
   documentText = "",
 } = {}) {
-  const explicitSemester = normalizeSyllabySemester(semester);
+  const explicitSemester = normalizeSyllabusSemester(semester);
   if (explicitSemester) {
     return explicitSemester;
   }
 
-  const sourceSemester = deriveSyllabySemesterFromText(documentText);
+  const sourceSemester = deriveSyllabusSemesterFromText(documentText);
   if (sourceSemester) {
     return sourceSemester;
   }
 
-  const courseSemester = await lookupSyllabySemesterFromCourses(courseId);
+  const courseSemester = await lookupSyllabusSemesterFromCourses(courseId);
   if (courseSemester) {
     return courseSemester;
   }
 
-  return deriveSyllabySemesterFromText(
+  return deriveSyllabusSemesterFromText(
     sourceCourse,
     fileName,
     storagePath,
@@ -1716,9 +1717,9 @@ async function resolveSyllabySemester({
   );
 }
 
-function deriveCourseIdentityForSyllabyMapping(sourceCourse = "", fileName = "") {
-  const source = normalizeSyllabyCourseText(sourceCourse);
-  const fallbackStem = normalizeSyllabyCourseText(fileName);
+function deriveCourseIdentityForSyllabusMapping(sourceCourse = "", fileName = "") {
+  const source = normalizeSyllabusCourseText(sourceCourse);
+  const fallbackStem = normalizeSyllabusCourseText(fileName);
 
   const candidates = [source, fallbackStem].filter(Boolean);
   const patterns = [
@@ -1732,7 +1733,7 @@ function deriveCourseIdentityForSyllabyMapping(sourceCourse = "", fileName = "")
       if (!match) continue;
 
       const [, prefix, courseNumber, sectionNumber] = match;
-      const courseId = buildSyllabyCourseId(prefix, courseNumber);
+      const courseId = buildSyllabusCourseId(prefix, courseNumber);
       const sectionId = sectionNumber ? `${courseId}-${sectionNumber}` : courseId;
       const titleCandidates = candidates
         .map((value) =>
@@ -1764,18 +1765,18 @@ function deriveCourseIdentityForSyllabyMapping(sourceCourse = "", fileName = "")
   };
 }
 
-function getStoredSyllabyCourseIdentity(data = {}) {
-  const derived = deriveCourseIdentityForSyllabyMapping(
+function getStoredSyllabusCourseIdentity(data = {}) {
+  const derived = deriveCourseIdentityForSyllabusMapping(
     data.source_course,
     data.file_name,
   );
 
-  const courseId = normalizeSyllabyCourseId(data.course_id, derived.CourseID);
-  const sectionId = normalizeSyllabySectionId(
+  const courseId = normalizeSyllabusCourseId(data.course_id, derived.CourseID);
+  const sectionId = normalizeSyllabusSectionId(
     data.section_id,
     derived.SectionID || courseId,
   );
-  const courseName = normalizeSyllabyCourseName(
+  const courseName = normalizeSyllabusCourseName(
     data.course_name,
     derived.CourseName,
   );
@@ -1788,7 +1789,7 @@ function getStoredSyllabyCourseIdentity(data = {}) {
   };
 }
 
-function buildSyllabyClientObjectives(matchedStandards = []) {
+function buildSyllabusClientObjectives(matchedStandards = []) {
   return normalizeAiMatchedStandards(matchedStandards).map((standard, index) => ({
     Description:
       String(standard.rationale || "").trim() ||
@@ -1805,16 +1806,16 @@ function buildSyllabyClientObjectives(matchedStandards = []) {
   }));
 }
 
-function buildApprovedSyllabyClientMappingDoc(approvalId, approvalData = {}) {
-  const identity = getStoredSyllabyCourseIdentity(approvalData);
+function buildApprovedSyllabusClientMappingDoc(approvalId, approvalData = {}) {
+  const identity = getStoredSyllabusCourseIdentity(approvalData);
   const matchedStandards = normalizeAiMatchedStandards(approvalData.matched_standards);
   const programYear = normalizeProgramYear(
     approvalData.year ?? approvalData.Year,
     null,
   );
-  const semester = normalizeSyllabySemester(
+  const semester = normalizeSyllabusSemester(
     approvalData.semester || approvalData.Timeline,
-    deriveSyllabySemesterFromText(
+    deriveSyllabusSemesterFromText(
       approvalData.source_course,
       approvalData.file_name,
       approvalData.upload_storage_path,
@@ -1831,10 +1832,10 @@ function buildApprovedSyllabyClientMappingDoc(approvalId, approvalData = {}) {
     Year: programYear,
     year: programYear,
     semester,
-    Objectives: buildSyllabyClientObjectives(matchedStandards),
+    Objectives: buildSyllabusClientObjectives(matchedStandards),
     matched_standards: matchedStandards,
-    review_status: SYLLABY_REVIEW_APPROVED,
-    mapping_source: "approved_syllaby_ai",
+    review_status: SYLLABUS_REVIEW_APPROVED,
+    mapping_source: "approved_syllabus_ai",
     source_approval_id: approvalId,
     source_upload_id: approvalData.upload_id || approvalId,
     source_course: approvalData.source_course || identity.sourceLabel,
@@ -1851,10 +1852,10 @@ function buildApprovedSyllabyClientMappingDoc(approvalId, approvalData = {}) {
   };
 }
 
-async function upsertApprovedSyllabyClientMapping(approvalId, approvalData, actorEmail) {
-  const docRef = getDb().collection(CLIENT_MAPPINGS_SYLLABY_COLLECTION).doc(approvalId);
+async function upsertApprovedSyllabusClientMapping(approvalId, approvalData, actorEmail) {
+  const docRef = getDb().collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION).doc(approvalId);
   const existingSnapshot = await docRef.get();
-  const payload = buildApprovedSyllabyClientMappingDoc(approvalId, approvalData);
+  const payload = buildApprovedSyllabusClientMappingDoc(approvalId, approvalData);
 
   if (existingSnapshot.exists) {
     await docRef.set(
@@ -1876,10 +1877,10 @@ async function upsertApprovedSyllabyClientMapping(approvalId, approvalData, acto
   }
 }
 
-async function deleteApprovedSyllabyClientMapping(approvalId) {
+async function deleteApprovedSyllabusClientMapping(approvalId) {
   if (!approvalId) return;
   await getDb()
-    .collection(CLIENT_MAPPINGS_SYLLABY_COLLECTION)
+    .collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION)
     .doc(String(approvalId))
     .delete()
     .catch((error) => {
@@ -1896,14 +1897,14 @@ function hashAiApprovalReport(report) {
     .digest("hex");
 }
 
-function serializeSyllabyApprovalSnapshot(snapshot) {
+function serializeSyllabusApprovalSnapshot(snapshot) {
   if (!snapshot?.exists) return null;
 
   const data = snapshot.data() || {};
-  const identity = getStoredSyllabyCourseIdentity(data);
-  const semester = normalizeSyllabySemester(
+  const identity = getStoredSyllabusCourseIdentity(data);
+  const semester = normalizeSyllabusSemester(
     data.semester || data.Timeline,
-    deriveSyllabySemesterFromText(
+    deriveSyllabusSemesterFromText(
       data.source_course,
       data.file_name,
       data.upload_storage_path,
@@ -1920,7 +1921,7 @@ function serializeSyllabyApprovalSnapshot(snapshot) {
     courseName: identity.CourseName || null,
     year: normalizeProgramYear(data.year ?? data.Year, null),
     semester: semester || null,
-    reviewStatus: normalizeSyllabyReviewStatus(data.review_status),
+    reviewStatus: normalizeSyllabusReviewStatus(data.review_status),
     matchedStandards: normalizeAiMatchedStandards(data.matched_standards),
     originalMatchedStandards: normalizeAiMatchedStandards(
       data.original_matched_standards,
@@ -1943,7 +1944,7 @@ function serializeSyllabyApprovalSnapshot(snapshot) {
   };
 }
 
-async function syncSyllabyApprovalDoc({
+async function syncSyllabusApprovalDoc({
   uploadId,
   uploadData,
   report,
@@ -1953,7 +1954,7 @@ async function syncSyllabyApprovalDoc({
 }) {
   const normalizedReport = normalizeAiReportForApproval(report);
   const reportHash = hashAiApprovalReport(normalizedReport);
-  const docRef = getDb().collection(SYLLABY_APPROVAL_COLLECTION).doc(uploadId);
+  const docRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(uploadId);
   const existingSnapshot = await docRef.get();
   const existingData = existingSnapshot.exists ? existingSnapshot.data() || {} : {};
 
@@ -1986,21 +1987,21 @@ async function syncSyllabyApprovalDoc({
     last_synced_at: admin.firestore.FieldValue.serverTimestamp(),
     last_synced_by: actorEmail || "system",
   };
-  const derivedIdentity = deriveCourseIdentityForSyllabyMapping(
+  const derivedIdentity = deriveCourseIdentityForSyllabusMapping(
     normalizedReport.course,
     uploadData?.file_name,
   );
-  const existingSemester = normalizeSyllabySemester(
+  const existingSemester = normalizeSyllabusSemester(
     existingData.semester || existingData.Timeline,
     null,
   );
   const sourceDocumentSemesterContext =
     !existingSnapshot.exists || sourceChanged || !existingSemester
-      ? await deriveSyllabySemesterFromUploadSource(uploadData)
+      ? await deriveSyllabusSemesterFromUploadSource(uploadData)
       : null;
   const resolvedSemester =
     !existingSnapshot.exists || sourceChanged || !existingSemester
-      ? await resolveSyllabySemester({
+      ? await resolveSyllabusSemester({
           sourceCourse: normalizedReport.course,
           fileName: uploadData?.file_name,
           storagePath: uploadData?.storage_path,
@@ -2017,7 +2018,7 @@ async function syncSyllabyApprovalDoc({
       section_id: derivedIdentity.SectionID,
       course_name: derivedIdentity.CourseName,
       semester: resolvedSemester || null,
-      review_status: SYLLABY_REVIEW_PENDING,
+      review_status: SYLLABUS_REVIEW_PENDING,
       matched_standards: normalizedReport.matched_standards,
       original_matched_standards: normalizedReport.matched_standards,
       created_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -2025,7 +2026,7 @@ async function syncSyllabyApprovalDoc({
       updated_at: admin.firestore.FieldValue.serverTimestamp(),
       updated_by: actorEmail || "system",
     });
-    await deleteApprovedSyllabyClientMapping(uploadId);
+    await deleteApprovedSyllabusClientMapping(uploadId);
   } else if (sourceChanged) {
     await docRef.set(
       {
@@ -2034,7 +2035,7 @@ async function syncSyllabyApprovalDoc({
         section_id: derivedIdentity.SectionID,
         course_name: derivedIdentity.CourseName,
         semester: resolvedSemester || null,
-        review_status: SYLLABY_REVIEW_PENDING,
+        review_status: SYLLABUS_REVIEW_PENDING,
         matched_standards: normalizedReport.matched_standards,
         original_matched_standards: normalizedReport.matched_standards,
         reviewed_at: admin.firestore.FieldValue.delete(),
@@ -2048,7 +2049,7 @@ async function syncSyllabyApprovalDoc({
       },
       { merge: true },
     );
-    await deleteApprovedSyllabyClientMapping(uploadId);
+    await deleteApprovedSyllabusClientMapping(uploadId);
   } else {
     await docRef.set(
       {
@@ -2066,7 +2067,7 @@ async function syncSyllabyApprovalDoc({
   }
 
   const refreshedSnapshot = await docRef.get();
-  return serializeSyllabyApprovalSnapshot(refreshedSnapshot);
+  return serializeSyllabusApprovalSnapshot(refreshedSnapshot);
 }
 
 function compareStorageObjects(a, b) {
@@ -2319,7 +2320,7 @@ async function reconcileAdminUploadAnalysisState({
 
   let approval = null;
   if (report) {
-    approval = await syncSyllabyApprovalDoc({
+    approval = await syncSyllabusApprovalDoc({
       uploadId: documentSnapshot.id,
       uploadData: data,
       report,
@@ -2459,10 +2460,10 @@ async function resolveCurrentAdminUploadMapping(documentSnapshot) {
 
   try {
     const approvalSnapshot = await getDb()
-      .collection(SYLLABY_APPROVAL_COLLECTION)
+      .collection(SYLLABUS_APPROVAL_COLLECTION)
       .doc(uploadId)
       .get();
-    const approval = serializeSyllabyApprovalSnapshot(approvalSnapshot);
+    const approval = serializeSyllabusApprovalSnapshot(approvalSnapshot);
 
     if (approval) {
       return {
@@ -2933,9 +2934,9 @@ async function clearAdminUploadDerivedData(documentSnapshot) {
     ? admin.storage().bucket(outputBucketName)
     : admin.storage().bucket();
   const outputPrefix = normalizePrefix(AI_ALIGNMENT_OUTPUT_PREFIX);
-  const approvalRef = getDb().collection(SYLLABY_APPROVAL_COLLECTION).doc(id);
+  const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
   const finalClientMappingRef = getDb()
-    .collection(CLIENT_MAPPINGS_SYLLABY_COLLECTION)
+    .collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION)
     .doc(id);
   let deletedApprovalDoc = false;
   let deletedFinalClientMappingDoc = false;
@@ -4146,23 +4147,23 @@ app.get("/client_mappings", optionalAuth, async (req, res) => {
   }
 });
 
-app.get("/client_mappings_syllaby", optionalAuth, async (req, res) => {
+app.get(["/client_mappings_syllabus", "/client_mappings_syllaby"], optionalAuth, async (req, res) => {
   try {
     const snapshot = await getDb()
-      .collection(CLIENT_MAPPINGS_SYLLABY_COLLECTION)
+      .collection(CLIENT_MAPPINGS_SYLLABUS_COLLECTION)
       .get();
     const data = snapshot.docs.map((doc) => {
       const raw = doc.data() || {};
-      const identity = getStoredSyllabyCourseIdentity({
+      const identity = getStoredSyllabusCourseIdentity({
         source_course: raw.source_course,
         file_name: raw.file_name,
         course_id: raw.course_id || raw.CourseID,
         section_id: raw.section_id || raw.SectionID,
         course_name: raw.course_name || raw.CourseName,
       });
-      const semester = normalizeSyllabySemester(
+      const semester = normalizeSyllabusSemester(
         raw.semester || raw.Timeline,
-        deriveSyllabySemesterFromText(
+        deriveSyllabusSemesterFromText(
           raw.source_course,
           raw.file_name,
           raw.upload_storage_path,
@@ -4354,8 +4355,8 @@ app.post(
   async (req, res) => {
     try {
       const { CourseID, CourseName, Timeline, Year, Objectives = [] } = req.body;
-      const normalizedCourseId = normalizeSyllabyCourseId(CourseID, null);
-      const normalizedCourseName = normalizeSyllabyCourseName(CourseName, null);
+      const normalizedCourseId = normalizeSyllabusCourseId(CourseID, null);
+      const normalizedCourseName = normalizeSyllabusCourseName(CourseName, null);
       const normalizedYear = normalizeProgramYear(Year, null);
 
       if (!normalizedCourseId || !normalizedCourseName || !normalizedYear) {
@@ -4379,7 +4380,7 @@ app.post(
       const courseData = {
         CourseID: normalizedCourseId,
         CourseName: normalizedCourseName,
-        Timeline: normalizeSyllabySemester(Timeline, Timeline || null),
+        Timeline: normalizeSyllabusSemester(Timeline, Timeline || null),
         Year: normalizedYear,
         Objectives: Array.isArray(Objectives) ? Objectives : [],
         created_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -4437,7 +4438,7 @@ app.put(
       };
 
       if (CourseID !== undefined) {
-        const normalizedCourseId = normalizeSyllabyCourseId(
+        const normalizedCourseId = normalizeSyllabusCourseId(
           CourseID,
           doc.data()?.CourseID || null,
         );
@@ -4455,12 +4456,12 @@ app.put(
         updateData.CourseID = normalizedCourseId;
       }
       if (CourseName !== undefined)
-        updateData.CourseName = normalizeSyllabyCourseName(
+        updateData.CourseName = normalizeSyllabusCourseName(
           CourseName,
           doc.data()?.CourseName || null,
         );
       if (Timeline !== undefined)
-        updateData.Timeline = normalizeSyllabySemester(
+        updateData.Timeline = normalizeSyllabusSemester(
           Timeline,
           Timeline || null,
         );
@@ -6354,10 +6355,10 @@ app.get("/admin/ai-mappings", verifyToken, requireRole("admin"), async (req, res
 
         try {
           const approvalSnapshot = await getDb()
-            .collection(SYLLABY_APPROVAL_COLLECTION)
+            .collection(SYLLABUS_APPROVAL_COLLECTION)
             .doc(doc.id)
             .get();
-          approval = serializeSyllabyApprovalSnapshot(approvalSnapshot);
+          approval = serializeSyllabusApprovalSnapshot(approvalSnapshot);
         } catch (existingApprovalError) {
           approvalError =
             existingApprovalError?.message ||
@@ -6458,7 +6459,7 @@ app.put(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABY_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6476,28 +6477,28 @@ app.put(
         req.body?.year,
         currentData.year ?? currentData.Year ?? null,
       );
-      const identityFallback = getStoredSyllabyCourseIdentity(currentData);
-      const courseId = normalizeSyllabyCourseId(
+      const identityFallback = getStoredSyllabusCourseIdentity(currentData);
+      const courseId = normalizeSyllabusCourseId(
         req.body?.course_id,
         identityFallback.CourseID,
       );
-      const sectionId = normalizeSyllabySectionId(
+      const sectionId = normalizeSyllabusSectionId(
         req.body?.section_id,
         identityFallback.SectionID || courseId,
       );
-      const courseName = normalizeSyllabyCourseName(
+      const courseName = normalizeSyllabusCourseName(
         req.body?.course_name,
         identityFallback.CourseName,
       );
       const sourceDocumentSemesterContext =
         !req.body?.semester && !currentData?.semester
-          ? await deriveSyllabySemesterFromUploadSource({
+          ? await deriveSyllabusSemesterFromUploadSource({
               file_name: currentData.file_name,
               storage_path: currentData.upload_storage_path,
               bucket_name: currentData.upload_bucket_name,
             })
           : null;
-      const semester = await resolveSyllabySemester({
+      const semester = await resolveSyllabusSemester({
         semester: req.body?.semester,
         sourceCourse: currentData.source_course,
         fileName: currentData.file_name,
@@ -6515,7 +6516,7 @@ app.put(
           year: programYear,
           semester: semester || null,
           matched_standards: matchedStandards,
-          review_status: SYLLABY_REVIEW_PENDING,
+          review_status: SYLLABUS_REVIEW_PENDING,
           reviewed_at: admin.firestore.FieldValue.delete(),
           reviewed_by: admin.firestore.FieldValue.delete(),
           approved_at: admin.firestore.FieldValue.delete(),
@@ -6528,12 +6529,12 @@ app.put(
         { merge: true },
       );
 
-      await deleteApprovedSyllabyClientMapping(id);
+      await deleteApprovedSyllabusClientMapping(id);
 
       const afterSnapshot = await approvalRef.get();
       await writeAuditEntry({
         action: "update",
-        collection: SYLLABY_APPROVAL_COLLECTION,
+        collection: SYLLABUS_APPROVAL_COLLECTION,
         documentId: id,
         user: req.user,
         before: beforeSnapshot.data() || null,
@@ -6543,7 +6544,7 @@ app.put(
       res.json({
         success: true,
         message: "Syllabus mapping review copy saved successfully.",
-        approval: serializeSyllabyApprovalSnapshot(afterSnapshot),
+        approval: serializeSyllabusApprovalSnapshot(afterSnapshot),
       });
     } catch (error) {
       console.error("Error updating syllabus approval mapping:", error);
@@ -6570,7 +6571,7 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABY_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6581,8 +6582,8 @@ app.post(
       }
 
       const currentData = beforeSnapshot.data() || {};
-      const storedIdentity = getStoredSyllabyCourseIdentity(currentData);
-      const requestedCourseId = normalizeSyllabyCourseId(
+      const storedIdentity = getStoredSyllabusCourseIdentity(currentData);
+      const requestedCourseId = normalizeSyllabusCourseId(
         req.body?.course_id,
         storedIdentity.CourseID,
       );
@@ -6619,15 +6620,15 @@ app.post(
         });
       }
 
-      const courseName = normalizeSyllabyCourseName(
+      const courseName = normalizeSyllabusCourseName(
         req.body?.course_name,
         registeredCourse.CourseName || storedIdentity.CourseName,
       );
-      const sectionId = normalizeSyllabySectionId(
+      const sectionId = normalizeSyllabusSectionId(
         req.body?.section_id,
         storedIdentity.SectionID || courseId,
       );
-      const semester = normalizeSyllabySemester(
+      const semester = normalizeSyllabusSemester(
         req.body?.semester,
         currentData.semester || registeredCourse.Timeline || null,
       );
@@ -6640,7 +6641,7 @@ app.post(
           year: programYear,
           semester: semester || null,
           linked_course_record_id: registeredCourse.id,
-          review_status: SYLLABY_REVIEW_APPROVED,
+          review_status: SYLLABUS_REVIEW_APPROVED,
           reviewed_at: admin.firestore.FieldValue.serverTimestamp(),
           reviewed_by: req.user.email || null,
           approved_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -6654,7 +6655,7 @@ app.post(
       );
 
       const afterSnapshot = await approvalRef.get();
-      await upsertApprovedSyllabyClientMapping(
+      await upsertApprovedSyllabusClientMapping(
         id,
         afterSnapshot.data() || {},
         req.user.email || null,
@@ -6662,7 +6663,7 @@ app.post(
 
       await writeAuditEntry({
         action: "approve",
-        collection: SYLLABY_APPROVAL_COLLECTION,
+        collection: SYLLABUS_APPROVAL_COLLECTION,
         documentId: id,
         user: req.user,
         before: beforeSnapshot.data() || null,
@@ -6672,7 +6673,7 @@ app.post(
       res.json({
         success: true,
         message: "Syllabus mapping approved successfully.",
-        approval: serializeSyllabyApprovalSnapshot(afterSnapshot),
+        approval: serializeSyllabusApprovalSnapshot(afterSnapshot),
       });
     } catch (error) {
       console.error("Error approving syllabus mapping:", error);
@@ -6698,7 +6699,7 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABY_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6710,7 +6711,7 @@ app.post(
 
       await approvalRef.set(
         {
-          review_status: SYLLABY_REVIEW_DENIED,
+          review_status: SYLLABUS_REVIEW_DENIED,
           reviewed_at: admin.firestore.FieldValue.serverTimestamp(),
           reviewed_by: req.user.email || null,
           denied_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -6723,12 +6724,12 @@ app.post(
         { merge: true },
       );
 
-      await deleteApprovedSyllabyClientMapping(id);
+      await deleteApprovedSyllabusClientMapping(id);
 
       const afterSnapshot = await approvalRef.get();
       await writeAuditEntry({
         action: "deny",
-        collection: SYLLABY_APPROVAL_COLLECTION,
+        collection: SYLLABUS_APPROVAL_COLLECTION,
         documentId: id,
         user: req.user,
         before: beforeSnapshot.data() || null,
@@ -6738,7 +6739,7 @@ app.post(
       res.json({
         success: true,
         message: "Syllabus mapping denied.",
-        approval: serializeSyllabyApprovalSnapshot(afterSnapshot),
+        approval: serializeSyllabusApprovalSnapshot(afterSnapshot),
       });
     } catch (error) {
       console.error("Error denying syllabus mapping:", error);
@@ -6764,7 +6765,7 @@ app.post(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const approvalRef = getDb().collection(SYLLABY_APPROVAL_COLLECTION).doc(id);
+      const approvalRef = getDb().collection(SYLLABUS_APPROVAL_COLLECTION).doc(id);
       const beforeSnapshot = await approvalRef.get();
 
       if (!beforeSnapshot.exists) {
@@ -6776,7 +6777,7 @@ app.post(
 
       await approvalRef.set(
         {
-          review_status: SYLLABY_REVIEW_PENDING,
+          review_status: SYLLABUS_REVIEW_PENDING,
           reviewed_at: admin.firestore.FieldValue.delete(),
           reviewed_by: admin.firestore.FieldValue.delete(),
           approved_at: admin.firestore.FieldValue.delete(),
@@ -6789,12 +6790,12 @@ app.post(
         { merge: true },
       );
 
-      await deleteApprovedSyllabyClientMapping(id);
+      await deleteApprovedSyllabusClientMapping(id);
 
       const afterSnapshot = await approvalRef.get();
       await writeAuditEntry({
         action: "reevaluate",
-        collection: SYLLABY_APPROVAL_COLLECTION,
+        collection: SYLLABUS_APPROVAL_COLLECTION,
         documentId: id,
         user: req.user,
         before: beforeSnapshot.data() || null,
@@ -6804,7 +6805,7 @@ app.post(
       res.json({
         success: true,
         message: "Syllabus mapping moved back to pending review.",
-        approval: serializeSyllabyApprovalSnapshot(afterSnapshot),
+        approval: serializeSyllabusApprovalSnapshot(afterSnapshot),
       });
     } catch (error) {
       console.error("Error reevaluating syllabus mapping:", error);

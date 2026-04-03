@@ -5,7 +5,7 @@
   - "By Accreditation Standard": CAPTE standards with descriptions and course links
   - "Course Objectives Mappings": Courses with objectives, timelines, and CAPTE standard mappings
   - "Course Directory": Combined course-level hub that merges objective-side and syllabus-side mappings
-  - "Course Syllaby Mappings": Approved AI syllabus mappings surfaced as read-only course rows
+  - "Course Syllabus Mappings": Approved AI syllabus mappings surfaced as read-only course rows
 
   Features: pagination, row tone coloring (based on
   threshold compliance), expandable objective/description cells, mobile-responsive
@@ -35,8 +35,8 @@
 	import type {
 		CAPTEStandard,
 		ClientMapping,
-		ClientSyllabyMapping,
-		ClientSyllabyObjective,
+		ClientSyllabusMapping,
+		ClientSyllabusObjective,
 		Course,
 		CourseObjective
 	} from '$lib/types';
@@ -51,18 +51,18 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 
 	let { onCapteYearsLoaded }: { onCapteYearsLoaded?: (years: string[]) => void } = $props();
 
-	let activeTab: 'accreditation' | 'course' | 'directory' | 'syllaby' = $state('accreditation');
+	let activeTab: 'accreditation' | 'course' | 'directory' | 'syllabus' = $state('accreditation');
 
 	let standards: CAPTEStandard[] = $state([]);
 	let courses: Course[] = $state([]);
 	let objectives: (CourseObjective & { courseId: string })[] = $state([]);
 	let clientMappings: ClientMapping[] = $state([]);
-	let clientSyllabyMappings: ClientSyllabyMapping[] = $state([]);
+	let clientSyllabusMappings: ClientSyllabusMapping[] = $state([]);
 
-	type SyllabyStandardGroup = {
+	type SyllabusStandardGroup = {
 		code: string;
 		description: string | null;
-		objectives: ClientSyllabyObjective[];
+		objectives: ClientSyllabusObjective[];
 	};
 
 	type CourseDirectorySyllabusSource = {
@@ -71,7 +71,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		semester: string;
 		standards: string[];
 		objectiveCount: number;
-		groupedMappings: SyllabyStandardGroup[];
+		groupedMappings: SyllabusStandardGroup[];
 	};
 
 	type CourseDirectoryEntry = {
@@ -91,7 +91,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 	let standardsStatus: FetchStatus = $state(null);
 	let coursesStatus: FetchStatus = $state(null);
 	let clientMappingsStatus: FetchStatus = $state(null);
-	let clientSyllabyMappingsStatus: FetchStatus = $state(null);
+	let clientSyllabusMappingsStatus: FetchStatus = $state(null);
 
 	let showRowColoring = $state(false);
 	let resolvedThresholds = $derived(
@@ -197,15 +197,15 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		return toArray(course.Objectives).filter((objective) => objective != null) as Array<CourseObjective | string>;
 	}
 
-	function getSyllabyMappedStandards(mapping: ClientSyllabyMapping): string[] {
-		return getGroupedSyllabyMappings(mapping).map((group) => group.code);
+	function getSyllabusMappedStandards(mapping: ClientSyllabusMapping): string[] {
+		return getGroupedSyllabusMappings(mapping).map((group) => group.code);
 	}
 
-	function getSyllabyObjectives(mapping: ClientSyllabyMapping): ClientSyllabyObjective[] {
-		return toArray(mapping.Objectives).filter((objective) => objective != null) as ClientSyllabyObjective[];
+	function getSyllabusObjectives(mapping: ClientSyllabusMapping): ClientSyllabusObjective[] {
+		return toArray(mapping.Objectives).filter((objective) => objective != null) as ClientSyllabusObjective[];
 	}
 
-	function getSyllabyObjectiveSummary(objective: ClientSyllabyObjective): string {
+	function getSyllabusObjectiveSummary(objective: ClientSyllabusObjective): string {
 		return (
 			objective.Description?.trim() ||
 			objective.matched_standard?.rationale?.trim() ||
@@ -213,10 +213,10 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		);
 	}
 
-	function getGroupedSyllabyMappings(mapping: ClientSyllabyMapping): SyllabyStandardGroup[] {
-		const groups = new Map<string, SyllabyStandardGroup>();
+	function getGroupedSyllabusMappings(mapping: ClientSyllabusMapping): SyllabusStandardGroup[] {
+		const groups = new Map<string, SyllabusStandardGroup>();
 
-		for (const objective of getSyllabyObjectives(mapping)) {
+		for (const objective of getSyllabusObjectives(mapping)) {
 			const codes = new Set<string>();
 
 			for (const code of toArray(objective.CAPTEStandards)) {
@@ -269,7 +269,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		);
 	}
 
-	function getSyllabySemester(mapping: ClientSyllabyMapping): string {
+	function getSyllabusSemester(mapping: ClientSyllabusMapping): string {
 		return String(mapping.Timeline ?? mapping.semester ?? '').trim();
 	}
 
@@ -296,7 +296,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		expandedDirectoryDetailRows = next;
 	}
 
-	function normalizeClientSyllabyMappingsPayload(value: unknown): ClientSyllabyMapping[] {
+	function normalizeClientSyllabusMappingsPayload(value: unknown): ClientSyllabusMapping[] {
 		const arr = toRecordArray(value);
 		return arr.map((mapping) => ({
 			...(mapping as any),
@@ -312,15 +312,15 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			matched_standards: (mapping as any).matched_standards
 				? toArray((mapping as any).matched_standards).filter((match) => match != null)
 				: []
-		})) as ClientSyllabyMapping[];
+		})) as ClientSyllabusMapping[];
 	}
 
 	const TTL_MS = 10 * 60 * 1000;
-	const SYLLABY_REFRESH_INTERVAL_MS = 15 * 1000;
+	const SYLLABUS_REFRESH_INTERVAL_MS = 15 * 1000;
 
 	let loading = $state(true);
 	let refreshing = $state(false);
-	let loadingSyllabyMappings = $state(false);
+	let loadingSyllabusMappings = $state(false);
 	let error = $state('');
 	let openIndex: number | null = $state(null);
 	let searchQuery = $state('');
@@ -403,7 +403,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		downloadCsv('course_mappings.csv', csv);
 	}
 
-	function downloadSyllabyMappingsCsv() {
+	function downloadSyllabusMappingsCsv() {
 		const headers = [
 			'Course Code',
 			'Course Name',
@@ -413,22 +413,22 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			'CAPTE Standards',
 			'Approved Mappings'
 		];
-		const rows = filteredSyllabyMappings.map((mapping) => [
+		const rows = filteredSyllabusMappings.map((mapping) => [
 			escapeCsvCell(mapping.CourseID ?? ''),
 			escapeCsvCell(mapping.CourseName ?? ''),
-			escapeCsvCell(getSyllabySemester(mapping)),
+			escapeCsvCell(getSyllabusSemester(mapping)),
 			escapeCsvCell(mapping.SectionID ?? ''),
 			escapeCsvCell(mapping.source_course ?? ''),
-			escapeCsvCell(getSyllabyMappedStandards(mapping).join('; ')),
+			escapeCsvCell(getSyllabusMappedStandards(mapping).join('; ')),
 			escapeCsvCell(
-				getSyllabyObjectives(mapping)
+				getSyllabusObjectives(mapping)
 					.map((objective) => objective.Description ?? '')
 					.filter(Boolean)
 					.join('; ')
 			)
 		]);
 		const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-		downloadCsv('course_syllaby_mappings.csv', csv);
+		downloadCsv('course_syllabus_mappings.csv', csv);
 	}
 
 	function downloadCourseDirectoryCsv() {
@@ -501,7 +501,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 
 
 
-	function setActiveTab(tab: 'accreditation' | 'course' | 'directory' | 'syllaby') {
+	function setActiveTab(tab: 'accreditation' | 'course' | 'directory' | 'syllabus') {
 		activeTab = tab;
 		if (tab === 'course') {
 			selectedSemester = null;
@@ -519,27 +519,27 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		load();
 	}
 
-	async function loadSyllabyMappings(forceRefresh = false) {
-		if (loadingSyllabyMappings) return;
-		loadingSyllabyMappings = true;
+	async function loadSyllabusMappings(forceRefresh = false) {
+		if (loadingSyllabusMappings) return;
+		loadingSyllabusMappings = true;
 
 		try {
-			await swrFetch<ClientSyllabyMapping[]>({
-				key: 'client_mappings_syllaby',
+			await swrFetch<ClientSyllabusMapping[]>({
+				key: 'client_mappings_syllabus',
 				ttlMs: TTL_MS,
-				fetcher: () => fetchFromAPI<ClientSyllabyMapping[]>('/client_mappings_syllaby'),
+				fetcher: () => fetchFromAPI<ClientSyllabusMapping[]>('/client_mappings_syllabus'),
 				setData: (v) => {
-					clientSyllabyMappings = normalizeClientSyllabyMappingsPayload(v);
+					clientSyllabusMappings = normalizeClientSyllabusMappingsPayload(v);
 				},
 				setStatus: (v) =>
-					(clientSyllabyMappingsStatus =
+					(clientSyllabusMappingsStatus =
 						typeof v === 'function'
-							? (v(clientSyllabyMappingsStatus as any) as FetchStatus)
+							? (v(clientSyllabusMappingsStatus as any) as FetchStatus)
 							: (v as FetchStatus)),
 				forceRefresh
 			});
 		} finally {
-			loadingSyllabyMappings = false;
+			loadingSyllabusMappings = false;
 		}
 	}
 
@@ -550,7 +550,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			currentPage = 1;
 
 			refreshing = forceRefresh;
-			loading = !(standards.length || courses.length || objectives.length || clientSyllabyMappings.length);
+			loading = !(standards.length || courses.length || objectives.length || clientSyllabusMappings.length);
 
 			try {
 				await Promise.all([
@@ -611,7 +611,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 						setStatus: (v) => (clientMappingsStatus = typeof v === 'function' ? (v(clientMappingsStatus as any) as FetchStatus) : (v as FetchStatus)),
 						forceRefresh
 					}),
-					loadSyllabyMappings(forceRefresh)
+					loadSyllabusMappings(forceRefresh)
 				]);
 			} catch (e: unknown) {
 				error = e instanceof Error ? e.message : 'Failed to fetch';
@@ -651,15 +651,15 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		return match;
 	}));
 
-	let filteredSyllabyMappings = $derived(clientSyllabyMappings.filter((mapping) => {
+	let filteredSyllabusMappings = $derived(clientSyllabusMappings.filter((mapping) => {
 		const q = debouncedSearchQuery.toLowerCase();
 		const code = (mapping.CourseID ?? '').toLowerCase();
 		const name = (mapping.CourseName ?? '').toLowerCase();
-		const semester = getSyllabySemester(mapping).toLowerCase();
+		const semester = getSyllabusSemester(mapping).toLowerCase();
 		const section = (mapping.SectionID ?? '').toLowerCase();
 		const sourceCourse = (mapping.source_course ?? '').toLowerCase();
-		const standards = getSyllabyMappedStandards(mapping).join(' ').toLowerCase();
-		const objectiveDescriptions = getSyllabyObjectives(mapping)
+		const standards = getSyllabusMappedStandards(mapping).join(' ').toLowerCase();
+		const objectiveDescriptions = getSyllabusObjectives(mapping)
 			.map((objective) => objective.Description ?? '')
 			.join(' ')
 			.toLowerCase();
@@ -675,7 +675,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			objectiveDescriptions.includes(q);
 
 		if (!matchesSearch) return false;
-		if (selectedSemester && getSyllabySemester(mapping) !== selectedSemester) return false;
+		if (selectedSemester && getSyllabusSemester(mapping) !== selectedSemester) return false;
 		return true;
 	}));
 
@@ -729,7 +729,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			}
 		}
 
-		for (const mapping of clientSyllabyMappings) {
+		for (const mapping of clientSyllabusMappings) {
 			const reviewStatus = String(mapping?.review_status ?? 'approved').trim().toLowerCase();
 			if (reviewStatus && reviewStatus !== 'approved') continue;
 
@@ -743,7 +743,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			if (!courseCode) continue;
 
 			const entry = ensureEntry(courseCode);
-			const semester = getSyllabySemester(mapping);
+			const semester = getSyllabusSemester(mapping);
 
 			entry.CourseID = entry.CourseID || courseCode;
 			entry.CourseName =
@@ -755,9 +755,9 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 				id: String(mapping?.id ?? ''),
 				title: String(mapping?.source_course ?? mapping?.CourseName ?? mapping?.id ?? '').trim() || 'Approved syllabus',
 				semester,
-				standards: getSyllabyMappedStandards(mapping),
-				objectiveCount: getSyllabyObjectives(mapping).length,
-				groupedMappings: getGroupedSyllabyMappings(mapping)
+				standards: getSyllabusMappedStandards(mapping),
+				objectiveCount: getSyllabusObjectives(mapping).length,
+				groupedMappings: getGroupedSyllabusMappings(mapping)
 			});
 		}
 
@@ -823,7 +823,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		currentPage * itemsPerPage
 	));
 
-	let paginatedSyllabyMappings = $derived(filteredSyllabyMappings.slice(
+	let paginatedSyllabusMappings = $derived(filteredSyllabusMappings.slice(
 		(currentPage - 1) * itemsPerPage,
 		currentPage * itemsPerPage
 	));
@@ -844,13 +844,13 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 	});
 
 	$effect(() => {
-		if (typeof window === 'undefined' || activeTab !== 'syllaby') return;
+		if (typeof window === 'undefined' || activeTab !== 'syllabus') return;
 
-		void loadSyllabyMappings(true);
+		void loadSyllabusMappings(true);
 
 		const intervalId = window.setInterval(() => {
-			void loadSyllabyMappings(true);
-		}, SYLLABY_REFRESH_INTERVAL_MS);
+			void loadSyllabusMappings(true);
+		}, SYLLABUS_REFRESH_INTERVAL_MS);
 
 		return () => {
 			window.clearInterval(intervalId);
@@ -914,13 +914,13 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		<button
 			type="button"
 			class="px-4 py-2 font-semibold transition-colors duration-200"
-			class:text-[#a51d36]={activeTab === 'syllaby'}
-			class:border-b-2={activeTab === 'syllaby'}
-			class:border-[#a51d36]={activeTab === 'syllaby'}
-			class:text-gray-600={activeTab !== 'syllaby'}
-			onclick={() => setActiveTab('syllaby')}
+			class:text-[#a51d36]={activeTab === 'syllabus'}
+			class:border-b-2={activeTab === 'syllabus'}
+			class:border-[#a51d36]={activeTab === 'syllabus'}
+			class:text-gray-600={activeTab !== 'syllabus'}
+			onclick={() => setActiveTab('syllabus')}
 		>
-			Course Syllaby Mappings
+			Course Syllabus Mappings
 		</button>
 	</div>
 
@@ -937,7 +937,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 				Clear
 			</Button>
 		{/if}
-		{#if $isMobile && (activeTab === 'course' || activeTab === 'directory' || activeTab === 'syllaby')}
+		{#if $isMobile && (activeTab === 'course' || activeTab === 'directory' || activeTab === 'syllabus')}
 			<Button size="sm" class="bg-[#a51d36] hover:bg-[#8a1829] text-xs" onclick={toggleMobileDisplayMode}>
 				{mobileDisplayMode === 'compact' ? 'Details' : 'Compact'}
 			</Button>
@@ -951,7 +951,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 						? downloadCoursesCsv()
 						: activeTab === 'directory'
 							? downloadCourseDirectoryCsv()
-						: downloadSyllabyMappingsCsv()}
+						: downloadSyllabusMappingsCsv()}
 			title={
 				activeTab === 'accreditation'
 					? 'Download CAPTE standards as CSV'
@@ -959,7 +959,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 						? 'Download course objectives mappings as CSV'
 						: activeTab === 'directory'
 							? 'Download course directory as CSV'
-						: 'Download course syllaby mappings as CSV'
+						: 'Download course syllabus mappings as CSV'
 			}
 		>
 			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1459,7 +1459,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 																				{#if group.objectives.length}
 																					<ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
 																						{#each group.objectives as objective}
-																							<li class="pl-1">{getSyllabyObjectiveSummary(objective)}</li>
+																							<li class="pl-1">{getSyllabusObjectiveSummary(objective)}</li>
 																						{/each}
 																					</ol>
 																				{/if}
@@ -1517,16 +1517,16 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 					</tr>
 				</thead>
 				<tbody>
-					{#each paginatedSyllabyMappings as mapping, i}
+					{#each paginatedSyllabusMappings as mapping, i}
 						{@const mappingIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const groupedMappings = getGroupedSyllabyMappings(mapping)}
+						{@const groupedMappings = getGroupedSyllabusMappings(mapping)}
 						{@const mappingTone = classifyCourse(
 							{
 								CourseID: mapping.CourseID ?? '',
 								CourseName: mapping.CourseName ?? mapping.source_course ?? '',
-								Timeline: getSyllabySemester(mapping),
+								Timeline: getSyllabusSemester(mapping),
 								year: 0,
-								Objectives: getSyllabyObjectives(mapping)
+								Objectives: getSyllabusObjectives(mapping)
 							},
 							resolvedThresholds,
 							standards.length,
@@ -1546,8 +1546,8 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 								</td>
 								<td class="p-2 text-xs">{text(mapping.CourseName ?? mapping.source_course)}</td>
 								<td class="p-2 text-xs text-gray-600">
-									{#if getSyllabyObjectives(mapping).length}
-										{getSyllabyObjectives(mapping).length} map
+									{#if getSyllabusObjectives(mapping).length}
+										{getSyllabusObjectives(mapping).length} map
 									{:else}
 										—
 									{/if}
@@ -1559,7 +1559,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 										<div class="space-y-2 text-xs">
 											<div>
 												<span class="font-semibold text-gray-600">Semester:</span>
-												<span class="ml-1">{text(getSyllabySemester(mapping))}</span>
+												<span class="ml-1">{text(getSyllabusSemester(mapping))}</span>
 											</div>
 											<div>
 												<span class="font-semibold text-gray-600">Source syllabus:</span>
@@ -1568,8 +1568,8 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 											<div>
 												<span class="font-semibold text-gray-600">Standards:</span>
 												<span class="ml-1">
-													{#if getSyllabyMappedStandards(mapping).length}
-														{#each getSyllabyMappedStandards(mapping) as std, idx}
+													{#if getSyllabusMappedStandards(mapping).length}
+														{#each getSyllabusMappedStandards(mapping) as std, idx}
 															<button
 																class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
 																onclick={(e) => {
@@ -1581,7 +1581,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 																type="button"
 															>
 																{std}
-															</button>{#if idx < getSyllabyMappedStandards(mapping).length - 1}, {/if}
+															</button>{#if idx < getSyllabusMappedStandards(mapping).length - 1}, {/if}
 														{/each}
 													{:else}
 														—
@@ -1614,7 +1614,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 																{#if group.objectives.length}
 																	<ol class="mt-2 list-decimal space-y-1 pl-4 text-gray-700">
 																		{#each group.objectives as objective}
-																			<li>{getSyllabyObjectiveSummary(objective)}</li>
+																			<li>{getSyllabusObjectiveSummary(objective)}</li>
 																		{/each}
 																	</ol>
 																{:else}
@@ -1645,11 +1645,11 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
 									{text(mapping.CourseName ?? mapping.source_course)}
 								</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(getSyllabySemester(mapping))}</td>
+								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(getSyllabusSemester(mapping))}</td>
 								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(mapping.source_course)}</td>
 								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
-									{#if getSyllabyMappedStandards(mapping).length}
-										{#each getSyllabyMappedStandards(mapping) as std, idx}
+									{#if getSyllabusMappedStandards(mapping).length}
+										{#each getSyllabusMappedStandards(mapping) as std, idx}
 											<button
 												class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
 												onclick={(e) => {
@@ -1661,16 +1661,16 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 												type="button"
 											>
 												{std}
-											</button>{#if idx < getSyllabyMappedStandards(mapping).length - 1}, {/if}
+											</button>{#if idx < getSyllabusMappedStandards(mapping).length - 1}, {/if}
 										{/each}
 									{:else}
 										—
 									{/if}
 								</td>
 								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm text-right">
-									{#if getSyllabyObjectives(mapping).length}
+									{#if getSyllabusObjectives(mapping).length}
 										<span class="inline-flex items-center justify-end gap-1">
-											{getSyllabyObjectives(mapping).length} mapping{getSyllabyObjectives(mapping).length !== 1 ? 's' : ''}
+											{getSyllabusObjectives(mapping).length} mapping{getSyllabusObjectives(mapping).length !== 1 ? 's' : ''}
 											<span class="text-gray-400 text-xs">{expandedObjectives.has(mappingIndex) ? '▲' : '▼'}</span>
 										</span>
 									{:else}
@@ -1682,7 +1682,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 								<tr class="border-b bg-gray-50">
 									<td colspan="6" class="space-y-3 p-3">
 										<div class="text-xs text-gray-500">
-											Semester: {text(getSyllabySemester(mapping))}
+											Semester: {text(getSyllabusSemester(mapping))}
 										</div>
 										<div class="text-xs text-gray-500">
 											Source syllabus: {text(mapping.source_course)}
@@ -1714,7 +1714,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 														{#if group.objectives.length}
 															<ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
 																{#each group.objectives as objective}
-																	<li class="pl-1">{getSyllabyObjectiveSummary(objective)}</li>
+																	<li class="pl-1">{getSyllabusObjectiveSummary(objective)}</li>
 																{/each}
 															</ol>
 														{:else}
@@ -1734,14 +1734,14 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 				</tbody>
 			</table>
 
-			{#if filteredSyllabyMappings.length === 0}
+			{#if filteredSyllabusMappings.length === 0}
 				<p class="py-8 text-center text-gray-400">No approved syllabus mappings found</p>
 			{/if}
 		</div>
 
-		{#if filteredSyllabyMappings.length > 0}
+		{#if filteredSyllabusMappings.length > 0}
 			<Pagination
-				totalItems={filteredSyllabyMappings.length}
+				totalItems={filteredSyllabusMappings.length}
 				currentPage={currentPage}
 				itemsPerPage={itemsPerPage}
 				onPageChange={(page) => currentPage = page}

@@ -164,11 +164,13 @@
     Admin_Uploads: "Admin Uploads",
     Capte_Standards: "CAPTE Standards",
     Client_Mappings: "Client Mappings",
-    Client_Mappings_Syllaby: "Client Mappings Syllaby",
+    Client_Mappings_Syllaby: "Client Mappings Syllabus",
+    Client_Mappings_Syllabus: "Client Mappings Syllabus",
     Courses_Objectives: "Course Objectives",
     Users: "Users",
     AI_Mappings: "AI Mappings",
     AI_Mappings_Syllaby_Approval: "AI Mapping Syllabus Approval",
+    AI_Mappings_Syllabus_Approval: "AI Mapping Syllabus Approval",
   };
 
   function friendlyCollection(collection: string): string {
