@@ -1,11 +1,9 @@
 <!--
   @component Overview — Main viewer-facing data table
 
-  The primary read-only view for KSPT faculty. Displays four tabbed tables:
+  The primary read-only view for KSPT faculty. Displays two tabbed tables:
   - "By Accreditation Standard": CAPTE standards with descriptions and course links
-  - "Course Objectives Mappings": Courses with objectives, timelines, and CAPTE standard mappings
-  - "Course Directory": Combined course-level hub that merges objective-side and syllabus-side mappings
-  - "Course Syllabus Mappings": Approved AI syllabus mappings surfaced as read-only course rows
+  - "Course Mappings": Combined course-level hub that merges objective-side and syllabus-side mappings
 
   Features: pagination, row tone coloring (based on
   threshold compliance), expandable objective/description cells, mobile-responsive
@@ -51,7 +49,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 
 	let { onCapteYearsLoaded }: { onCapteYearsLoaded?: (years: string[]) => void } = $props();
 
-	let activeTab: 'accreditation' | 'course' | 'directory' | 'syllabus' = $state('accreditation');
+	let activeTab: 'accreditation' | 'directory' = $state('accreditation');
 
 	let standards: CAPTEStandard[] = $state([]);
 	let courses: Course[] = $state([]);
@@ -382,55 +380,6 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		downloadCsv('capte_standards.csv', csv);
 	}
 
-	function downloadCoursesCsv() {
-		const headers = ['Course Code', 'Course Name', 'Semester', 'Year', 'CAPTE Standards', 'Objectives'];
-		const rows = filteredCourses.map((c) => {
-			const capteStandards = getMappedStandards(c).join('; ');
-			const objectiveDescs = getMappedObjectives(c)
-				.map((o) => typeof o === 'string' ? o : (o.Description ?? ''))
-				.filter(Boolean)
-				.join('; ');
-			return [
-				escapeCsvCell(c.CourseID ?? ''),
-				escapeCsvCell(c.CourseName ?? ''),
-				escapeCsvCell(c.Timeline ?? ''),
-				escapeCsvCell(capteYear),
-				escapeCsvCell(capteStandards),
-				escapeCsvCell(objectiveDescs)
-			];
-		});
-		const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-		downloadCsv('course_mappings.csv', csv);
-	}
-
-	function downloadSyllabusMappingsCsv() {
-		const headers = [
-			'Course Code',
-			'Course Name',
-			'Semester',
-			'Section ID',
-			'Source Course',
-			'CAPTE Standards',
-			'Approved Mappings'
-		];
-		const rows = filteredSyllabusMappings.map((mapping) => [
-			escapeCsvCell(mapping.CourseID ?? ''),
-			escapeCsvCell(mapping.CourseName ?? ''),
-			escapeCsvCell(getSyllabusSemester(mapping)),
-			escapeCsvCell(mapping.SectionID ?? ''),
-			escapeCsvCell(mapping.source_course ?? ''),
-			escapeCsvCell(getSyllabusMappedStandards(mapping).join('; ')),
-			escapeCsvCell(
-				getSyllabusObjectives(mapping)
-					.map((objective) => objective.Description ?? '')
-					.filter(Boolean)
-					.join('; ')
-			)
-		]);
-		const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-		downloadCsv('course_syllabus_mappings.csv', csv);
-	}
-
 	function downloadCourseDirectoryCsv() {
 		const headers = [
 			'Course Code',
@@ -455,7 +404,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			escapeCsvCell(entry.combinedStandards.join('; '))
 		]);
 		const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-		downloadCsv('course_directory.csv', csv);
+		downloadCsv('course_mappings.csv', csv);
 	}
 
 	const text = (v: string | number | null | undefined, fallback = '—') =>
@@ -501,12 +450,8 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 
 
 
-	function setActiveTab(tab: 'accreditation' | 'course' | 'directory' | 'syllabus') {
+	function setActiveTab(tab: 'accreditation' | 'directory') {
 		activeTab = tab;
-		if (tab === 'course') {
-			selectedSemester = null;
-			selectedYear = null;
-		}
 	}
 
 	export function setFilters(filters: { semester?: string | null; year?: number | null }) {
@@ -636,47 +581,6 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		if (!q) return true;
 		const desc = (s.objective_text ?? '').toLowerCase();
 		return code.includes(q) || desc.includes(q);
-	}));
-
-	let filteredCourses = $derived(courses.filter((c) => {
-		const q = debouncedSearchQuery.toLowerCase();
-		let match = true;
-		if (q) {
-			const code = (c.CourseID ?? '').toLowerCase();
-			const name = (c.CourseName ?? '').toLowerCase();
-			match = code.includes(q) || name.includes(q);
-		}
-		if (selectedSemester && c.Timeline !== selectedSemester) match = false;
-		if (selectedYear !== null && c.year !== selectedYear) match = false;
-		return match;
-	}));
-
-	let filteredSyllabusMappings = $derived(clientSyllabusMappings.filter((mapping) => {
-		const q = debouncedSearchQuery.toLowerCase();
-		const code = (mapping.CourseID ?? '').toLowerCase();
-		const name = (mapping.CourseName ?? '').toLowerCase();
-		const semester = getSyllabusSemester(mapping).toLowerCase();
-		const section = (mapping.SectionID ?? '').toLowerCase();
-		const sourceCourse = (mapping.source_course ?? '').toLowerCase();
-		const standards = getSyllabusMappedStandards(mapping).join(' ').toLowerCase();
-		const objectiveDescriptions = getSyllabusObjectives(mapping)
-			.map((objective) => objective.Description ?? '')
-			.join(' ')
-			.toLowerCase();
-
-		const matchesSearch =
-			!q ||
-			code.includes(q) ||
-			name.includes(q) ||
-			semester.includes(q) ||
-			section.includes(q) ||
-			sourceCourse.includes(q) ||
-			standards.includes(q) ||
-			objectiveDescriptions.includes(q);
-
-		if (!matchesSearch) return false;
-		if (selectedSemester && getSyllabusSemester(mapping) !== selectedSemester) return false;
-		return true;
 	}));
 
 	let courseDirectoryEntries = $derived.by(() => {
@@ -818,16 +722,6 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		currentPage * itemsPerPage
 	));
 
-	let paginatedCourses = $derived(filteredCourses.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	));
-
-	let paginatedSyllabusMappings = $derived(filteredSyllabusMappings.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	));
-
 	let paginatedCourseDirectoryEntries = $derived(filteredCourseDirectoryEntries.slice(
 		(currentPage - 1) * itemsPerPage,
 		currentPage * itemsPerPage
@@ -892,35 +786,13 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		<button
 			type="button"
 			class="px-4 py-2 font-semibold transition-colors duration-200"
-			class:text-[#a51d36]={activeTab === 'course'}
-			class:border-b-2={activeTab === 'course'}
-			class:border-[#a51d36]={activeTab === 'course'}
-			class:text-gray-600={activeTab !== 'course'}
-			onclick={() => setActiveTab('course')}
-		>
-			Course Objectives Mappings
-		</button>
-		<button
-			type="button"
-			class="px-4 py-2 font-semibold transition-colors duration-200"
 			class:text-[#a51d36]={activeTab === 'directory'}
 			class:border-b-2={activeTab === 'directory'}
 			class:border-[#a51d36]={activeTab === 'directory'}
 			class:text-gray-600={activeTab !== 'directory'}
 			onclick={() => setActiveTab('directory')}
 		>
-			Course Directory
-		</button>
-		<button
-			type="button"
-			class="px-4 py-2 font-semibold transition-colors duration-200"
-			class:text-[#a51d36]={activeTab === 'syllabus'}
-			class:border-b-2={activeTab === 'syllabus'}
-			class:border-[#a51d36]={activeTab === 'syllabus'}
-			class:text-gray-600={activeTab !== 'syllabus'}
-			onclick={() => setActiveTab('syllabus')}
-		>
-			Course Syllabus Mappings
+			Course Mappings
 		</button>
 	</div>
 
@@ -937,7 +809,7 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 				Clear
 			</Button>
 		{/if}
-		{#if $isMobile && (activeTab === 'course' || activeTab === 'directory' || activeTab === 'syllabus')}
+		{#if $isMobile && activeTab === 'directory'}
 			<Button size="sm" class="bg-[#a51d36] hover:bg-[#8a1829] text-xs" onclick={toggleMobileDisplayMode}>
 				{mobileDisplayMode === 'compact' ? 'Details' : 'Compact'}
 			</Button>
@@ -947,19 +819,11 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			onclick={() =>
 				activeTab === 'accreditation'
 					? downloadStandardsCsv()
-					: activeTab === 'course'
-						? downloadCoursesCsv()
-						: activeTab === 'directory'
-							? downloadCourseDirectoryCsv()
-						: downloadSyllabusMappingsCsv()}
+						: downloadCourseDirectoryCsv()}
 			title={
 				activeTab === 'accreditation'
 					? 'Download CAPTE standards as CSV'
-					: activeTab === 'course'
-						? 'Download course objectives mappings as CSV'
-						: activeTab === 'directory'
-							? 'Download course directory as CSV'
-						: 'Download course syllabus mappings as CSV'
+						: 'Download course mappings as CSV'
 			}
 		>
 			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1019,182 +883,6 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 		{#if filteredStandards.length > 0}
 			<Pagination
 				totalItems={filteredStandards.length}
-				currentPage={currentPage}
-				itemsPerPage={itemsPerPage}
-				onPageChange={(page) => currentPage = page}
-				onItemsPerPageChange={(size) => { itemsPerPage = size; currentPage = 1; }}
-			/>
-		{/if}
-	{:else if activeTab === 'course'}
-		<div class="overflow-x-auto rounded-lg bg-white shadow">
-			<table class="w-full table-auto border-collapse">
-				<thead class="bg-[#a51d36] text-white">
-					<tr>
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<th class="w-20 p-2 text-left text-xs">Code</th>
-							<th class="p-2 text-left text-xs">Name</th>
-							<th class="w-24 p-2 text-left text-xs">Objectives</th>
-						{:else}
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Code</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Course Name</th>
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Semester</th>
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">CAPTE Year</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Mapped CAPTE Standards</th>
-							<th class="min-w-[200px] p-1.5 text-right text-[10px] md:p-3 md:text-sm">Objectives</th>
-						{/if}
-					</tr>
-				</thead>
-				<tbody>
-					{#each paginatedCourses as c, i}
-						{@const courseIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const courseTone = classifyCourse(c, resolvedThresholds, standards.length, validStandardCodes, clientMappingByCourse)}
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(courseTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleDetailRow(courseIndex);
-								}}
-							>
-								<td class="p-2 text-xs font-semibold text-[#a51d36]">
-									{text(c.CourseID)}
-									<span class="ml-1 text-gray-400"
-										>{expandedDetailRows.has(courseIndex) ? '▲' : '▼'}</span
-									>
-								</td>
-								<td class="p-2 text-xs">{text(c.CourseName)}</td>
-								<td class="p-2 text-xs text-gray-600">
-									{#if getMappedObjectives(c).length}
-										{getMappedObjectives(c).length} obj
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedDetailRows.has(courseIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="3" class="p-3">
-										<div class="space-y-2 text-xs">
-											<div>
-												<span class="font-semibold text-gray-600">Semester:</span>
-												<span class="ml-1">{text(c.Timeline)}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Year:</span>
-												<span class="ml-1">{capteYear}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Standards:</span>
-												<span class="ml-1">
-													{#if getMappedStandards(c).length}
-														{#each getMappedStandards(c) as std, idx}
-															<button
-																class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-																onclick={(e) => {
-																	e.stopPropagation();
-																	setActiveTab('accreditation');
-																	searchQuery = std;
-																	debouncedSearchQuery = std;
-																}}
-																type="button"
-															>
-																{std}
-															</button>{#if idx < getMappedStandards(c).length - 1}, {/if}
-														{/each}
-													{:else}
-														—
-													{/if}
-												</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Objectives:</span>
-												{#if getMappedObjectives(c).length}
-													<ol class="mt-1 list-decimal space-y-1 pl-4">
-														{#each getMappedObjectives(c) as obj}
-															<li class="text-gray-700">
-																{typeof obj === 'string'
-																	? obj
-																	: (obj?.Description ?? '—')}
-															</li>
-														{/each}
-													</ol>
-												{:else}
-													<span class="ml-1">—</span>
-												{/if}
-											</div>
-										</div>
-									</td>
-								</tr>
-							{/if}
-						{:else}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(courseTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleObjectivesExpand(courseIndex);
-								}}
-							>
-								<td class="whitespace-nowrap p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
-									{text(c.CourseID)}
-								</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.CourseName)}</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.Timeline)}</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{capteYear}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
-									{#if getMappedStandards(c).length}
-										{#each getMappedStandards(c) as std, idx}
-											<button
-												class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-												onclick={(e) => {
-													e.stopPropagation();
-													setActiveTab('accreditation');
-													searchQuery = std;
-													debouncedSearchQuery = std;
-												}}
-												type="button"
-											>
-												{std}
-											</button>{#if idx < getMappedStandards(c).length - 1}, {/if}
-										{/each}
-									{:else}
-										—
-									{/if}
-								</td>
-								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm text-right">
-									{#if getMappedObjectives(c).length}
-										<span class="inline-flex items-center justify-end gap-1">
-											{getMappedObjectives(c).length} objective{getMappedObjectives(c).length !== 1 ? 's' : ''}
-											<span class="text-gray-400 text-xs">{expandedObjectives.has(courseIndex) ? '▲' : '▼'}</span>
-										</span>
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedObjectives.has(courseIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="6" class="p-3">
-										<ol class="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
-											{#each getMappedObjectives(c) as obj}
-												<li class="pl-1">{typeof obj === 'string' ? obj : (obj?.Description ?? '—')}</li>
-											{/each}
-										</ol>
-									</td>
-								</tr>
-							{/if}
-						{/if}
-					{/each}
-				</tbody>
-			</table>
-
-			{#if filteredCourses.length === 0}
-				<p class="py-8 text-center text-gray-400">No courses found</p>
-			{/if}
-		</div>
-
-		{#if filteredCourses.length > 0}
-			<Pagination
-				totalItems={filteredCourses.length}
 				currentPage={currentPage}
 				itemsPerPage={itemsPerPage}
 				onPageChange={(page) => currentPage = page}
@@ -1484,264 +1172,13 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 			</table>
 
 			{#if filteredCourseDirectoryEntries.length === 0}
-				<p class="py-8 text-center text-gray-400">No course directory entries found</p>
+				<p class="py-8 text-center text-gray-400">No course mappings found</p>
 			{/if}
 		</div>
 
 		{#if filteredCourseDirectoryEntries.length > 0}
 			<Pagination
 				totalItems={filteredCourseDirectoryEntries.length}
-				currentPage={currentPage}
-				itemsPerPage={itemsPerPage}
-				onPageChange={(page) => currentPage = page}
-				onItemsPerPageChange={(size) => { itemsPerPage = size; currentPage = 1; }}
-			/>
-		{/if}
-	{:else}
-		<div class="overflow-x-auto rounded-lg bg-white shadow">
-			<table class="w-full table-auto border-collapse">
-				<thead class="bg-[#a51d36] text-white">
-					<tr>
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<th class="w-20 p-2 text-left text-xs">Code</th>
-							<th class="p-2 text-left text-xs">Name</th>
-							<th class="w-24 p-2 text-left text-xs">Mappings</th>
-						{:else}
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Code</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Course Name</th>
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Semester</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Source Syllabus</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Mapped CAPTE Standards</th>
-							<th class="min-w-[200px] p-1.5 text-right text-[10px] md:p-3 md:text-sm">Approved Mappings</th>
-						{/if}
-					</tr>
-				</thead>
-				<tbody>
-					{#each paginatedSyllabusMappings as mapping, i}
-						{@const mappingIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const groupedMappings = getGroupedSyllabusMappings(mapping)}
-						{@const mappingTone = classifyCourse(
-							{
-								CourseID: mapping.CourseID ?? '',
-								CourseName: mapping.CourseName ?? mapping.source_course ?? '',
-								Timeline: getSyllabusSemester(mapping),
-								year: 0,
-								Objectives: getSyllabusObjectives(mapping)
-							},
-							resolvedThresholds,
-							standards.length,
-							validStandardCodes
-						)}
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(mappingTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleDetailRow(mappingIndex);
-								}}
-							>
-								<td class="p-2 text-xs font-semibold text-[#a51d36]">
-									{text(mapping.CourseID)}
-									<span class="ml-1 text-gray-400">{expandedDetailRows.has(mappingIndex) ? '▲' : '▼'}</span>
-								</td>
-								<td class="p-2 text-xs">{text(mapping.CourseName ?? mapping.source_course)}</td>
-								<td class="p-2 text-xs text-gray-600">
-									{#if getSyllabusObjectives(mapping).length}
-										{getSyllabusObjectives(mapping).length} map
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedDetailRows.has(mappingIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="3" class="p-3">
-										<div class="space-y-2 text-xs">
-											<div>
-												<span class="font-semibold text-gray-600">Semester:</span>
-												<span class="ml-1">{text(getSyllabusSemester(mapping))}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Source syllabus:</span>
-												<span class="ml-1">{text(mapping.source_course)}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Standards:</span>
-												<span class="ml-1">
-													{#if getSyllabusMappedStandards(mapping).length}
-														{#each getSyllabusMappedStandards(mapping) as std, idx}
-															<button
-																class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-																onclick={(e) => {
-																	e.stopPropagation();
-																	setActiveTab('accreditation');
-																	searchQuery = std;
-																	debouncedSearchQuery = std;
-																}}
-																type="button"
-															>
-																{std}
-															</button>{#if idx < getSyllabusMappedStandards(mapping).length - 1}, {/if}
-														{/each}
-													{:else}
-														—
-													{/if}
-												</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Approved mappings by standard:</span>
-												{#if groupedMappings.length}
-													<div class="mt-2 space-y-3">
-														{#each groupedMappings as group}
-															<div class="rounded border border-gray-200 bg-white p-3">
-																<div class="flex flex-wrap items-start gap-2">
-																	<button
-																		class="font-semibold text-[#a51d36] hover:underline hover:text-[#8a1829]"
-																		onclick={(e) => {
-																			e.stopPropagation();
-																			setActiveTab('accreditation');
-																			searchQuery = group.code;
-																			debouncedSearchQuery = group.code;
-																		}}
-																		type="button"
-																	>
-																		{group.code}
-																	</button>
-																	{#if group.description}
-																		<span class="text-gray-600">{group.description}</span>
-																	{/if}
-																</div>
-																{#if group.objectives.length}
-																	<ol class="mt-2 list-decimal space-y-1 pl-4 text-gray-700">
-																		{#each group.objectives as objective}
-																			<li>{getSyllabusObjectiveSummary(objective)}</li>
-																		{/each}
-																	</ol>
-																{:else}
-																	<p class="mt-2 text-gray-500">No approved justification text was saved for this standard.</p>
-																{/if}
-															</div>
-														{/each}
-													</div>
-												{:else}
-													<span class="ml-1">—</span>
-												{/if}
-											</div>
-										</div>
-									</td>
-								</tr>
-							{/if}
-						{:else}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(mappingTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleObjectivesExpand(mappingIndex);
-								}}
-							>
-								<td class="whitespace-nowrap p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
-									{text(mapping.CourseID)}
-								</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
-									{text(mapping.CourseName ?? mapping.source_course)}
-								</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(getSyllabusSemester(mapping))}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(mapping.source_course)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
-									{#if getSyllabusMappedStandards(mapping).length}
-										{#each getSyllabusMappedStandards(mapping) as std, idx}
-											<button
-												class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-												onclick={(e) => {
-													e.stopPropagation();
-													setActiveTab('accreditation');
-													searchQuery = std;
-													debouncedSearchQuery = std;
-												}}
-												type="button"
-											>
-												{std}
-											</button>{#if idx < getSyllabusMappedStandards(mapping).length - 1}, {/if}
-										{/each}
-									{:else}
-										—
-									{/if}
-								</td>
-								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm text-right">
-									{#if getSyllabusObjectives(mapping).length}
-										<span class="inline-flex items-center justify-end gap-1">
-											{getSyllabusObjectives(mapping).length} mapping{getSyllabusObjectives(mapping).length !== 1 ? 's' : ''}
-											<span class="text-gray-400 text-xs">{expandedObjectives.has(mappingIndex) ? '▲' : '▼'}</span>
-										</span>
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedObjectives.has(mappingIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="6" class="space-y-3 p-3">
-										<div class="text-xs text-gray-500">
-											Semester: {text(getSyllabusSemester(mapping))}
-										</div>
-										<div class="text-xs text-gray-500">
-											Source syllabus: {text(mapping.source_course)}
-										</div>
-										<div class="space-y-3">
-											<div class="text-xs font-semibold text-gray-600">
-												Approved mappings by standard
-											</div>
-											{#if groupedMappings.length}
-												{#each groupedMappings as group}
-													<div class="rounded border border-gray-200 bg-white p-3">
-														<div class="flex flex-wrap items-start gap-2 text-sm">
-															<button
-																class="font-semibold text-[#a51d36] hover:underline hover:text-[#8a1829]"
-																onclick={(e) => {
-																	e.stopPropagation();
-																	setActiveTab('accreditation');
-																	searchQuery = group.code;
-																	debouncedSearchQuery = group.code;
-																}}
-																type="button"
-															>
-																{group.code}
-															</button>
-															{#if group.description}
-																<span class="text-gray-600">{group.description}</span>
-															{/if}
-														</div>
-														{#if group.objectives.length}
-															<ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
-																{#each group.objectives as objective}
-																	<li class="pl-1">{getSyllabusObjectiveSummary(objective)}</li>
-																{/each}
-															</ol>
-														{:else}
-															<p class="mt-2 text-sm text-gray-500">No approved justification text was saved for this standard.</p>
-														{/if}
-													</div>
-												{/each}
-											{:else}
-												<p class="text-sm text-gray-500">—</p>
-											{/if}
-										</div>
-									</td>
-								</tr>
-							{/if}
-						{/if}
-					{/each}
-				</tbody>
-			</table>
-
-			{#if filteredSyllabusMappings.length === 0}
-				<p class="py-8 text-center text-gray-400">No approved syllabus mappings found</p>
-			{/if}
-		</div>
-
-		{#if filteredSyllabusMappings.length > 0}
-			<Pagination
-				totalItems={filteredSyllabusMappings.length}
 				currentPage={currentPage}
 				itemsPerPage={itemsPerPage}
 				onPageChange={(page) => currentPage = page}
