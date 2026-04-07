@@ -30,12 +30,12 @@
 	}
 
 	function checkHeight(node: HTMLElement, _text: string) {
-		needsButton = node.scrollHeight > 96;
+		needsButton = node.scrollHeight > 108;
 		return {
 			update() {
 				// Re-check after Svelte updates the DOM with new text
 				requestAnimationFrame(() => {
-					needsButton = node.scrollHeight > 96;
+					needsButton = node.scrollHeight > 108;
 				});
 			}
 		};

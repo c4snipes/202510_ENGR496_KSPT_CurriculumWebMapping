@@ -20,909 +20,898 @@
 -->
 
 <script lang="ts">
-  import { onMount } from "svelte";
-  import "./admin.css";
-  import "./DataEditor.css";
-  import { authStore } from "$lib/stores/auth";
-  import {
-    API_BASE,
-    buildAuthenticatedApiHeaders,
-    clearStoredGeminiApiKey,
-    fetchFromAPI,
-    fetchResponseFromAPI,
-    getStoredGeminiApiKey,
-    getStoredGeminiApiKeyMode,
-    type GeminiApiKeyMode,
-    setStoredGeminiApiKey,
-    setStoredGeminiApiKeyMode,
-  } from "$lib/api";
-  import { logger } from "$lib/utils/logger";
-  import Pagination from "$lib/components/ui/Pagination.svelte";
-  import KeyAlertsPanel from "./KeyAlertsPanel.svelte";
-  import AiMapping from "./AiMapping.svelte";
-  import { setAdminNav } from '$lib/stores/adminNav.svelte';
+import { onMount } from "svelte";
+import "./admin.css";
+import "./DataEditor.css";
+import { authStore } from "$lib/stores/auth";
+import {
+  API_BASE,
+  buildAuthenticatedApiHeaders,
+  clearStoredGeminiApiKey,
+  fetchFromAPI,
+  fetchResponseFromAPI,
+  getStoredGeminiApiKey,
+  getStoredGeminiApiKeyMode,
+  type GeminiApiKeyMode,
+  setStoredGeminiApiKey,
+  setStoredGeminiApiKeyMode,
+} from "$lib/api";
+import { logger } from "$lib/utils/logger";
+import Pagination from "$lib/components/ui/Pagination.svelte";
+import KeyAlertsPanel from "./KeyAlertsPanel.svelte";
+import AiMapping from "./AiMapping.svelte";
+import UserManualUpload from "./UserManualUpload.svelte";
+import { setAdminNav } from '$lib/stores/adminNav.svelte';
 
-  import {
-    classifyCourse,
-    classifyStandard,
-    computeMetrics,
-    resolveThresholds,
-    DEFAULT_THRESHOLDS,
-    TONE_COLORS,
-    TONE_BG,
-    TONE_SOFT,
-    type Thresholds,
-    type AlertTone,
-  } from "$lib/utils/metricsEngine";
-  import { getThresholds } from '$lib/stores/thresholds.svelte';
-  import MiniChart from '$lib/components/MiniChart.svelte';
+import {
+  classifyCourse,
+  classifyStandard,
+  computeMetrics,
+  resolveThresholds,
+  DEFAULT_THRESHOLDS,
+  TONE_COLORS,
+  TONE_BG,
+  TONE_SOFT,
+  type Thresholds,
+  type AlertTone,
+} from "$lib/utils/metricsEngine";
+import { getThresholds } from '$lib/stores/thresholds.svelte';
+import MiniChart from '$lib/components/MiniChart.svelte';
 
-  type DataType =
-    | "curriculum"
-    | "courseReview"
-    | "standards"
-    | "uploads"
-    | "aiMappings";
+type DataType =
+  | "curriculum"
+  | "courseReview"
+  | "standards"
+  | "uploads"
+  | "aiMappings";
 
-  type UploadImportType = "csvUpload" | "capteUpload" | "syllabusUpload";
-  type CurriculumReviewMode = "view" | "edit";
-  type CourseReviewMode = "view" | "edit";
-  type CourseObjectiveRerunScope = "visible" | "selected" | "all";
-  type ProgramYear = 1 | 2 | 3;
-  type CapteStandardsSet = {
-    id: string;
-    set_name?: string | null;
-    set_year?: string | null;
-    source_type?: string | null;
-    source_file_name?: string | null;
-    standard_count?: number | null;
-    is_active?: boolean;
-  };
+type UploadImportType = "csvUpload" | "capteUpload" | "syllabusUpload" | "userManualUpload";
+type CurriculumReviewMode = "view" | "edit";
+type CourseReviewMode = "view" | "edit";
+type CourseObjectiveRerunScope = "visible" | "selected" | "all";
+type ProgramYear = 1 | 2 | 3;
+type CapteStandardsSet = {
+  id: string;
+  set_name?: string | null;
+  set_year?: string | null;
+  source_type?: string | null;
+  source_file_name?: string | null;
+  standard_count?: number | null;
+  is_active?: boolean;
+};
 
-  const ALLOWED_SYLLABUS_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
-  const MAX_SYLLABUS_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
-  const COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS = [15000, 30000, 60000];
-  const PROGRAM_YEAR_OPTIONS: ProgramYear[] = [1, 2, 3];
+const ALLOWED_SYLLABUS_EXTENSIONS = new Set(["pdf", "doc", "docx"]);
+const MAX_SYLLABUS_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
+const COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS = [15000, 30000, 60000];
+const PROGRAM_YEAR_OPTIONS: ProgramYear[] = [1, 2, 3];
 
-  let activeDataType: DataType = $state("curriculum");
-  let activeUploadType: UploadImportType = $state("csvUpload");
-  let curriculumReviewMode = $state<CurriculumReviewMode>("view");
-  let courseReviewMode = $state<CourseReviewMode>("view");
-  let courses: any[] = $state([]);
-  let objectives: any[] = $state([]);
-  let standards: any[] = $state([]);
-  let clientMappings: any[] = $state([]);
-  let clientSyllabusMappings: any[] = $state([]);
-  let aiMappings: any[] = $state([]);
-  let loading = $state(false);
-  let error = $state<string | null>(null);
-  let successMessage = $state<string | null>(null);
-  let lastLoadTimestamp = $state<number>(0);
-  let dataStaleWarning = $state(false);
+let activeDataType: DataType = $state("curriculum");
+let activeUploadType: UploadImportType = $state("csvUpload");
+let curriculumReviewMode = $state<CurriculumReviewMode>("edit");
+let courseReviewMode = $state<CourseReviewMode>("edit");
+let courses: any[] = $state([]);
+let objectives: any[] = $state([]);
+let standards: any[] = $state([]);
+let clientMappings: any[] = $state([]);
+let clientSyllabusMappings: any[] = $state([]);
+let aiMappings: any[] = $state([]);
+let loading = $state(false);
+let error = $state<string | null>(null);
+let successMessage = $state<string | null>(null);
+let lastLoadTimestamp = $state<number>(0);
+let dataStaleWarning = $state(false);
 
-  // Track expanded courses
-  let expandedCourses = $state<Set<string>>(new Set());
-  let expandedCourseDirectory = $state<Set<string>>(new Set());
-  let expandedCourseReviewSyllabi = $state<Set<string>>(new Set());
-  let courseReviewChunkDetailsByUploadId = $state<Record<string, Record<string, any>>>({});
-  let courseReviewChunkMessageByUploadId = $state<Record<string, string | null>>({});
-  let loadingCourseReviewChunkUploadId = $state<string | null>(null);
-  let openingCourseReviewSourceUploadId = $state<string | null>(null);
-  let courseReviewFocusedUploadId = $state<string | null>(null);
+// Track expanded courses
+let expandedCourses = $state<Set<string>>(new Set());
+let expandedCourseDirectory = $state<Set<string>>(new Set());
+let expandedCourseReviewSyllabi = $state<Set<string>>(new Set());
+let courseReviewChunkDetailsByUploadId = $state<Record<string, Record<string, any>>>({});
+let courseReviewChunkMessageByUploadId = $state<Record<string, string | null>>({});
+let loadingCourseReviewChunkUploadId = $state<string | null>(null);
+let openingCourseReviewSourceUploadId = $state<string | null>(null);
+let courseReviewFocusedUploadId = $state<string | null>(null);
 
-  // Pagination state
-  let coursesPage = $state(1);
-  let coursesPerPage = $state(10);
-  let standardsPage = $state(1);
-  let standardsPerPage = $state(25);
-  let aiMappingsPage = $state(1);
-  let aiMappingsPerPage = $state(25);
-  const COURSE_OBJECTIVE_TEST_LIMIT = 10;
+// Pagination state
+let coursesPage = $state(1);
+let coursesPerPage = $state(10);
+let standardsPage = $state(1);
+let standardsPerPage = $state(25);
+let aiMappingsPage = $state(1);
+let aiMappingsPerPage = $state(25);
+const COURSE_OBJECTIVE_TEST_LIMIT = 10;
 
-  // Search/filter
-  let searchQuery = $state("");
-  let courseReviewSearchQuery = $state("");
-  let csvFileName = $state("");
-  let csvPreviewCourses: any[] = $state([]);
-  let csvParseIssues: string[] = $state([]);
-  let csvUploading = $state(false);
-  let csvRowsParsed = $state(0);
-  let capteImportFile: File | null = $state(null);
-  let capteImportFileName = $state("");
-  let capteUploading = $state(false);
-  let capteSetName = $state("");
-  let capteSetYear = $state("");
-  let capteActivateOnImport = $state(true);
-  let capteStandardsSets = $state<CapteStandardsSet[]>([]);
-  let activatingCapteSetId = $state<string | null>(null);
+// Search/filter
+let searchQuery = $state("");
+let courseReviewSearchQuery = $state("");
+let csvFileName = $state("");
+let csvPreviewCourses: any[] = $state([]);
+let csvParseIssues: string[] = $state([]);
+let csvUploading = $state(false);
+let csvRowsParsed = $state(0);
+let capteImportFile: File | null = $state(null);
+let capteImportFileName = $state("");
+let capteUploading = $state(false);
+let capteSetName = $state("");
+let capteSetYear = $state("");
+let capteActivateOnImport = $state(true);
+let capteStandardsSets = $state<CapteStandardsSet[]>([]);
+let activatingCapteSetId = $state<string | null>(null);
 
-  // Syllabus upload state
-  let syllabusUploadInputEl = $state<HTMLInputElement | null>(null);
-  let syllabusFiles: File[] = $state([]);
-  let syllabusUploading = $state(false);
-  let syllabusUploadStatusMessage = $state<string | null>(null);
-  let syllabusUploadErrorMessage = $state<string | null>(null);
-  let syllabusGeminiApiKeyInput = $state("");
-  let syllabusGeminiApiKeyStatusMessage = $state<string | null>(null);
-  let syllabusGeminiApiKeyErrorMessage = $state<string | null>(null);
-  let syllabusHasSavedGeminiApiKey = $state(false);
-  let showSyllabusGeminiApiKey = $state(false);
-  let showAdvancedAiOverride = $state(false);
-  let syllabusGeminiApiKeyMode = $state<GeminiApiKeyMode>("project");
-  let rerunningCourseObjectiveAnalysis = $state(false);
-  let rerunningCourseIds = $state<string[]>([]);
-  let courseObjectiveRerunScope = $state<CourseObjectiveRerunScope>("visible");
-  let selectedCourseIds = $state<Set<string>>(new Set());
+// Syllabus upload state
+let syllabusUploadInputEl = $state<HTMLInputElement | null>(null);
+let syllabusFiles: File[] = $state([]);
+let syllabusUploading = $state(false);
+let syllabusUploadStatusMessage = $state<string | null>(null);
+let syllabusUploadErrorMessage = $state<string | null>(null);
+let syllabusGeminiApiKeyInput = $state("");
+let syllabusGeminiApiKeyStatusMessage = $state<string | null>(null);
+let syllabusGeminiApiKeyErrorMessage = $state<string | null>(null);
+let syllabusHasSavedGeminiApiKey = $state(false);
+let showSyllabusGeminiApiKey = $state(false);
+let showAdvancedAiOverride = $state(false);
+let syllabusGeminiApiKeyMode = $state<GeminiApiKeyMode>("project");
+let rerunningCourseObjectiveAnalysis = $state(false);
+let rerunningCourseIds = $state<string[]>([]);
+let courseObjectiveRerunScope = $state<CourseObjectiveRerunScope>("visible");
+let selectedCourseIds = $state<Set<string>>(new Set());
 
-  const isCurriculumEditorMode = $derived(
-    activeDataType === "curriculum" && curriculumReviewMode === "edit",
+function clearSelectedCourses() {
+  selectedCourseIds = new Set();
+}
+
+const filteredCourses = $derived(
+  searchQuery.trim()
+    ? courses.filter((c) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          (c.CourseID || "").toLowerCase().includes(q) ||
+          (c.CourseName || "").toLowerCase().includes(q)
+        );
+      })
+    : courses,
+);
+
+const selectedCourses = $derived(
+  filteredCourses.filter((course) => {
+    const courseId = getCourseRuntimeId(course);
+    return courseId ? selectedCourseIds.has(courseId) : false;
+  }),
+);
+
+const filteredStandards = $derived(
+  searchQuery.trim()
+    ? standards.filter((s) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          (s.objective_code || "").toLowerCase().includes(q) ||
+          (s.objective_text || "").toLowerCase().includes(q)
+        );
+      })
+    : standards,
+);
+
+const filteredAiMappings = $derived(
+  searchQuery.trim()
+    ? aiMappings.filter((m) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          (m.course_id || "").toLowerCase().includes(q) ||
+          (m.course_name || "").toLowerCase().includes(q) ||
+          (m.objective_text || "").toLowerCase().includes(q) ||
+          (m.standard_code || "").toLowerCase().includes(q) ||
+          (m.standard_text || "").toLowerCase().includes(q)
+        );
+      })
+    : aiMappings,
+);
+
+function toNormalizedArray<T = any>(value: any): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === "object") return Object.values(value) as T[];
+  return [];
+}
+
+function getObjectiveDescription(objective: any): string {
+  return String(
+    objective?.Description ??
+      objective?.description ??
+      objective?.objective_text ??
+      objective?.rationale ??
+      "",
+  ).trim();
+}
+
+function uniqueSortedCodes(codes: Array<string | null | undefined>): string[] {
+  return Array.from(
+    new Set(
+      codes
+        .map((code) => String(code ?? "").trim())
+        .filter(Boolean),
+    ),
+  ).sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+  );
+}
+
+function getObjectiveStandardCodes(objective: any): string[] {
+  return uniqueSortedCodes(
+    toNormalizedArray(objective?.CAPTEStandards).map((code) => String(code)),
+  );
+}
+
+function getSyllabusStandardCodes(mapping: any): string[] {
+  const objectiveCodes = toNormalizedArray(mapping?.Objectives).flatMap((objective: any) => [
+    ...toNormalizedArray(objective?.CAPTEStandards),
+    objective?.matched_standard?.code,
+  ]);
+
+  const matchedCodes = toNormalizedArray(mapping?.matched_standards).map(
+    (standard: any) => standard?.code,
   );
 
-  const filteredCourses = $derived(
-    searchQuery.trim()
-      ? courses.filter((c) => {
-          const q = searchQuery.toLowerCase();
-          return (
-            (c.CourseID || "").toLowerCase().includes(q) ||
-            (c.CourseName || "").toLowerCase().includes(q)
-          );
-        })
-      : courses,
-  );
+  return uniqueSortedCodes([...objectiveCodes, ...matchedCodes]);
+}
 
-  const filteredStandards = $derived(
-    searchQuery.trim()
-      ? standards.filter((s) => {
-          const q = searchQuery.toLowerCase();
-          return (
-            (s.objective_code || "").toLowerCase().includes(q) ||
-            (s.objective_text || "").toLowerCase().includes(q)
-          );
-        })
-      : standards,
-  );
-
-  const filteredAiMappings = $derived(
-    searchQuery.trim()
-      ? aiMappings.filter((m) => {
-          const q = searchQuery.toLowerCase();
-          return (
-            (m.course_id || "").toLowerCase().includes(q) ||
-            (m.course_name || "").toLowerCase().includes(q) ||
-            (m.objective_text || "").toLowerCase().includes(q) ||
-            (m.standard_code || "").toLowerCase().includes(q) ||
-            (m.standard_text || "").toLowerCase().includes(q)
-          );
-        })
-      : aiMappings,
-  );
-
-  function toNormalizedArray<T = any>(value: any): T[] {
-    if (Array.isArray(value)) return value as T[];
-    if (value && typeof value === "object") return Object.values(value) as T[];
-    return [];
-  }
-
-  function getObjectiveDescription(objective: any): string {
-    return String(
-      objective?.Description ??
-        objective?.description ??
-        objective?.objective_text ??
-        objective?.rationale ??
-        "",
-    ).trim();
-  }
-
-  function uniqueSortedCodes(codes: Array<string | null | undefined>): string[] {
-    return Array.from(
-      new Set(
-        codes
-          .map((code) => String(code ?? "").trim())
-          .filter(Boolean),
-      ),
-    ).sort((a, b) =>
-      a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+function getSyllabusMatchedStandards(mapping: any): any[] {
+  const directMatches = toNormalizedArray(mapping?.matched_standards)
+    .map((standard: any) => ({
+      code: String(standard?.code ?? "").trim(),
+      description: String(standard?.description ?? "").trim(),
+      confidence: String(standard?.confidence ?? "").trim() || "unknown",
+      rationale: String(standard?.rationale ?? "").trim(),
+      evidence: toNormalizedArray(standard?.evidence).map((evidence: any) => ({
+        chunk_id: String(evidence?.chunk_id ?? "").trim(),
+        quote: String(evidence?.quote ?? "").trim(),
+      })),
+    }))
+    .filter(
+      (standard: any) =>
+        standard.code ||
+        standard.description ||
+        standard.rationale ||
+        standard.evidence.length > 0,
     );
+
+  if (directMatches.length > 0) {
+    return directMatches;
   }
 
-  function getObjectiveStandardCodes(objective: any): string[] {
-    return uniqueSortedCodes(
-      toNormalizedArray(objective?.CAPTEStandards).map((code) => String(code)),
-    );
-  }
-
-  function getSyllabusStandardCodes(mapping: any): string[] {
-    const objectiveCodes = toNormalizedArray(mapping?.Objectives).flatMap((objective: any) => [
-      ...toNormalizedArray(objective?.CAPTEStandards),
-      objective?.matched_standard?.code,
-    ]);
-
-    const matchedCodes = toNormalizedArray(mapping?.matched_standards).map(
-      (standard: any) => standard?.code,
-    );
-
-    return uniqueSortedCodes([...objectiveCodes, ...matchedCodes]);
-  }
-
-  function getSyllabusMatchedStandards(mapping: any): any[] {
-    const directMatches = toNormalizedArray(mapping?.matched_standards)
-      .map((standard: any) => ({
-        code: String(standard?.code ?? "").trim(),
-        description: String(standard?.description ?? "").trim(),
-        confidence: String(standard?.confidence ?? "").trim() || "unknown",
-        rationale: String(standard?.rationale ?? "").trim(),
-        evidence: toNormalizedArray(standard?.evidence).map((evidence: any) => ({
+  return toNormalizedArray(mapping?.Objectives)
+    .map((objective: any) => {
+      const matchedStandard = objective?.matched_standard ?? {};
+      return {
+        code: String(matchedStandard?.code ?? "").trim(),
+        description: String(matchedStandard?.description ?? "").trim(),
+        confidence: String(matchedStandard?.confidence ?? "").trim() || "unknown",
+        rationale: String(
+          matchedStandard?.rationale ?? objective?.Description ?? "",
+        ).trim(),
+        evidence: toNormalizedArray(matchedStandard?.evidence).map((evidence: any) => ({
           chunk_id: String(evidence?.chunk_id ?? "").trim(),
           quote: String(evidence?.quote ?? "").trim(),
         })),
-      }))
-      .filter(
-        (standard: any) =>
-          standard.code ||
-          standard.description ||
-          standard.rationale ||
-          standard.evidence.length > 0,
-      );
+      };
+    })
+    .filter(
+      (standard: any) =>
+        standard.code ||
+        standard.description ||
+        standard.rationale ||
+        standard.evidence.length > 0,
+    );
+}
 
-    if (directMatches.length > 0) {
-      return directMatches;
-    }
-
-    return toNormalizedArray(mapping?.Objectives)
-      .map((objective: any) => {
-        const matchedStandard = objective?.matched_standard ?? {};
-        return {
-          code: String(matchedStandard?.code ?? "").trim(),
-          description: String(matchedStandard?.description ?? "").trim(),
-          confidence: String(matchedStandard?.confidence ?? "").trim() || "unknown",
-          rationale: String(
-            matchedStandard?.rationale ?? objective?.Description ?? "",
-          ).trim(),
-          evidence: toNormalizedArray(matchedStandard?.evidence).map((evidence: any) => ({
-            chunk_id: String(evidence?.chunk_id ?? "").trim(),
-            quote: String(evidence?.quote ?? "").trim(),
-          })),
-        };
-      })
-      .filter(
-        (standard: any) =>
-          standard.code ||
-          standard.description ||
-          standard.rationale ||
-          standard.evidence.length > 0,
-      );
-  }
-
-  function collectSyllabusEvidenceChunkIds(matchedStandards: any[]): string[] {
-    return Array.from(
-      new Set(
-        matchedStandards.flatMap((standard: any) =>
-          toNormalizedArray(standard?.evidence)
-            .map((evidence: any) => String(evidence?.chunk_id ?? "").trim())
-            .filter(Boolean),
-        ),
+function collectSyllabusEvidenceChunkIds(matchedStandards: any[]): string[] {
+  return Array.from(
+    new Set(
+      matchedStandards.flatMap((standard: any) =>
+        toNormalizedArray(standard?.evidence)
+          .map((evidence: any) => String(evidence?.chunk_id ?? "").trim())
+          .filter(Boolean),
       ),
-    );
+    ),
+  );
+}
+
+function getSyllabusDisplayName(mapping: any): string {
+  return (
+    String(mapping?.source_course ?? "").trim() ||
+    String(mapping?.CourseName ?? "").trim() ||
+    String(mapping?.SectionID ?? "").trim() ||
+    String(mapping?.id ?? "").trim() ||
+    "Approved syllabus"
+  );
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function formatDuration(ms: number): string {
+  if (ms >= 60000) {
+    const minutes = Math.round(ms / 60000);
+    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
   }
 
-  function getSyllabusDisplayName(mapping: any): string {
-    return (
-      String(mapping?.source_course ?? "").trim() ||
-      String(mapping?.CourseName ?? "").trim() ||
-      String(mapping?.SectionID ?? "").trim() ||
-      String(mapping?.id ?? "").trim() ||
-      "Approved syllabus"
-    );
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return `${seconds} second${seconds === 1 ? "" : "s"}`;
+}
+
+function normalizeProgramYear(value: unknown): ProgramYear | null {
+  const parsed = Number.parseInt(String(value ?? "").trim(), 10);
+  if (parsed === 1 || parsed === 2 || parsed === 3) {
+    return parsed;
+  }
+  return null;
+}
+
+function formatProgramYear(value: unknown): string {
+  const normalized = normalizeProgramYear(value);
+  return normalized ? `Year ${normalized}` : "—";
+}
+
+function getCurriculumVisibleColumnCount(): number {
+  return 5 + (showKeyAlerts ? 0 : 1) + (curriculumReviewMode === "edit" ? 2 : 0);
+}
+
+function getCourseRuntimeId(course: any): string {
+  return String(course?.id || course?.CourseID || "").trim();
+}
+
+function isCourseSelected(course: any): boolean {
+  const courseId = getCourseRuntimeId(course);
+  return courseId ? selectedCourseIds.has(courseId) : false;
+}
+
+function toggleCourseSelection(course: any) {
+  const courseId = getCourseRuntimeId(course);
+  if (!courseId) return;
+
+  const next = new Set(selectedCourseIds);
+  if (next.has(courseId)) {
+    next.delete(courseId);
+  } else {
+    next.add(courseId);
+  }
+  selectedCourseIds = next;
+}
+
+function toggleVisibleCourseSelection() {
+  const visibleIds = paginatedCourses
+    .map((course) => getCourseRuntimeId(course))
+    .filter(Boolean);
+
+  if (visibleIds.length === 0) return;
+
+  const allVisibleSelected = visibleIds.every((courseId) => selectedCourseIds.has(courseId));
+  const next = new Set(selectedCourseIds);
+
+  if (allVisibleSelected) {
+    visibleIds.forEach((courseId) => next.delete(courseId));
+  } else {
+    visibleIds.forEach((courseId) => next.add(courseId));
   }
 
-  function wait(ms: number): Promise<void> {
-    return new Promise((resolve) => window.setTimeout(resolve, ms));
-  }
+  selectedCourseIds = next;
+}
 
-  function formatDuration(ms: number): string {
-    if (ms >= 60000) {
-      const minutes = Math.round(ms / 60000);
-      return `${minutes} minute${minutes === 1 ? "" : "s"}`;
-    }
+const selectedCourseCount = $derived(selectedCourses.length);
 
-    const seconds = Math.max(1, Math.round(ms / 1000));
-    return `${seconds} second${seconds === 1 ? "" : "s"}`;
-  }
-
-  function normalizeProgramYear(value: unknown): ProgramYear | null {
-    const parsed = Number.parseInt(String(value ?? "").trim(), 10);
-    if (parsed === 1 || parsed === 2 || parsed === 3) {
-      return parsed;
-    }
-    return null;
-  }
-
-  function formatProgramYear(value: unknown): string {
-    const normalized = normalizeProgramYear(value);
-    return normalized ? `Year ${normalized}` : "—";
-  }
-
-  function getCurriculumVisibleColumnCount(): number {
-    return 5 + (showKeyAlerts ? 0 : 1) + (curriculumReviewMode === "edit" ? 2 : 0);
-  }
-
-  function getCourseRuntimeId(course: any): string {
-    return String(course?.id || course?.CourseID || "").trim();
-  }
-
-  function isCourseSelected(course: any): boolean {
-    const courseId = getCourseRuntimeId(course);
-    return courseId ? selectedCourseIds.has(courseId) : false;
-  }
-
-  function toggleCourseSelection(course: any) {
-    const courseId = getCourseRuntimeId(course);
-    if (!courseId) return;
-
-    const next = new Set(selectedCourseIds);
-    if (next.has(courseId)) {
-      next.delete(courseId);
-    } else {
-      next.add(courseId);
-    }
-    selectedCourseIds = next;
-  }
-
-  function toggleVisibleCourseSelection() {
-    const visibleIds = paginatedCourses
-      .map((course) => getCourseRuntimeId(course))
-      .filter(Boolean);
-
-    if (visibleIds.length === 0) return;
-
-    const allVisibleSelected = visibleIds.every((courseId) => selectedCourseIds.has(courseId));
-    const next = new Set(selectedCourseIds);
-
-    if (allVisibleSelected) {
-      visibleIds.forEach((courseId) => next.delete(courseId));
-    } else {
-      visibleIds.forEach((courseId) => next.add(courseId));
-    }
-
-    selectedCourseIds = next;
-  }
-
-  function clearSelectedCourseIds() {
-    selectedCourseIds = new Set();
-  }
-
-  const selectedCourses = $derived(
-    courses.filter((course) => {
-      const courseId = getCourseRuntimeId(course);
-      return courseId ? selectedCourseIds.has(courseId) : false;
-    }),
+const courseObjectiveRerunButtonLabel = $derived.by(() => {
+  const visibleCourses = filteredCourses.slice(
+    (coursesPage - 1) * coursesPerPage,
+    coursesPage * coursesPerPage,
   );
 
-  const allVisibleCoursesSelected = $derived(
-    paginatedCourses.length > 0 &&
-      paginatedCourses.every((course) => {
-        const courseId = getCourseRuntimeId(course);
-        return courseId ? selectedCourseIds.has(courseId) : false;
-      }),
-  );
+  if (courseObjectiveRerunScope === "selected") {
+    return `Rerun Selected Course Analysis (${selectedCourseCount})`;
+  }
 
-  const selectedCourseCount = $derived(selectedCourses.length);
+  if (courseObjectiveRerunScope === "all") {
+    return searchQuery.trim()
+      ? `Rerun All Filtered Course Analysis (${filteredCourses.length})`
+      : `Rerun All Course Analysis (${filteredCourses.length})`;
+  }
 
-  const courseObjectiveRerunButtonLabel = $derived.by(() => {
-    if (rerunningCourseObjectiveAnalysis) return "Rerunning...";
+  return `Rerun Visible Course Analysis (up to ${Math.min(COURSE_OBJECTIVE_TEST_LIMIT, visibleCourses.length)})`;
+});
 
-    if (courseObjectiveRerunScope === "selected") {
-      return `Rerun Selected Course Analysis (${selectedCourseCount})`;
-    }
+const courseObjectiveRerunTooltip = $derived.by(() => {
+  if (courseObjectiveRerunScope === "selected") {
+    return "Rerun Selected Course Analysis — Rechecks only the checked courses in Editor Mode so you can target a smaller group without touching everything else.";
+  }
 
-    if (courseObjectiveRerunScope === "all") {
-      return searchQuery.trim()
-        ? `Rerun All Filtered Course Analysis (${filteredCourses.length})`
-        : `Rerun All Course Analysis (${filteredCourses.length})`;
-    }
+  if (courseObjectiveRerunScope === "all") {
+    return searchQuery.trim()
+      ? "Rerun All Filtered Course Analysis — Rechecks every course that matches the current search filter. This is broader and may cost more."
+      : "Rerun All Course Analysis — Rechecks every registered course in Course Objectives Review. This is the broadest and most expensive option.";
+  }
 
-    return `Rerun Visible Course Analysis (up to ${COURSE_OBJECTIVE_TEST_LIMIT})`;
-  });
+  return `Rerun Visible Course Analysis — Rechecks only the visible courses on this page, up to ${COURSE_OBJECTIVE_TEST_LIMIT} at a time, using the selected project or personal Gemini key for this browser.`;
+});
 
-  const courseObjectiveRerunTooltip = $derived.by(() => {
-    if (courseObjectiveRerunScope === "selected") {
-      return "Rerun Selected Course Analysis — Rechecks only the checked courses in Editor Mode so you can target a smaller group without touching everything else.";
-    }
+const allVisibleCoursesSelected = $derived.by(() => {
+  const visibleIds = paginatedCourses
+    .map((course) => getCourseRuntimeId(course))
+    .filter(Boolean);
+  return visibleIds.length > 0 && visibleIds.every((courseId) => selectedCourseIds.has(courseId));
+});
 
+const courseDirectoryEntries = $derived.by(() => {
+  const entryMap = new Map<string, any>();
     if (courseObjectiveRerunScope === "all") {
       return searchQuery.trim()
         ? "Rerun All Filtered Course Analysis — Rechecks every course that matches the current search filter. This is broader and may cost more."
         : "Rerun All Course Analysis — Rechecks every registered course in Courses. This is the broadest and most expensive option.";
     }
 
-    return `Rerun Visible Course Analysis — Rechecks only the visible courses on this page, up to ${COURSE_OBJECTIVE_TEST_LIMIT} at a time, using the selected project or personal Gemini key for this browser.`;
-  });
-
-  const courseDirectoryEntries = $derived.by(() => {
-    const entryMap = new Map<string, any>();
-
-    function ensureEntry(key: string) {
-      if (!entryMap.has(key)) {
-        entryMap.set(key, {
-          key,
-          CourseID: key,
-          CourseName: "",
-          Timeline: "",
-          Year: null,
-          courseObjectives: [],
-          objectiveStandards: [],
-          approvedSyllabi: [],
-          syllabusStandards: [],
-          combinedStandards: [],
-          hasApprovedObjectiveMapping: false,
-        });
-      }
-      return entryMap.get(key);
-    }
-
-    for (const course of courses) {
-      const courseCode = String(course?.CourseID ?? course?.id ?? "").trim();
-      if (!courseCode) continue;
-
-      const entry = ensureEntry(courseCode);
-      entry.CourseID = entry.CourseID || courseCode;
-      entry.CourseName =
-        entry.CourseName || String(course?.CourseName ?? "").trim();
-      entry.Timeline = entry.Timeline || String(course?.Timeline ?? "").trim();
-      entry.Year = entry.Year ?? normalizeProgramYear(course?.Year ?? course?.year);
-
-      if (entry.courseObjectives.length === 0) {
-        entry.courseObjectives = toNormalizedArray(course?.Objectives).filter(
-          (objective) => getObjectiveDescription(objective).length > 0,
-        );
-      }
-    }
-
-    for (const mapping of clientMappings) {
-      const courseCode = String(mapping?.CourseID ?? mapping?.id ?? "").trim();
-      if (!courseCode) continue;
-
-      const entry = ensureEntry(courseCode);
-      const mappedObjectives = toNormalizedArray(mapping?.Objectives).filter(
-        (objective) => getObjectiveDescription(objective).length > 0,
-      );
-
-      entry.CourseID = entry.CourseID || courseCode;
-      entry.CourseName =
-        entry.CourseName || String(mapping?.CourseName ?? "").trim();
-      entry.Year = entry.Year ?? normalizeProgramYear(mapping?.Year ?? mapping?.year);
-      entry.hasApprovedObjectiveMapping =
-        entry.hasApprovedObjectiveMapping || mappedObjectives.length > 0;
-
-      if (mappedObjectives.length > 0) {
-        entry.courseObjectives = mappedObjectives;
-      }
-    }
-
-    for (const mapping of clientSyllabusMappings) {
-      const reviewStatus = String(mapping?.review_status ?? "approved")
-        .trim()
-        .toLowerCase();
-      if (reviewStatus && reviewStatus !== "approved") continue;
-
-      const courseCode = String(
-        mapping?.CourseID ??
-          mapping?.SectionID ??
-          mapping?.CourseName ??
-          mapping?.id ??
-          "",
-      ).trim();
-
-      if (!courseCode) continue;
-
-      const entry = ensureEntry(courseCode);
-      const syllabusStandards = getSyllabusStandardCodes(mapping);
-      const matchedStandards = getSyllabusMatchedStandards(mapping);
-      const semester = String(mapping?.Timeline ?? mapping?.semester ?? "").trim();
-
-      entry.CourseID = entry.CourseID || courseCode;
-      entry.CourseName =
-        entry.CourseName || String(mapping?.CourseName ?? "").trim();
-      entry.Timeline = entry.Timeline || semester;
-      entry.Year = entry.Year ?? normalizeProgramYear(mapping?.Year ?? mapping?.year);
-      entry.approvedSyllabi.push({
-        id: String(mapping?.id ?? ""),
-        title: getSyllabusDisplayName(mapping),
-        semester,
-        standards: syllabusStandards,
-        objectiveCount: toNormalizedArray(mapping?.Objectives).length,
-        sourceUploadId: String(mapping?.source_upload_id ?? "").trim(),
-        sourceApprovalId: String(mapping?.source_approval_id ?? "").trim(),
-        sourceOutputPath: String(mapping?.source_output_path ?? "").trim(),
-        sourceStoragePath: String(mapping?.upload_storage_path ?? "").trim(),
-        fileName: String(mapping?.file_name ?? "").trim(),
-        matchedStandards,
+  function ensureEntry(key: string) {
+    if (!entryMap.has(key)) {
+      entryMap.set(key, {
+        key,
+        CourseID: key,
+        CourseName: "",
+        Timeline: "",
+        Year: null,
+        courseObjectives: [],
+        objectiveStandards: [],
+        approvedSyllabi: [],
+        syllabusStandards: [],
+        combinedStandards: [],
+        hasApprovedObjectiveMapping: false,
       });
     }
+    return entryMap.get(key);
+  }
 
-    const entries = Array.from(entryMap.values()).map((entry) => {
-      const objectiveStandards = uniqueSortedCodes(
-        entry.courseObjectives.flatMap((objective: any) =>
-          getObjectiveStandardCodes(objective),
-        ),
-      );
-      const syllabusStandards = uniqueSortedCodes(
-        entry.approvedSyllabi.flatMap((syllabus: any) => syllabus.standards ?? []),
-      );
+  for (const course of courses) {
+    const courseCode = String(course?.CourseID ?? course?.id ?? "").trim();
+    if (!courseCode) continue;
 
-      return {
-        ...entry,
-        objectiveStandards,
-        syllabusStandards,
-        combinedStandards: uniqueSortedCodes([
-          ...objectiveStandards,
-          ...syllabusStandards,
-        ]),
-      };
+    const entry = ensureEntry(courseCode);
+    entry.CourseID = entry.CourseID || courseCode;
+    entry.CourseName =
+      entry.CourseName || String(course?.CourseName ?? "").trim();
+    entry.Timeline = entry.Timeline || String(course?.Timeline ?? "").trim();
+    entry.Year = entry.Year ?? normalizeProgramYear(course?.Year ?? course?.year);
+
+    if (entry.courseObjectives.length === 0) {
+      entry.courseObjectives = toNormalizedArray(course?.Objectives).filter(
+        (objective) => getObjectiveDescription(objective).length > 0,
+      );
+    }
+  }
+
+  for (const mapping of clientMappings) {
+    const courseCode = String(mapping?.CourseID ?? mapping?.id ?? "").trim();
+    if (!courseCode) continue;
+
+    const entry = ensureEntry(courseCode);
+    const mappedObjectives = toNormalizedArray(mapping?.Objectives).filter(
+      (objective) => getObjectiveDescription(objective).length > 0,
+    );
+
+    entry.CourseID = entry.CourseID || courseCode;
+    entry.CourseName =
+      entry.CourseName || String(mapping?.CourseName ?? "").trim();
+    entry.Year = entry.Year ?? normalizeProgramYear(mapping?.Year ?? mapping?.year);
+    entry.hasApprovedObjectiveMapping =
+      entry.hasApprovedObjectiveMapping || mappedObjectives.length > 0;
+
+    if (mappedObjectives.length > 0) {
+      entry.courseObjectives = mappedObjectives;
+    }
+  }
+
+  for (const mapping of clientSyllabusMappings) {
+    const reviewStatus = String(mapping?.review_status ?? "approved")
+      .trim()
+      .toLowerCase();
+    if (reviewStatus && reviewStatus !== "approved") continue;
+
+    const courseCode = String(
+      mapping?.CourseID ??
+        mapping?.SectionID ??
+        mapping?.CourseName ??
+        mapping?.id ??
+        "",
+    ).trim();
+
+    if (!courseCode) continue;
+
+    const entry = ensureEntry(courseCode);
+    const syllabusStandards = getSyllabusStandardCodes(mapping);
+    const matchedStandards = getSyllabusMatchedStandards(mapping);
+    const semester = String(mapping?.Timeline ?? mapping?.semester ?? "").trim();
+
+    entry.CourseID = entry.CourseID || courseCode;
+    entry.CourseName =
+      entry.CourseName || String(mapping?.CourseName ?? "").trim();
+    entry.Timeline = entry.Timeline || semester;
+    entry.Year = entry.Year ?? normalizeProgramYear(mapping?.Year ?? mapping?.year);
+    entry.approvedSyllabi.push({
+      id: String(mapping?.id ?? ""),
+      title: getSyllabusDisplayName(mapping),
+      semester,
+      standards: syllabusStandards,
+      objectiveCount: toNormalizedArray(mapping?.Objectives).length,
+      sourceUploadId: String(mapping?.source_upload_id ?? "").trim(),
+      sourceApprovalId: String(mapping?.source_approval_id ?? "").trim(),
+      sourceOutputPath: String(mapping?.source_output_path ?? "").trim(),
+      sourceStoragePath: String(mapping?.upload_storage_path ?? "").trim(),
+      fileName: String(mapping?.file_name ?? "").trim(),
+      matchedStandards,
     });
+  }
 
-    return entries.sort((a, b) =>
-      String(a.CourseID || a.CourseName).localeCompare(
-        String(b.CourseID || b.CourseName),
-        undefined,
-        { numeric: true, sensitivity: "base" },
+  const entries = Array.from(entryMap.values()).map((entry) => {
+    const objectiveStandards = uniqueSortedCodes(
+      entry.courseObjectives.flatMap((objective: any) =>
+        getObjectiveStandardCodes(objective),
       ),
     );
-  });
+    const syllabusStandards = uniqueSortedCodes(
+      entry.approvedSyllabi.flatMap((syllabus: any) => syllabus.standards ?? []),
+    );
 
-  const filteredCourseDirectoryEntries = $derived(
-    courseReviewSearchQuery.trim()
-      ? courseDirectoryEntries.filter((entry) => {
-          const q = courseReviewSearchQuery.toLowerCase();
-          const haystack = [
-            entry.CourseID,
-            entry.CourseName,
-            entry.Timeline,
-            formatProgramYear(entry.Year),
-            ...entry.combinedStandards,
-            ...entry.approvedSyllabi.map((syllabus: any) => syllabus.title),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-
-          return haystack.includes(q);
-        })
-      : courseDirectoryEntries,
-  );
-
-  const courseDirectorySummary = $derived.by(() => {
-    const entries = courseDirectoryEntries;
     return {
-      totalCourses: entries.length,
-      withObjectiveMappings: entries.filter(
-        (entry) => entry.courseObjectives.length > 0,
-      ).length,
-      withApprovedSyllabi: entries.filter(
-        (entry) => entry.approvedSyllabi.length > 0,
-      ).length,
-      readyInBoth: entries.filter(
-        (entry) =>
-          entry.courseObjectives.length > 0 && entry.approvedSyllabi.length > 0,
-      ).length,
+      ...entry,
+      objectiveStandards,
+      syllabusStandards,
+      combinedStandards: uniqueSortedCodes([
+        ...objectiveStandards,
+        ...syllabusStandards,
+      ]),
     };
   });
 
-  // Reset to page 1 when search changes
-  $effect(() => {
-    searchQuery;
-    coursesPage = 1;
-    standardsPage = 1;
-    aiMappingsPage = 1;
-  });
-
-  $effect(() => {
-    const availableCourseIds = new Set(
-      courses
-        .map((course) => getCourseRuntimeId(course))
-        .filter(Boolean),
-    );
-
-    const next = new Set(
-      Array.from(selectedCourseIds).filter((courseId) => availableCourseIds.has(courseId)),
-    );
-
-    if (next.size !== selectedCourseIds.size) {
-      selectedCourseIds = next;
-    }
-  });
-
-  // Paginated data (from filtered results)
-  const paginatedCourses = $derived(
-    filteredCourses.slice(
-      (coursesPage - 1) * coursesPerPage,
-      coursesPage * coursesPerPage,
+  return entries.sort((a, b) =>
+    String(a.CourseID || a.CourseName).localeCompare(
+      String(b.CourseID || b.CourseName),
+      undefined,
+      { numeric: true, sensitivity: "base" },
     ),
   );
-  const paginatedStandards = $derived(
-    filteredStandards.slice(
-      (standardsPage - 1) * standardsPerPage,
-      standardsPage * standardsPerPage,
-    ),
-  );
-  const paginatedAiMappings = $derived(
-    filteredAiMappings.slice(
-      (aiMappingsPage - 1) * aiMappingsPerPage,
-      aiMappingsPage * aiMappingsPerPage,
-    ),
-  );
-  // Alert coloring state
-  let showRowColoring = $state(true);
-  let customThresholds = $state<Thresholds | null>(null);
+});
 
-  // Modal state
-  let showModal = $state(false);
-  let modalMode: "create" | "edit" = $state("create");
-  let modalType: "course" | "objective" | "standard" | "aiMapping" =
-    $state("course");
-  let editingItem: any = $state(null);
-  let saving = $state(false);
-  let showKeyAlerts = $state(false);
-  let keyAlertWidth = $state(480);
+const filteredCourseDirectoryEntries = $derived(
+  courseReviewSearchQuery.trim()
+    ? courseDirectoryEntries.filter((entry) => {
+        const q = courseReviewSearchQuery.toLowerCase();
+        const haystack = [
+          entry.CourseID,
+          entry.CourseName,
+          entry.Timeline,
+          formatProgramYear(entry.Year),
+          ...entry.combinedStandards,
+          ...entry.approvedSyllabi.map((syllabus: any) => syllabus.title),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
 
+        return haystack.includes(q);
+      })
+    : courseDirectoryEntries,
+);
 
-  // Form fields
-  let formData = $state<Record<string, any>>({});
+const courseDirectorySummary = $derived.by(() => {
+  const entries = courseDirectoryEntries;
+  return {
+    totalCourses: entries.length,
+    withObjectiveMappings: entries.filter(
+      (entry) => entry.courseObjectives.length > 0,
+    ).length,
+    withApprovedSyllabi: entries.filter(
+      (entry) => entry.approvedSyllabi.length > 0,
+    ).length,
+    readyInBoth: entries.filter(
+      (entry) =>
+        entry.courseObjectives.length > 0 && entry.approvedSyllabi.length > 0,
+    ).length,
+  };
+});
 
-  // Delete confirmation
-  let showDeleteConfirm = $state(false);
-  let itemToDelete: any = $state(null);
-  let deleteType: "course" | "objective" | "standard" | "aiMapping" =
-    $state("course");
-  let deleting = $state(false);
+// Reset to page 1 when search changes
+$effect(() => {
+  searchQuery;
+  coursesPage = 1;
+  standardsPage = 1;
+  aiMappingsPage = 1;
+});
 
-  const resolvedThresholds = $derived(
-    resolveThresholds(courses, standards, customThresholds),
-  );
-
-  // Sync thresholds from store
-  $effect(() => {
-    const loaded = getThresholds();
-    customThresholds = {
-      courseHighPercent: loaded.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
-      courseLowPercent: loaded.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
-      standardHighPercent: loaded.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT,
-      standardLowPercent: loaded.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT,
-    };
-  });
-
-  // Build a Map from CourseID → client mapping for classification helpers
-  let clientMappingMap = $derived.by(() => {
-    const map = new Map<string, any>();
-    for (const cm of clientMappings) {
-      const code = cm.CourseID ?? cm.id;
-      if (code) map.set(code, cm);
-    }
-    return map;
-  });
-
-  // Set of valid CAPTE standard codes for filtering out junk/legacy entries
-  const validStandardCodes = $derived(
-    new Set(standards.filter((s: any) => s.objective_code).map((s: any) => s.objective_code))
+$effect(() => {
+  const availableCourseIds = new Set(
+    courses
+      .map((course) => getCourseRuntimeId(course))
+      .filter(Boolean),
   );
 
-  // Computed metrics for inline alert cards
-  let metricsOutput = $derived(
-    computeMetrics(courses, standards, customThresholds, clientMappings)
+  const next = new Set(
+    Array.from(selectedCourseIds).filter((courseId) => availableCourseIds.has(courseId)),
   );
 
-  // Row classification helpers (reactive via $derived inputs)
-  function getCourseAlertTone(course: any): AlertTone {
-    return classifyCourse(course, resolvedThresholds, standards.length, validStandardCodes, clientMappingMap);
+  if (next.size !== selectedCourseIds.size) {
+    selectedCourseIds = next;
+  }
+});
+
+// Paginated data (from filtered results)
+const paginatedCourses = $derived(
+  filteredCourses.slice(
+    (coursesPage - 1) * coursesPerPage,
+    coursesPage * coursesPerPage,
+  ),
+);
+const paginatedStandards = $derived(
+  filteredStandards.slice(
+    (standardsPage - 1) * standardsPerPage,
+    standardsPage * standardsPerPage,
+  ),
+);
+const paginatedAiMappings = $derived(
+  filteredAiMappings.slice(
+    (aiMappingsPage - 1) * aiMappingsPerPage,
+    aiMappingsPage * aiMappingsPerPage,
+  ),
+);
+// Alert coloring state
+let showRowColoring = $state(true);
+let customThresholds = $state<Thresholds | null>(null);
+
+// Modal state
+let showModal = $state(false);
+let modalMode: "create" | "edit" = $state("create");
+let modalType: "course" | "objective" | "standard" | "aiMapping" =
+  $state("course");
+let editingItem: any = $state(null);
+let saving = $state(false);
+let showKeyAlerts = $state(false);
+let keyAlertWidth = $state(480);
+
+
+// Form fields
+let formData = $state<Record<string, any>>({});
+
+// Delete confirmation
+let showDeleteConfirm = $state(false);
+let itemToDelete: any = $state(null);
+let deleteType: "course" | "objective" | "standard" | "aiMapping" =
+  $state("course");
+let deleting = $state(false);
+
+const resolvedThresholds = $derived(
+  resolveThresholds(courses, standards, customThresholds),
+);
+
+// Sync thresholds from store
+$effect(() => {
+  const loaded = getThresholds();
+  customThresholds = {
+    courseHighPercent: loaded.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
+    courseLowPercent: loaded.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
+    standardHighPercent: loaded.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT,
+    standardLowPercent: loaded.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT,
+  };
+});
+
+// Build a Map from CourseID → client mapping for classification helpers
+let clientMappingMap = $derived.by(() => {
+  const map = new Map<string, any>();
+  for (const cm of clientMappings) {
+    const code = cm.CourseID ?? cm.id;
+    if (code) map.set(code, cm);
+  }
+  return map;
+});
+
+// Set of valid CAPTE standard codes for filtering out junk/legacy entries
+const validStandardCodes = $derived(
+  new Set(standards.filter((s: any) => s.objective_code).map((s: any) => s.objective_code))
+);
+
+// Computed metrics for inline alert cards
+let metricsOutput = $derived(
+  computeMetrics(courses, standards, customThresholds, clientMappings)
+);
+
+// Row classification helpers (reactive via $derived inputs)
+function getCourseAlertTone(course: any): AlertTone {
+  return classifyCourse(course, resolvedThresholds, standards.length, validStandardCodes, clientMappingMap);
+}
+
+function getStandardAlertTone(standard: any): AlertTone {
+  return classifyStandard(standard, courses, resolvedThresholds, clientMappingMap);
+}
+
+function handleThresholdsUpdated() {
+  const loaded = getThresholds();
+  customThresholds = {
+    courseHighPercent: loaded.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
+    courseLowPercent: loaded.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
+    standardHighPercent: loaded.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT,
+    standardLowPercent: loaded.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT,
+  };
+}
+
+// Check if data is stale (loaded more than 5 minutes ago)
+$effect(() => {
+  if (lastLoadTimestamp === 0) return;
+
+  const checkInterval = setInterval(() => {
+    const ageMinutes = (Date.now() - lastLoadTimestamp) / 1000 / 60;
+    dataStaleWarning = ageMinutes > 5;
+  }, 30000);
+
+  return () => clearInterval(checkInterval);
+});
+
+// Monitor auth changes
+$effect(() => {
+  if ($authStore.role !== "admin" && $authStore.user) {
+    error =
+      "⚠️ Your admin permissions were revoked. You can no longer edit data.";
+    logger.warn("User lost admin role during active session");
+  }
+});
+
+// Load data when component mounts or data type changes
+$effect(() => {
+  if (
+    activeDataType === "uploads" ||
+    activeDataType === "aiMappings"
+  ) return;
+  loadData(activeDataType);
+});
+
+$effect(() => {
+  if (activeDataType !== "uploads" && activeDataType !== "standards") return;
+  loadCapteStandardsSets();
+});
+
+onMount(() => {
+  syncStoredSyllabusGeminiApiKey();
+  loadCapteStandardsSets();
+});
+
+function getFileExtension(fileName: string): string {
+  const lastDot = fileName.lastIndexOf(".");
+  if (lastDot === -1) return "";
+  return fileName.slice(lastDot + 1).toLowerCase();
+}
+
+function formatUploadSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+  }
+  return `${Math.ceil(bytes / 1024)}KB`;
+}
+
+function openSyllabusPicker() {
+  syllabusUploadInputEl?.click();
+}
+
+function syncStoredSyllabusGeminiApiKey() {
+  const storedKey = getStoredGeminiApiKey();
+  syllabusGeminiApiKeyInput = storedKey;
+  syllabusHasSavedGeminiApiKey = storedKey.length > 0;
+  syllabusGeminiApiKeyMode =
+    storedKey.length > 0 ? getStoredGeminiApiKeyMode() : "project";
+  showAdvancedAiOverride = syllabusGeminiApiKeyMode === "custom";
+}
+
+async function loadCapteStandardsSets() {
+  try {
+    const result = await fetchFromAPI("/capte/sets");
+    capteStandardsSets = Array.isArray(result) ? result : [];
+  } catch (err) {
+    logger.warn("Unable to load CAPTE standards sets.", err);
+  }
+}
+
+function saveSyllabusGeminiApiKey() {
+  const trimmedKey = syllabusGeminiApiKeyInput.trim();
+  if (!trimmedKey) {
+    syllabusGeminiApiKeyErrorMessage = "Paste a Gemini API key before saving it.";
+    syllabusGeminiApiKeyStatusMessage = null;
+    return;
   }
 
-  function getStandardAlertTone(standard: any): AlertTone {
-    return classifyStandard(standard, courses, resolvedThresholds, clientMappingMap);
-  }
+  setStoredGeminiApiKey(trimmedKey);
+  setStoredGeminiApiKeyMode("custom");
+  syllabusGeminiApiKeyInput = trimmedKey;
+  syllabusHasSavedGeminiApiKey = true;
+  syllabusGeminiApiKeyMode = "custom";
+  showAdvancedAiOverride = true;
+  syllabusGeminiApiKeyStatusMessage =
+    "Personal development key saved in this browser. New analysis from this browser will use it until you switch back to the school backend.";
+  syllabusGeminiApiKeyErrorMessage = null;
+  showSyllabusGeminiApiKey = false;
+}
 
-  function handleThresholdsUpdated() {
-    const loaded = getThresholds();
-    customThresholds = {
-      courseHighPercent: loaded.courseHighPercent ?? DEFAULT_THRESHOLDS.COURSE_HIGH_PERCENT,
-      courseLowPercent: loaded.courseLowPercent ?? DEFAULT_THRESHOLDS.COURSE_LOW_PERCENT,
-      standardHighPercent: loaded.standardHighPercent ?? DEFAULT_THRESHOLDS.STANDARD_HIGH_PERCENT,
-      standardLowPercent: loaded.standardLowPercent ?? DEFAULT_THRESHOLDS.STANDARD_LOW_PERCENT,
-    };
-  }
-
-  // Check if data is stale (loaded more than 5 minutes ago)
-  $effect(() => {
-    if (lastLoadTimestamp === 0) return;
-
-    const checkInterval = setInterval(() => {
-      const ageMinutes = (Date.now() - lastLoadTimestamp) / 1000 / 60;
-      dataStaleWarning = ageMinutes > 5;
-    }, 30000);
-
-    return () => clearInterval(checkInterval);
-  });
-
-  // Monitor auth changes
-  $effect(() => {
-    if ($authStore.role !== "admin" && $authStore.user) {
-      error =
-        "⚠️ Your admin permissions were revoked. You can no longer edit data.";
-      logger.warn("User lost admin role during active session");
-    }
-  });
-
-  // Load data when component mounts or data type changes
-  $effect(() => {
-    if (
-      activeDataType === "uploads" ||
-      activeDataType === "aiMappings"
-    ) return;
-    loadData(activeDataType);
-  });
-
-  $effect(() => {
-    if (activeDataType !== "uploads" && activeDataType !== "standards") return;
-    loadCapteStandardsSets();
-  });
-
-  onMount(() => {
-    syncStoredSyllabusGeminiApiKey();
-    loadCapteStandardsSets();
-  });
-
-  function getFileExtension(fileName: string): string {
-    const lastDot = fileName.lastIndexOf(".");
-    if (lastDot === -1) return "";
-    return fileName.slice(lastDot + 1).toLowerCase();
-  }
-
-  function formatUploadSize(bytes: number): string {
-    if (bytes >= 1024 * 1024) {
-      return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-    }
-    return `${Math.ceil(bytes / 1024)}KB`;
-  }
-
-  function openSyllabusPicker() {
-    syllabusUploadInputEl?.click();
-  }
-
-  function syncStoredSyllabusGeminiApiKey() {
-    const storedKey = getStoredGeminiApiKey();
-    syllabusGeminiApiKeyInput = storedKey;
-    syllabusHasSavedGeminiApiKey = storedKey.length > 0;
-    syllabusGeminiApiKeyMode =
-      storedKey.length > 0 ? getStoredGeminiApiKeyMode() : "project";
-    showAdvancedAiOverride = syllabusGeminiApiKeyMode === "custom";
-  }
-
-  async function loadCapteStandardsSets() {
-    try {
-      const result = await fetchFromAPI("/capte/sets");
-      capteStandardsSets = Array.isArray(result) ? result : [];
-    } catch (err) {
-      logger.warn("Unable to load CAPTE standards sets.", err);
-    }
-  }
-
-  function saveSyllabusGeminiApiKey() {
-    const trimmedKey = syllabusGeminiApiKeyInput.trim();
-    if (!trimmedKey) {
-      syllabusGeminiApiKeyErrorMessage = "Paste a Gemini API key before saving it.";
-      syllabusGeminiApiKeyStatusMessage = null;
-      return;
-    }
-
-    setStoredGeminiApiKey(trimmedKey);
-    setStoredGeminiApiKeyMode("custom");
-    syllabusGeminiApiKeyInput = trimmedKey;
-    syllabusHasSavedGeminiApiKey = true;
-    syllabusGeminiApiKeyMode = "custom";
-    showAdvancedAiOverride = true;
-    syllabusGeminiApiKeyStatusMessage =
-      "Personal development key saved in this browser. New analysis from this browser will use it until you switch back to the school backend.";
-    syllabusGeminiApiKeyErrorMessage = null;
-    showSyllabusGeminiApiKey = false;
-  }
-
-  function updateSyllabusGeminiApiKeyMode(mode: GeminiApiKeyMode) {
-    if (mode === "custom" && !syllabusHasSavedGeminiApiKey) {
-      syllabusGeminiApiKeyErrorMessage =
-        "Save a personal Gemini key first before switching to it.";
-      syllabusGeminiApiKeyStatusMessage = null;
-      syllabusGeminiApiKeyMode = "project";
-      return;
-    }
-
-    syllabusGeminiApiKeyMode = mode;
-    if (mode === "custom") {
-      showAdvancedAiOverride = true;
-    }
-    setStoredGeminiApiKeyMode(mode);
-    syllabusGeminiApiKeyErrorMessage = null;
-    syllabusGeminiApiKeyStatusMessage =
-      mode === "custom"
-        ? "New analysis from this browser will use your saved personal development key."
-        : "New analysis from this browser will use the school backend again.";
-  }
-
-  function clearSyllabusGeminiApiKeySetting() {
-    clearStoredGeminiApiKey();
-    syllabusGeminiApiKeyInput = "";
-    syllabusHasSavedGeminiApiKey = false;
+function updateSyllabusGeminiApiKeyMode(mode: GeminiApiKeyMode) {
+  if (mode === "custom" && !syllabusHasSavedGeminiApiKey) {
+    syllabusGeminiApiKeyErrorMessage =
+      "Save a personal Gemini key first before switching to it.";
+    syllabusGeminiApiKeyStatusMessage = null;
     syllabusGeminiApiKeyMode = "project";
-    syllabusGeminiApiKeyStatusMessage =
-      "Saved personal key removed. New analysis from this browser will use the school backend.";
-    syllabusGeminiApiKeyErrorMessage = null;
-    showSyllabusGeminiApiKey = false;
-    showAdvancedAiOverride = false;
+    return;
   }
 
-  function clearSyllabusSelection() {
-    syllabusFiles = [];
+  syllabusGeminiApiKeyMode = mode;
+  if (mode === "custom") {
+    showAdvancedAiOverride = true;
+  }
+  setStoredGeminiApiKeyMode(mode);
+  syllabusGeminiApiKeyErrorMessage = null;
+  syllabusGeminiApiKeyStatusMessage =
+    mode === "custom"
+      ? "New analysis from this browser will use your saved personal development key."
+      : "New analysis from this browser will use the school backend again.";
+}
+
+function clearSyllabusGeminiApiKeySetting() {
+  clearStoredGeminiApiKey();
+  syllabusGeminiApiKeyInput = "";
+  syllabusHasSavedGeminiApiKey = false;
+  syllabusGeminiApiKeyMode = "project";
+  syllabusGeminiApiKeyStatusMessage =
+    "Saved personal key removed. New analysis from this browser will use the school backend.";
+  syllabusGeminiApiKeyErrorMessage = null;
+  showSyllabusGeminiApiKey = false;
+  showAdvancedAiOverride = false;
+}
+
+function clearSyllabusSelection() {
+  syllabusFiles = [];
+  syllabusUploadStatusMessage = null;
+  syllabusUploadErrorMessage = null;
+  if (syllabusUploadInputEl) syllabusUploadInputEl.value = "";
+}
+
+function removeSyllabusFile(index: number) {
+  syllabusFiles = syllabusFiles.filter((_, fileIndex) => fileIndex !== index);
+  if (syllabusFiles.length === 0) {
     syllabusUploadStatusMessage = null;
-    syllabusUploadErrorMessage = null;
-    if (syllabusUploadInputEl) syllabusUploadInputEl.value = "";
   }
+}
 
-  function removeSyllabusFile(index: number) {
-    syllabusFiles = syllabusFiles.filter((_, fileIndex) => fileIndex !== index);
-    if (syllabusFiles.length === 0) {
-      syllabusUploadStatusMessage = null;
-    }
-  }
+function handleSyllabusFileSelected(event: Event) {
+  const input = event.currentTarget as HTMLInputElement | null;
+  const files = Array.from(input?.files ?? []);
 
-  function handleSyllabusFileSelected(event: Event) {
-    const input = event.currentTarget as HTMLInputElement | null;
-    const files = Array.from(input?.files ?? []);
+  syllabusUploadStatusMessage = null;
+  syllabusUploadErrorMessage = null;
 
-    syllabusUploadStatusMessage = null;
-    syllabusUploadErrorMessage = null;
+  if (files.length === 0) return;
 
-    if (files.length === 0) return;
-
-    const invalidByType = files.filter(
-      (file) => !ALLOWED_SYLLABUS_EXTENSIONS.has(getFileExtension(file.name)),
-    );
-    if (invalidByType.length > 0) {
-      const invalidNames = invalidByType.map((file) => file.name).join(", ");
-      syllabusUploadErrorMessage =
-        `Unsupported file type: ${invalidNames}. Allowed: PDF, DOC, DOCX.`;
-      if (input) input.value = "";
-      return;
-    }
-
-    const invalidBySize = files.filter(
-      (file) => file.size > MAX_SYLLABUS_UPLOAD_SIZE_BYTES,
-    );
-    if (invalidBySize.length > 0) {
-      const oversizedFiles = invalidBySize
-        .map((file) => `${file.name} (${formatUploadSize(file.size)})`)
-        .join(", ");
-      syllabusUploadErrorMessage =
-        `File too large: ${oversizedFiles}. Max size is 10MB per file.`;
-      if (input) input.value = "";
-      return;
-    }
-
-    syllabusFiles = [...syllabusFiles, ...files];
+  const invalidByType = files.filter(
+    (file) => !ALLOWED_SYLLABUS_EXTENSIONS.has(getFileExtension(file.name)),
+  );
+  if (invalidByType.length > 0) {
+    const invalidNames = invalidByType.map((file) => file.name).join(", ");
+    syllabusUploadErrorMessage =
+      `Unsupported file type: ${invalidNames}. Allowed: PDF, DOC, DOCX.`;
     if (input) input.value = "";
+    return;
   }
 
-  async function getUploadErrorMessage(response: Response): Promise<string> {
-    const responseUrl = response.url || `${API_BASE}/admin/uploads`;
-    try {
-      const payload = await response.json();
-      return (
-        payload.message ||
-        payload.error ||
-        `Upload failed (HTTP ${response.status}) at ${responseUrl}.`
-      );
-    } catch {
-      return `Upload failed (HTTP ${response.status}) at ${responseUrl}.`;
-    }
+  const invalidBySize = files.filter(
+    (file) => file.size > MAX_SYLLABUS_UPLOAD_SIZE_BYTES,
+  );
+  if (invalidBySize.length > 0) {
+    const oversizedFiles = invalidBySize
+      .map((file) => `${file.name} (${formatUploadSize(file.size)})`)
+      .join(", ");
+    syllabusUploadErrorMessage =
+      `File too large: ${oversizedFiles}. Max size is 10MB per file.`;
+    if (input) input.value = "";
+    return;
   }
 
+  syllabusFiles = [...syllabusFiles, ...files];
+  if (input) input.value = "";
+}
   async function submitSyllabusFiles() {
     if (syllabusFiles.length === 0 || syllabusUploading) return;
 
@@ -1270,137 +1259,144 @@
     );
   }
 
-  function openCourseReviewCourseRecordEditor(entry: any) {
-    const courseRecord = findCourseRecordByCourseCode(entry?.CourseID);
+async function getUploadErrorMessage(response: Response): Promise<string> {
+  const responseUrl = response.url || `${API_BASE}/admin/uploads`;
+  try {
+    const payload = await response.json();
+    return (
+      payload.message ||
+      payload.error ||
+      `Upload failed (HTTP ${response.status}) at ${responseUrl}.`
+    );
+  } catch {
+    return `Upload failed (HTTP ${response.status}) at ${responseUrl}.`;
+  }
+}
 
-    if (courseRecord) {
-      openEditModal(courseRecord, "course");
-      return;
+function openCourseReviewCourseRecordEditor(entry: any) {
+  const courseRecord = findCourseRecordByCourseCode(entry?.CourseID);
+
+  if (courseRecord) {
+    openEditModal(courseRecord, "course");
+    return;
+  }
+
+  modalMode = "create";
+  modalType = "course";
+  editingItem = null;
+  formData = {
+    ...getEmptyFormData("course"),
+    CourseID: String(entry?.CourseID ?? "").trim(),
+    CourseName: String(entry?.CourseName ?? "").trim(),
+    Timeline: String(entry?.Timeline ?? "").trim(),
+    Year: normalizeProgramYear(entry?.Year) ?? "",
+    CatalogYear: String(entry?.CatalogYear ?? entry?.catalog_year ?? "").trim(),
+  };
+  showModal = true;
+}
+
+function openCourseReviewObjectiveEditor(entry: any) {
+  const courseCode = String(entry?.CourseID ?? "").trim();
+  const courseName = String(entry?.CourseName ?? "").trim();
+  const courseRecord = findCourseRecordByCourseCode(courseCode);
+
+  courseReviewFocusedUploadId = null;
+  activeDataType = "curriculum";
+  curriculumReviewMode = "edit";
+  searchQuery = courseCode || courseName;
+  coursesPage = 1;
+  error = null;
+
+  if (courseRecord?.id) {
+    expandedCourses = new Set([courseRecord.id]);
+  }
+}
+
+function openCourseReviewSyllabusEditor(uploadId: string | null | undefined) {
+  const normalizedUploadId = String(uploadId || "").trim();
+  if (!normalizedUploadId) return;
+
+  courseReviewFocusedUploadId = normalizedUploadId;
+  activeDataType = "aiMappings";
+  error = null;
+}
+
+async function openCourseReviewOriginalFile(syllabus: any) {
+  const uploadId = String(syllabus?.sourceUploadId ?? "").trim();
+  if (!uploadId || openingCourseReviewSourceUploadId) return;
+
+  openingCourseReviewSourceUploadId = uploadId;
+  error = null;
+  successMessage = null;
+
+  try {
+    const response = await fetchResponseFromAPI(`/admin/uploads/${uploadId}/file`);
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    window.open(objectUrl, "_blank", "noopener,noreferrer");
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch (openError: any) {
+    const message = openError instanceof Error ? openError.message : "Unable to open the original syllabus file.";
+    error = message.includes("HTTP 404")
+      ? "The original syllabus file could not be found for this course source."
+      : message.includes("HTTP 401") || message.includes("HTTP 403")
+        ? "Your session no longer has access to that syllabus file. Refresh and sign in again if needed."
+        : message;
+  } finally {
+    if (openingCourseReviewSourceUploadId === uploadId) {
+      openingCourseReviewSourceUploadId = null;
+    }
+  }
+}
+
+// Get objectives for a course (using Objectives from API)
+function getCourseObjectives(course: any): any[] {
+  const objs = course.Objectives;
+  if (Array.isArray(objs)) return objs;
+  if (objs && typeof objs === 'object') return Object.values(objs);
+  return [];
+}
+
+function normalizeHeader(value: string): string {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function parseCsvRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    const nextChar = text[i + 1];
+
+    if (char === '"') {
+      if (inQuotes && nextChar === '"') {
+        cell += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
     }
 
-    modalMode = "create";
-    modalType = "course";
-    editingItem = null;
-    formData = {
-      ...getEmptyFormData("course"),
-      CourseID: String(entry?.CourseID ?? "").trim(),
-      CourseName: String(entry?.CourseName ?? "").trim(),
-      Timeline: String(entry?.Timeline ?? "").trim(),
-      Year: normalizeProgramYear(entry?.Year) ?? "",
-    };
-    showModal = true;
-  }
-
-  function openCourseReviewObjectiveEditor(entry: any) {
-    const courseCode = String(entry?.CourseID ?? "").trim();
-    const courseName = String(entry?.CourseName ?? "").trim();
-    const courseRecord = findCourseRecordByCourseCode(courseCode);
-
-    courseReviewFocusedUploadId = null;
-    activeDataType = "curriculum";
-    curriculumReviewMode = "edit";
-    searchQuery = courseCode || courseName;
-    coursesPage = 1;
-    error = null;
-
-    if (courseRecord?.id) {
-      expandedCourses = new Set([courseRecord.id]);
-    }
-  }
-
-  function openCourseReviewSyllabusEditor(uploadId: string | null | undefined) {
-    const normalizedUploadId = String(uploadId || "").trim();
-    if (!normalizedUploadId) return;
-
-    courseReviewFocusedUploadId = normalizedUploadId;
-    activeDataType = "aiMappings";
-    error = null;
-  }
-
-  async function openCourseReviewOriginalFile(syllabus: any) {
-    const uploadId = String(syllabus?.sourceUploadId ?? "").trim();
-    if (!uploadId || openingCourseReviewSourceUploadId) return;
-
-    openingCourseReviewSourceUploadId = uploadId;
-    error = null;
-    successMessage = null;
-
-    try {
-      const response = await fetchResponseFromAPI(`/admin/uploads/${uploadId}/file`);
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      window.open(objectUrl, "_blank", "noopener,noreferrer");
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-    } catch (openError: any) {
-      const message = openError instanceof Error ? openError.message : "Unable to open the original syllabus file.";
-      error = message.includes("HTTP 404")
-        ? "The original syllabus file could not be found for this course source."
-        : message.includes("HTTP 401") || message.includes("HTTP 403")
-          ? "Your session no longer has access to that syllabus file. Refresh and sign in again if needed."
-          : message;
-    } finally {
-      if (openingCourseReviewSourceUploadId === uploadId) {
-        openingCourseReviewSourceUploadId = null;
-      }
-    }
-  }
-
-  // Get objectives for a course (using Objectives from API)
-  function getCourseObjectives(course: any): any[] {
-    const objs = course.Objectives;
-    if (Array.isArray(objs)) return objs;
-    if (objs && typeof objs === 'object') return Object.values(objs);
-    return [];
-  }
-
-  function normalizeHeader(value: string): string {
-    return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
-  }
-
-  function parseCsvRows(text: string): string[][] {
-    const rows: string[][] = [];
-    let row: string[] = [];
-    let cell = "";
-    let inQuotes = false;
-
-    for (let i = 0; i < text.length; i += 1) {
-      const char = text[i];
-      const nextChar = text[i + 1];
-
-      if (char === '"') {
-        if (inQuotes && nextChar === '"') {
-          cell += '"';
-          i += 1;
-        } else {
-          inQuotes = !inQuotes;
-        }
-        continue;
-      }
-
-      if (char === "," && !inQuotes) {
-        row.push(cell);
-        cell = "";
-        continue;
-      }
-
-      if ((char === "\n" || char === "\r") && !inQuotes) {
-        if (char === "\r" && nextChar === "\n") i += 1;
-        row.push(cell);
-        rows.push(row);
-        row = [];
-        cell = "";
-        continue;
-      }
-
-      cell += char;
+    if (char === "," && !inQuotes) {
+      row.push(cell);
+      cell = "";
+      continue;
     }
 
-    if (cell.length > 0 || row.length > 0) {
+    if ((char === "\n" || char === "\r") && !inQuotes) {
+      if (char === "\r" && nextChar === "\n") i += 1;
       row.push(cell);
       rows.push(row);
+      row = [];
+      cell = "";
+      continue;
     }
 
-    return rows;
+    cell += char;
   }
 
   function buildCoursesFromCsv(text: string): {
@@ -1499,287 +1495,260 @@
     return { courses, issues, parsedRows: rows.length - 1 };
   }
 
-  async function handleCsvFileSelected(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
+  return rows;
+}
 
-    csvParseIssues = [];
-    csvPreviewCourses = [];
-    csvRowsParsed = 0;
-    error = null;
-    successMessage = null;
+function buildCoursesFromCsv(text: string): {
+  courses: any[];
+  issues: string[];
+  parsedRows: number;
+} {
+  const rows = parseCsvRows(text).filter((row) =>
+    row.some((cell) => String(cell ?? "").trim() !== ""),
+  );
+  const issues: string[] = [];
 
-    if (!file) return;
-
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-      error = "Please select a .csv file.";
-      return;
-    }
-
-    try {
-      const text = await file.text();
-      const parsed = buildCoursesFromCsv(text);
-
-      csvFileName = file.name;
-      csvRowsParsed = parsed.parsedRows;
-      csvPreviewCourses = parsed.courses;
-      csvParseIssues = parsed.issues;
-
-      if (parsed.courses.length === 0) {
-        error = "No valid course rows were found in the CSV.";
-      }
-    } catch (err: any) {
-      error = `Failed to read CSV file: ${err.message}`;
-    }
+  if (rows.length < 2) {
+    return { courses: [], issues: ["CSV must include a header and at least one data row."], parsedRows: 0 };
   }
 
-  function clearCsvPreview() {
-    csvFileName = "";
-    csvPreviewCourses = [];
-    csvParseIssues = [];
-    csvRowsParsed = 0;
-    error = null;
+  const headers = rows[0].map((h) => normalizeHeader(String(h ?? "")));
+  const getIndex = (header: string) => headers.indexOf(header);
+
+  const yearIdx = getIndex("year");
+  const semesterIdx = getIndex("semester");
+  const codeIdx = getIndex("coursecode");
+  const nameIdx = getIndex("coursename");
+  const objectiveIdx = getIndex("courseobjective");
+
+  if (
+    yearIdx === -1 ||
+    semesterIdx === -1 ||
+    codeIdx === -1 ||
+    nameIdx === -1 ||
+    objectiveIdx === -1
+  ) {
+    return {
+      courses: [],
+      issues: [
+        'Missing required headers. Expected: "Year, Semester, Course Code, Course Name, Course Objective".',
+      ],
+      parsedRows: rows.length - 1,
+    };
   }
 
-  async function uploadCsvPreview() {
-    if (csvPreviewCourses.length === 0) {
-      error = "Upload a valid CSV and review data before importing.";
-      return;
+  const courseMap = new Map<string, any>();
+
+  for (let i = 1; i < rows.length; i += 1) {
+    const row = rows[i];
+    const lineNumber = i + 1;
+    const yearRaw = String(row[yearIdx] ?? "").trim();
+    const semester = String(row[semesterIdx] ?? "").trim();
+    const courseCode = String(row[codeIdx] ?? "").trim();
+    const courseName = String(row[nameIdx] ?? "").trim();
+    const objectiveText = String(row[objectiveIdx] ?? "").trim();
+
+    if (!yearRaw || !semester || !courseCode || !courseName || !objectiveText) {
+      issues.push(`Line ${lineNumber}: one or more required fields are empty.`);
+      continue;
     }
 
-    const csvHeaders = await buildAuthenticatedApiHeaders("/courses/import-csv", {
+    const parsedYear = normalizeProgramYear(yearRaw);
+    if (!parsedYear) {
+      issues.push(`Line ${lineNumber}: Year "${yearRaw}" must be Year 1, Year 2, or Year 3.`);
+      continue;
+    }
+
+    if (!courseMap.has(courseCode)) {
+      courseMap.set(courseCode, {
+        CourseID: courseCode,
+        CourseName: courseName,
+        Timeline: semester,
+        Year: parsedYear,
+        _objectiveList: [],
+      });
+    }
+
+    const course = courseMap.get(courseCode);
+    course._objectiveList.push(objectiveText);
+  }
+
+  const courses = Array.from(courseMap.values()).map((course: any) => {
+
+    const objectives: Record<number, { Description: string }> = {};
+    for (let i = 0; i < course._objectiveList.length; i += 1) {
+      objectives[i + 1] = {
+        Description: course._objectiveList[i],
+      };
+    }
+
+    return {
+      CourseID: course.CourseID,
+      CourseName: course.CourseName,
+      Timeline: course.Timeline,
+      Year: course.Year,
+      Objectives: objectives,
+    };
+  });
+
+  return { courses, issues, parsedRows: rows.length - 1 };
+}
+
+async function handleCsvFileSelected(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+
+  csvParseIssues = [];
+  csvPreviewCourses = [];
+  csvRowsParsed = 0;
+  error = null;
+  successMessage = null;
+
+  if (!file) return;
+
+  if (!file.name.toLowerCase().endsWith(".csv")) {
+    error = "Please select a .csv file.";
+    return;
+  }
+
+  try {
+    const text = await file.text();
+    const parsed = buildCoursesFromCsv(text);
+
+    csvFileName = file.name;
+    csvRowsParsed = parsed.parsedRows;
+    csvPreviewCourses = parsed.courses;
+    csvParseIssues = parsed.issues;
+
+    if (parsed.courses.length === 0) {
+      error = "No valid course rows were found in the CSV.";
+    }
+  } catch (err: any) {
+    error = `Failed to read CSV file: ${err.message}`;
+  }
+}
+
+function clearCsvPreview() {
+  csvFileName = "";
+  csvPreviewCourses = [];
+  csvParseIssues = [];
+  csvRowsParsed = 0;
+  error = null;
+}
+
+async function uploadCsvPreview() {
+  if (csvPreviewCourses.length === 0) {
+    error = "Upload a valid CSV and review data before importing.";
+    return;
+  }
+
+  const csvHeaders = await buildAuthenticatedApiHeaders("/courses/import-csv", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!csvHeaders.has("Authorization")) {
+    error = "Authentication token expired. Please refresh the page.";
+    return;
+  }
+
+  csvUploading = true;
+  error = null;
+  successMessage = null;
+
+  try {
+    const response = await fetch(`${API_BASE}/courses/import-csv`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: csvHeaders,
+      body: JSON.stringify({ courses: csvPreviewCourses }),
     });
 
-    if (!csvHeaders.has("Authorization")) {
-      error = "Authentication token expired. Please refresh the page.";
-      return;
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || errorData.error || "CSV upload failed",
+      );
     }
 
-    csvUploading = true;
-    error = null;
-    successMessage = null;
+    const result = await response.json();
+    const summary = result.summary || {};
+    successMessage =
+      `CSV import complete. Created ${summary.courses_created ?? 0} ` +
+      `course(s), updated ${summary.courses_updated ?? 0}, ` +
+      `objectives imported ${summary.objectives_imported ?? 0}, ` +
+      `AI mappings generated ${summary.ai_mappings_generated ?? 0}.`;
 
-    try {
-      const response = await fetch(`${API_BASE}/courses/import-csv`, {
-        method: "POST",
-        headers: csvHeaders,
-        body: JSON.stringify({ courses: csvPreviewCourses }),
-      });
+    await loadData("curriculum");
+  } catch (err: any) {
+    error = err.message;
+    logger.error("CSV upload failed:", err);
+  } finally {
+    csvUploading = false;
+  }
+}
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.message || errorData.error || "CSV upload failed",
-        );
-      }
+async function rerunCourseObjectiveAnalysisBatch() {
+  if (rerunningCourseObjectiveAnalysis) return;
 
-      const result = await response.json();
-      const summary = result.summary || {};
+  const rerunCourses =
+    courseObjectiveRerunScope === "selected"
+      ? selectedCourses
+      : courseObjectiveRerunScope === "all"
+        ? filteredCourses
+        : paginatedCourses.slice(0, COURSE_OBJECTIVE_TEST_LIMIT);
+
+  if (rerunCourses.length === 0) {
+    error =
+      courseObjectiveRerunScope === "selected"
+        ? "No courses are selected yet. Check one or more courses in Editor Mode first."
+        : "No courses are loaded to rerun right now.";
+    return;
+  }
+
+  const scopeLabel =
+    courseObjectiveRerunScope === "selected"
+      ? "selected"
+      : courseObjectiveRerunScope === "all"
+        ? searchQuery.trim()
+          ? "filtered"
+          : "all"
+        : "visible";
+  const confirmationMessage =
+    courseObjectiveRerunScope === "selected"
+      ? `Rerun AI analysis for ${rerunCourses.length} selected course(s)?\n\nThis only reruns the courses you checked in the table.`
+      : courseObjectiveRerunScope === "all"
+        ? `Rerun AI analysis for ${rerunCourses.length} ${searchQuery.trim() ? "filtered" : "registered"} course(s)?\n\nThis is the broadest rerun option and may cost more.`
+        : `Rerun AI analysis for ${rerunCourses.length} visible course(s)?\n\nThis testing-safe rerun only uses the first ${COURSE_OBJECTIVE_TEST_LIMIT} course(s) shown on the current page, not the whole database.`;
+
+  const confirmed = window.confirm(confirmationMessage);
+
+  if (!confirmed) return;
+
+  rerunningCourseObjectiveAnalysis = true;
+  error = null;
+  successMessage = null;
+
+  let coursesProcessed = 0;
+  let objectivesProcessed = 0;
+  let remappedCount = 0;
+  let remapFailedCount = 0;
+  const failedCourses: string[] = [];
+  let rateLimitedCourses = 0;
+  let routeUnavailable = false;
+  let batchPausedForRateLimit = false;
+
+  try {
+    for (const course of rerunCourses) {
+      const courseId = String(course.id || course.CourseID || "").trim();
+      const courseCode = String(course.CourseID || courseId).trim();
+
+      if (!courseId) continue;
+
       successMessage =
-        `CSV import complete. Created ${summary.courses_created ?? 0} ` +
-        `course(s), updated ${summary.courses_updated ?? 0}, ` +
-        `objectives imported ${summary.objectives_imported ?? 0}, ` +
-        `AI mappings generated ${summary.ai_mappings_generated ?? 0}.`;
+        `Rerunning ${scopeLabel} course objective analysis ${coursesProcessed + 1}/${rerunCourses.length}: ${courseCode}`;
 
-      await loadData("curriculum");
-    } catch (err: any) {
-      error = err.message;
-      logger.error("CSV upload failed:", err);
-    } finally {
-      csvUploading = false;
-    }
-  }
-
-  async function rerunCourseObjectiveAnalysisBatch() {
-    if (rerunningCourseObjectiveAnalysis) return;
-
-    const rerunCourses =
-      courseObjectiveRerunScope === "selected"
-        ? selectedCourses
-        : courseObjectiveRerunScope === "all"
-          ? filteredCourses
-          : paginatedCourses.slice(0, COURSE_OBJECTIVE_TEST_LIMIT);
-
-    if (rerunCourses.length === 0) {
-      error =
-        courseObjectiveRerunScope === "selected"
-          ? "No courses are selected yet. Check one or more courses in Editor Mode first."
-          : "No courses are loaded to rerun right now.";
-      return;
-    }
-
-    const scopeLabel =
-      courseObjectiveRerunScope === "selected"
-        ? "selected"
-        : courseObjectiveRerunScope === "all"
-          ? searchQuery.trim()
-            ? "filtered"
-            : "all"
-          : "visible";
-    const confirmationMessage =
-      courseObjectiveRerunScope === "selected"
-        ? `Rerun AI analysis for ${rerunCourses.length} selected course(s)?\n\nThis only reruns the courses you checked in the table.`
-        : courseObjectiveRerunScope === "all"
-          ? `Rerun AI analysis for ${rerunCourses.length} ${searchQuery.trim() ? "filtered" : "registered"} course(s)?\n\nThis is the broadest rerun option and may cost more.`
-          : `Rerun AI analysis for ${rerunCourses.length} visible course(s)?\n\nThis testing-safe rerun only uses the first ${COURSE_OBJECTIVE_TEST_LIMIT} course(s) shown on the current page, not the whole database.`;
-
-    const confirmed = window.confirm(confirmationMessage);
-
-    if (!confirmed) return;
-
-    rerunningCourseObjectiveAnalysis = true;
-    error = null;
-    successMessage = null;
-
-    let coursesProcessed = 0;
-    let objectivesProcessed = 0;
-    let remappedCount = 0;
-    let remapFailedCount = 0;
-    const failedCourses: string[] = [];
-    let rateLimitedCourses = 0;
-    let routeUnavailable = false;
-    let batchPausedForRateLimit = false;
-
-    try {
-      for (const course of rerunCourses) {
-        const courseId = String(course.id || course.CourseID || "").trim();
-        const courseCode = String(course.CourseID || courseId).trim();
-
-        if (!courseId) continue;
-
-        successMessage =
-          `Rerunning ${scopeLabel} course objective analysis ${coursesProcessed + 1}/${rerunCourses.length}: ${courseCode}`;
-
-        const endpoint = `/courses/${encodeURIComponent(courseId)}/rerun-analysis`;
-        const rerunHeaders = await buildAuthenticatedApiHeaders(endpoint, {
-          method: "POST",
-        });
-
-        if (!rerunHeaders.has("Authorization")) {
-          throw new Error("Authentication token expired. Please refresh the page.");
-        }
-
-        try {
-          const response = await fetch(`${API_BASE}${endpoint}`, {
-            method: "POST",
-            headers: rerunHeaders,
-          });
-
-          if (response.status === 404) {
-            routeUnavailable = true;
-            throw new Error(
-              "This rerun-analysis backend route is not available on the current API environment yet.",
-            );
-          }
-
-          if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || errorData.error || "Rerun failed");
-          }
-
-          const result = await response.json();
-          const summary = result.summary || {};
-          coursesProcessed += 1;
-          objectivesProcessed += Number(summary.objectives_processed || 0);
-          remappedCount += Number(summary.remapped || 0);
-          remapFailedCount += Number(summary.remap_failed || 0);
-          const failedObjectives = Array.isArray(summary.failed_objectives) ?
-            summary.failed_objectives :
-            [];
-
-          if (failedObjectives.length > 0) {
-            const failedObjectiveLabel = failedObjectives
-              .slice(0, 3)
-              .map((detail: any) => `objective ${detail.objective_number}${detail.message ? `: ${detail.message}` : ""}`)
-              .join(" | ");
-            failedCourses.push(`${courseCode}: ${failedObjectiveLabel}`);
-          }
-
-          const stoppedDueToRateLimit = summary.stopped_due_to_rate_limit === true;
-          const rateLimitFailures = Number(summary.rate_limit_failures || 0);
-          if (stoppedDueToRateLimit || rateLimitFailures > 0) {
-            rateLimitedCourses += 1;
-            const cooldownMs =
-              COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS[
-                Math.min(
-                  rateLimitedCourses - 1,
-                  COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS.length - 1,
-                )
-              ];
-
-            if (rateLimitedCourses >= 3) {
-              batchPausedForRateLimit = true;
-              error =
-                "Paused the rerun after repeated Gemini rate limits. Existing mappings were kept. Wait a bit, then rerun again.";
-              break;
-            }
-
-            if (coursesProcessed < rerunCourses.length) {
-              successMessage =
-                `Gemini rate limit hit while rerunning ${courseCode}. ` +
-                `Existing mappings were kept. Waiting ${formatDuration(cooldownMs)} before continuing...`;
-              await wait(cooldownMs);
-            }
-          }
-        } catch (courseError: any) {
-          if (routeUnavailable) {
-            throw courseError;
-          }
-          coursesProcessed += 1;
-          failedCourses.push(`${courseCode}: ${courseError.message}`);
-          logger.error("Course objective analysis rerun failed for course:", {
-            courseId,
-            message: courseError.message,
-          });
-        }
-      }
-
-      await loadData("curriculum");
-
-      if (!batchPausedForRateLimit) {
-        successMessage =
-          `Reran ${scopeLabel} course objective analysis for ${coursesProcessed} course(s). ` +
-          `Processed ${objectivesProcessed} objective(s), remapped ${remappedCount}, failed ${remapFailedCount}.` +
-          (rateLimitedCourses > 0
-            ? ` ${rateLimitedCourses} course(s) hit Gemini rate limits and were cooled down automatically.`
-            : "");
-      }
-
-      if (failedCourses.length > 0) {
-        error =
-          "Some course reruns were only partially successful: " + failedCourses.join(" | ");
-      }
-    } catch (err: any) {
-      error =
-        err?.message ||
-        "Course objective rerun could not start on the current backend.";
-      logger.error("Error rerunning course objective analysis:", err);
-    } finally {
-      rerunningCourseObjectiveAnalysis = false;
-    }
-  }
-
-  async function rerunSingleCourseObjectiveAnalysis(course: any) {
-    const courseId = String(course?.id || course?.CourseID || "").trim();
-    const courseCode = String(course?.CourseID || courseId).trim();
-
-    if (!courseId || rerunningCourseIds.includes(courseId)) return;
-
-    const confirmed = window.confirm(
-      `Rerun AI analysis for ${courseCode} only?\n\nThis only reruns the objectives for this single course.`,
-    );
-
-    if (!confirmed) return;
-
-    rerunningCourseIds = [...rerunningCourseIds, courseId];
-    error = null;
-    successMessage = `Rerunning course objective analysis for ${courseCode}...`;
-
-    try {
       const endpoint = `/courses/${encodeURIComponent(courseId)}/rerun-analysis`;
       const rerunHeaders = await buildAuthenticatedApiHeaders(endpoint, {
         method: "POST",
@@ -1789,570 +1758,702 @@
         throw new Error("Authentication token expired. Please refresh the page.");
       }
 
-      const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: "POST",
-        headers: rerunHeaders,
-      });
+      try {
+        const response = await fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: rerunHeaders,
+        });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || errorData.error || "Rerun failed");
-      }
+        if (response.status === 404) {
+          routeUnavailable = true;
+          throw new Error(
+            "This rerun-analysis backend route is not available on the current API environment yet.",
+          );
+        }
 
-      const result = await response.json();
-      const summary = result.summary || {};
-      const failedObjectives = Array.isArray(summary.failed_objectives) ?
-        summary.failed_objectives :
-        [];
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || errorData.error || "Rerun failed");
+        }
 
-      if (failedObjectives.length > 0) {
-        error =
-          `${courseCode} reran with ${failedObjectives.length} objective failure(s): ` +
-          failedObjectives
-            .slice(0, 5)
+        const result = await response.json();
+        const summary = result.summary || {};
+        coursesProcessed += 1;
+        objectivesProcessed += Number(summary.objectives_processed || 0);
+        remappedCount += Number(summary.remapped || 0);
+        remapFailedCount += Number(summary.remap_failed || 0);
+        const failedObjectives = Array.isArray(summary.failed_objectives) ?
+          summary.failed_objectives :
+          [];
+
+        if (failedObjectives.length > 0) {
+          const failedObjectiveLabel = failedObjectives
+            .slice(0, 3)
             .map((detail: any) => `objective ${detail.objective_number}${detail.message ? `: ${detail.message}` : ""}`)
             .join(" | ");
-      } else {
-        successMessage =
-          `Reran ${courseCode}. Processed ${summary.objectives_processed || 0} objective(s), ` +
-          `remapped ${summary.remapped || 0}, failed ${summary.remap_failed || 0}.`;
-      }
-
-      await loadData("curriculum");
-    } catch (err: any) {
-      error = `${courseCode}: ${err.message || "Rerun failed"}`;
-      logger.error("Single course objective analysis rerun failed:", {
-        courseId,
-        message: err?.message,
-      });
-    } finally {
-      rerunningCourseIds = rerunningCourseIds.filter((id) => id !== courseId);
-    }
-  }
-
-  async function handleCapteImportFileSelected(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0] ?? null;
-
-    capteImportFile = null;
-    capteImportFileName = "";
-    error = null;
-    successMessage = null;
-
-    if (!file) return;
-
-    const extension = getFileExtension(file.name);
-    if (!["pdf", "csv"].includes(extension)) {
-      error = "Please select a CAPTE .pdf or .csv file.";
-      return;
-    }
-
-    capteImportFile = file;
-    capteImportFileName = file.name;
-
-    if (!capteSetName.trim()) {
-      capteSetName = file.name.replace(/\.[^.]+$/, "");
-    }
-
-    if (!capteSetYear.trim()) {
-      const yearMatch = file.name.match(/\b(19|20)\d{2}\b/);
-      if (yearMatch?.[0]) {
-        capteSetYear = yearMatch[0];
-      }
-    }
-  }
-
-  function clearCapteImportSelection() {
-    capteImportFile = null;
-    capteImportFileName = "";
-    error = null;
-  }
-
-  function fileToBase64(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const raw = String(reader.result || "");
-        const base64 = raw.includes(",") ? raw.split(",")[1] : raw;
-        if (!base64) {
-          reject(new Error("Failed to encode PDF file"));
-          return;
+          failedCourses.push(`${courseCode}: ${failedObjectiveLabel}`);
         }
-        resolve(base64);
-      };
-      reader.onerror = () => reject(new Error("Failed to read PDF file"));
-      reader.readAsDataURL(file);
-    });
-  }
 
-  async function activateCapteStandardsSet(setId: string) {
-    const token = $authStore.token;
-    if (!token) {
-      error = "Authentication token expired. Please refresh the page.";
-      return;
+        const stoppedDueToRateLimit = summary.stopped_due_to_rate_limit === true;
+        const rateLimitFailures = Number(summary.rate_limit_failures || 0);
+        if (stoppedDueToRateLimit || rateLimitFailures > 0) {
+          rateLimitedCourses += 1;
+          const cooldownMs =
+            COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS[
+              Math.min(
+                rateLimitedCourses - 1,
+                COURSE_RERUN_RATE_LIMIT_COOLDOWN_MS.length - 1,
+              )
+            ];
+
+          if (rateLimitedCourses >= 3) {
+            batchPausedForRateLimit = true;
+            error =
+              "Paused the rerun after repeated Gemini rate limits. Existing mappings were kept. Wait a bit, then rerun again.";
+            break;
+          }
+
+          if (coursesProcessed < rerunCourses.length) {
+            successMessage =
+              `Gemini rate limit hit while rerunning ${courseCode}. ` +
+              `Existing mappings were kept. Waiting ${formatDuration(cooldownMs)} before continuing...`;
+            await wait(cooldownMs);
+          }
+        }
+      } catch (courseError: any) {
+        if (routeUnavailable) {
+          throw courseError;
+        }
+        coursesProcessed += 1;
+        failedCourses.push(`${courseCode}: ${courseError.message}`);
+        logger.error("Course objective analysis rerun failed for course:", {
+          courseId,
+          message: courseError.message,
+        });
+      }
     }
 
-    activatingCapteSetId = setId;
-    error = null;
-    successMessage = null;
+    await loadData("curriculum");
 
-    try {
-      const response = await fetch(`${API_BASE}/capte/sets/${encodeURIComponent(setId)}/activate`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.message || errorData.error || "Could not activate CAPTE standards set.",
-        );
-      }
-
-      const result = await response.json();
+    if (!batchPausedForRateLimit) {
       successMessage =
-        result.message || "CAPTE standards set activated successfully.";
-      await Promise.all([loadCapteStandardsSets(), loadData("standards")]);
-    } catch (err: any) {
-      error = err.message;
-      logger.error("CAPTE standards activation failed:", err);
-    } finally {
-      activatingCapteSetId = null;
+        `Reran ${scopeLabel} course objective analysis for ${coursesProcessed} course(s). ` +
+        `Processed ${objectivesProcessed} objective(s), remapped ${remappedCount}, failed ${remapFailedCount}.` +
+        (rateLimitedCourses > 0
+          ? ` ${rateLimitedCourses} course(s) hit Gemini rate limits and were cooled down automatically.`
+          : "");
     }
+
+    if (failedCourses.length > 0) {
+      error =
+        "Some course reruns were only partially successful: " + failedCourses.join(" | ");
+    }
+  } catch (err: any) {
+    error =
+      err?.message ||
+      "Course objective rerun could not start on the current backend.";
+    logger.error("Error rerunning course objective analysis:", err);
+  } finally {
+    rerunningCourseObjectiveAnalysis = false;
   }
+}
 
-  async function uploadCapteStandardsFile() {
-    if (!capteImportFile) {
-      error = "Please choose a CAPTE file first.";
-      return;
-    }
+async function rerunSingleCourseObjectiveAnalysis(course: any) {
+  const courseId = String(course?.id || course?.CourseID || "").trim();
+  const courseCode = String(course?.CourseID || courseId).trim();
 
-    if (!capteSetName.trim() || !capteSetYear.trim()) {
-      error = "Add a standards set name and year before importing.";
-      return;
-    }
+  if (!courseId || rerunningCourseIds.includes(courseId)) return;
 
-    const token = $authStore.token;
-    if (!token) {
-      error = "Authentication token expired. Please refresh the page.";
-      return;
-    }
+  const confirmed = window.confirm(
+    `Rerun AI analysis for ${courseCode} only?\n\nThis only reruns the objectives for this single course.`,
+  );
 
-    capteUploading = true;
-    error = null;
-    successMessage = null;
+  if (!confirmed) return;
 
-    try {
-      const extension = getFileExtension(capteImportFile.name);
-      const encodedFile = await fileToBase64(capteImportFile);
-      const endpoint = extension === "csv" ? "/capte/import-csv" : "/capte/import-pdf";
-      const body =
-        extension === "csv" ?
-          {
-            fileName: capteImportFile.name,
-            csvBase64: encodedFile,
-            setName: capteSetName.trim(),
-            setYear: capteSetYear.trim(),
-            activateOnImport: capteActivateOnImport,
-          } :
-          {
-            fileName: capteImportFile.name,
-            pdfBase64: encodedFile,
-            setName: capteSetName.trim(),
-            setYear: capteSetYear.trim(),
-            activateOnImport: capteActivateOnImport,
-          };
+  rerunningCourseIds = [...rerunningCourseIds, courseId];
+  error = null;
+  successMessage = `Rerunning course objective analysis for ${courseCode}...`;
 
-      const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.message || errorData.error || "CAPTE standards upload failed",
-        );
-      }
-
-      const result = await response.json();
-      const summary = result.summary || {};
-      const importedSet = summary.standards_set || summary;
-
-      successMessage =
-        `CAPTE import complete. Imported ${summary.imported_count ?? importedSet.standard_count ?? 0} standards into ${importedSet.set_name || capteSetName.trim()}.`;
-      clearCapteImportSelection();
-      await Promise.all([loadCapteStandardsSets(), loadData("standards")]);
-    } catch (err: any) {
-      error = err.message;
-      logger.error("CAPTE standards upload failed:", err);
-    } finally {
-      capteUploading = false;
-    }
-  }
-
-  // =====================================================
-  // CRUD OPERATIONS
-  // =====================================================
-
-  function openCreateModal(
-    type: "course" | "objective" | "standard" | "aiMapping",
-  ) {
-    modalMode = "create";
-    modalType = type;
-    editingItem = null;
-    formData = getEmptyFormData(type);
-    showModal = true;
-  }
-
-  function openCreateModalForCourse(course: any) {
-    modalMode = "create";
-    modalType = "objective";
-    editingItem = null;
-    formData = {
-      ...getEmptyFormData("objective"),
-      course_id: course.id,
-      course_code: course.CourseID,
-      course_year: normalizeProgramYear(course.Year),
-    };
-    logger.info("Opening create modal for course:", {
-      courseId: course.id,
-      courseCode: course.CourseID,
-      formData,
+  try {
+    const endpoint = `/courses/${encodeURIComponent(courseId)}/rerun-analysis`;
+    const rerunHeaders = await buildAuthenticatedApiHeaders(endpoint, {
+      method: "POST",
     });
-    showModal = true;
+
+    if (!rerunHeaders.has("Authorization")) {
+      throw new Error("Authentication token expired. Please refresh the page.");
+    }
+
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      method: "POST",
+      headers: rerunHeaders,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || errorData.error || "Rerun failed");
+    }
+
+    const result = await response.json();
+    const summary = result.summary || {};
+    const failedObjectives = Array.isArray(summary.failed_objectives) ?
+      summary.failed_objectives :
+      [];
+
+    if (failedObjectives.length > 0) {
+      error =
+        `${courseCode} reran with ${failedObjectives.length} objective failure(s): ` +
+        failedObjectives
+          .slice(0, 5)
+          .map((detail: any) => `objective ${detail.objective_number}${detail.message ? `: ${detail.message}` : ""}`)
+          .join(" | ");
+    } else {
+      successMessage =
+        `Reran ${courseCode}. Processed ${summary.objectives_processed || 0} objective(s), ` +
+        `remapped ${summary.remapped || 0}, failed ${summary.remap_failed || 0}.`;
+    }
+
+    await loadData("curriculum");
+  } catch (err: any) {
+    error = `${courseCode}: ${err.message || "Rerun failed"}`;
+    logger.error("Single course objective analysis rerun failed:", {
+      courseId,
+      message: err?.message,
+    });
+  } finally {
+    rerunningCourseIds = rerunningCourseIds.filter((id) => id !== courseId);
+  }
+}
+
+async function handleCapteImportFileSelected(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0] ?? null;
+
+  capteImportFile = null;
+  capteImportFileName = "";
+  error = null;
+  successMessage = null;
+
+  if (!file) return;
+
+  const extension = getFileExtension(file.name);
+  if (!["pdf", "csv"].includes(extension)) {
+    error = "Please select a CAPTE .pdf or .csv file.";
+    return;
   }
 
-  function openEditModal(
-    item: any,
-    type: "course" | "objective" | "standard" | "aiMapping",
-  ) {
-    modalMode = "edit";
-    modalType = type;
-    editingItem = item;
-    formData = {
-      ...item,
-      ...(type === "course"
-        ? { Year: normalizeProgramYear(item?.Year ?? item?.year) ?? "" }
-        : {}),
+  capteImportFile = file;
+  capteImportFileName = file.name;
+
+  if (!capteSetName.trim()) {
+    capteSetName = file.name.replace(/\.[^.]+$/, "");
+  }
+
+  if (!capteSetYear.trim()) {
+    const yearMatch = file.name.match(/\b(19|20)\d{2}\b/);
+    if (yearMatch?.[0]) {
+      capteSetYear = yearMatch[0];
+    }
+  }
+}
+
+function clearCapteImportSelection() {
+  capteImportFile = null;
+  capteImportFileName = "";
+  error = null;
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      const base64 = raw.includes(",") ? raw.split(",")[1] : raw;
+      if (!base64) {
+        reject(new Error("Failed to encode PDF file"));
+        return;
+      }
+      resolve(base64);
     };
-    showModal = true;
+    reader.onerror = () => reject(new Error("Failed to read PDF file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function activateCapteStandardsSet(setId: string) {
+  const token = $authStore.token;
+  if (!token) {
+    error = "Authentication token expired. Please refresh the page.";
+    return;
   }
 
-  function closeModal() {
-    showModal = false;
-    editingItem = null;
-    formData = {};
-  }
+  activatingCapteSetId = setId;
+  error = null;
+  successMessage = null;
 
-  function getEmptyFormData(
-    type: "course" | "objective" | "standard" | "aiMapping",
-  ): Record<string, any> {
-    switch (type) {
-      case "course":
-        return { CourseID: "", CourseName: "", Timeline: "", Year: "" };
-      case "objective":
-        return { Description: "" };
-      case "standard":
-        return {
-          objective_code: "",
-          objective_text: "",
-          year: "2024",
-        };
-      case "aiMapping":
-        return {
-          course_id: "",
-          course_name: "",
-          timeline: "",
-          year: "",
-          objective_number: "",
-          objective_text: "",
-          standard_id: "",
-          standard_code: "",
-          standard_text: "",
-          confidence: 0.8,
-          rationale: "",
-        };
-      default:
-        return {};
-    }
-  }
+  try {
+    const response = await fetch(`${API_BASE}/capte/sets/${encodeURIComponent(setId)}/activate`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
 
-  function getEndpoint(
-    type: "course" | "objective" | "standard" | "aiMapping",
-  ): string {
-    switch (type) {
-      case "course":
-        return "/courses";
-      case "objective":
-        return "/objectives";
-      case "standard":
-        return "/capte_standards_v2";
-      case "aiMapping":
-        return "/ai_mappings";
-    }
-  }
-
-  async function handleSave() {
-    saving = true;
-    error = null;
-
-    try {
-      // Minimal client-side validation (no strict format requirements)
-      if (modalType === 'course') {
-        if (!formData.CourseID?.trim()) { error = 'Course ID is required.'; saving = false; return; }
-        if (!formData.CourseName?.trim()) { error = 'Course Name is required.'; saving = false; return; }
-        if (!normalizeProgramYear(formData.Year)) { error = 'Program year must be Year 1, Year 2, or Year 3.'; saving = false; return; }
-      }
-
-      const endpoint = getEndpoint(modalType);
-
-      // For objectives, the URL uses course_id (parent doc) instead of objective doc ID
-      let url: string;
-      let endpointPath: string;
-      if (modalType === 'objective') {
-        const courseId = formData.course_id || editingItem?._course_id;
-        endpointPath = modalMode === "create"
-          ? `${endpoint}`
-          : `${endpoint}/${courseId}`;
-        url = modalMode === "create"
-          ? `${API_BASE}${endpointPath}`
-          : `${API_BASE}${endpointPath}`;
-      } else {
-        endpointPath = modalMode === "create"
-          ? `${endpoint}`
-          : `${endpoint}/${editingItem.id}`;
-        url = modalMode === "create"
-          ? `${API_BASE}${endpointPath}`
-          : `${API_BASE}${endpointPath}`;
-      }
-
-      // Extract only canonical fields to avoid leaking alias/internal fields to Firestore
-      let saveData: Record<string, any>;
-      if (modalType === 'course') {
-        saveData = {
-          CourseID: formData.CourseID.trim(),
-          CourseName: formData.CourseName.trim(),
-          Timeline: formData.Timeline,
-          Year: normalizeProgramYear(formData.Year),
-        };
-      } else if (modalType === 'objective') {
-        saveData = {
-          Description: formData.Description,
-          // For create: course_id tells the backend which course to add to
-          ...(formData.course_id ? { course_id: formData.course_id } : {}),
-          // For edit: objective_index tells the backend which array element to update
-          ...(editingItem?._objective_index !== undefined ? { objective_index: editingItem._objective_index } : {}),
-        };
-      } else {
-        // standard
-        saveData = {
-          objective_code: formData.objective_code,
-          objective_text: formData.objective_text,
-          year: formData.year,
-        };
-      }
-
-      const saveHeaders = await buildAuthenticatedApiHeaders(endpointPath, {
-        method: modalMode === "create" ? "POST" : "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!saveHeaders.has("Authorization")) {
-        throw new Error("Not authenticated");
-      }
-
-      logger.info(`Saving ${modalType}:`, {
-        url,
-        method: modalMode === "create" ? "POST" : "PUT",
-        data: saveData,
-      });
-
-      const response = await fetch(url, {
-        method: modalMode === "create" ? "POST" : "PUT",
-        headers: saveHeaders,
-        body: JSON.stringify(saveData),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        const errorMsg =
-          errorData.message ||
-          errorData.error ||
-          `Failed to ${modalMode} ${modalType}`;
-        throw new Error(errorMsg);
-      }
-
-      const result = await response.json();
-      logger.info(`${modalType} ${modalMode}d successfully:`, result);
-
-      successMessage = `${modalType.charAt(0).toUpperCase() + modalType.slice(1)} ${modalMode === "create" ? "created" : "updated"} successfully!`;
-
-      // Store course_id before closing modal (create uses course_id, edit uses _course_id)
-      const courseIdToExpand = formData.course_id || editingItem?._course_id;
-
-      closeModal();
-
-      // Reload data to show the new/updated item
-      logger.info("Reloading data after successful save...");
-      await loadData(activeDataType);
-
-      // If we created an objective, re-expand the course to show it
-      if (
-        modalType === "objective" &&
-        modalMode === "create" &&
-        courseIdToExpand
-      ) {
-        logger.info("Re-expanding course:", courseIdToExpand);
-        const newExpandedCourses = new Set(expandedCourses);
-        newExpandedCourses.add(courseIdToExpand);
-        expandedCourses = newExpandedCourses;
-      }
-
-      logger.info("Save complete and data reloaded.");
-    } catch (err: any) {
-      error = err.message;
-      logger.error(`Error ${modalMode}ing ${modalType}:`, err);
-      // Show error in modal instead of closing
-      // error is already set above - modal will display it inline
-    } finally {
-      saving = false;
-    }
-  }
-
-  function confirmDelete(
-    item: any,
-    type: "course" | "objective" | "standard" | "aiMapping",
-  ) {
-    itemToDelete = item;
-    deleteType = type;
-    showDeleteConfirm = true;
-  }
-
-  function cancelDelete() {
-    showDeleteConfirm = false;
-    itemToDelete = null;
-  }
-
-  async function handleDelete() {
-    if (!itemToDelete) return;
-
-    deleting = true;
-    error = null;
-
-    try {
-      const token = $authStore.token;
-      if (!token) throw new Error("Not authenticated");
-
-      const endpoint = getEndpoint(deleteType);
-
-      // For objectives, use parent course_id and objective_index instead of doc ID
-      let deleteUrl: string;
-      if (deleteType === 'objective' && itemToDelete._course_id !== undefined) {
-        deleteUrl = `${API_BASE}${endpoint}/${itemToDelete._course_id}?objective_index=${itemToDelete._objective_index}`;
-      } else {
-        deleteUrl = `${API_BASE}${endpoint}/${itemToDelete.id}`;
-      }
-
-      const response = await fetch(
-        deleteUrl,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || errorData.error || "Could not activate CAPTE standards set.",
       );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `Failed to delete ${deleteType}`);
-      }
-
-      successMessage = `${deleteType.charAt(0).toUpperCase() + deleteType.slice(1)} deleted successfully!`;
-      cancelDelete();
-      await loadData(activeDataType);
-    } catch (err: any) {
-      error = err.message;
-      logger.error(`Error deleting ${deleteType}:`, err);
-    } finally {
-      deleting = false;
     }
+
+    const result = await response.json();
+    successMessage =
+      result.message || "CAPTE standards set activated successfully.";
+    await Promise.all([loadCapteStandardsSets(), loadData("standards")]);
+  } catch (err: any) {
+    error = err.message;
+    logger.error("CAPTE standards activation failed:", err);
+  } finally {
+    activatingCapteSetId = null;
+  }
+}
+
+async function uploadCapteStandardsFile() {
+  if (!capteImportFile) {
+    error = "Please choose a CAPTE file first.";
+    return;
   }
 
-  async function approveAiMapping(mapping: any) {
+  if (!capteSetName.trim() || !capteSetYear.trim()) {
+    error = "Add a standards set name and year before importing.";
+    return;
+  }
+
+  const token = $authStore.token;
+  if (!token) {
+    error = "Authentication token expired. Please refresh the page.";
+    return;
+  }
+
+  capteUploading = true;
+  error = null;
+  successMessage = null;
+
+  try {
+    const extension = getFileExtension(capteImportFile.name);
+    const encodedFile = await fileToBase64(capteImportFile);
+    const endpoint = extension === "csv" ? "/capte/import-csv" : "/capte/import-pdf";
+    const body =
+      extension === "csv" ?
+        {
+          fileName: capteImportFile.name,
+          csvBase64: encodedFile,
+          setName: capteSetName.trim(),
+          setYear: capteSetYear.trim(),
+          activateOnImport: capteActivateOnImport,
+        } :
+        {
+          fileName: capteImportFile.name,
+          pdfBase64: encodedFile,
+          setName: capteSetName.trim(),
+          setYear: capteSetYear.trim(),
+          activateOnImport: capteActivateOnImport,
+        };
+
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || errorData.error || "CAPTE standards upload failed",
+      );
+    }
+
+    const result = await response.json();
+    const summary = result.summary || {};
+    const importedSet = summary.standards_set || summary;
+
+    successMessage =
+      `CAPTE import complete. Imported ${summary.imported_count ?? importedSet.standard_count ?? 0} standards into ${importedSet.set_name || capteSetName.trim()}.`;
+    clearCapteImportSelection();
+    await Promise.all([loadCapteStandardsSets(), loadData("standards")]);
+  } catch (err: any) {
+    error = err.message;
+    logger.error("CAPTE standards upload failed:", err);
+  } finally {
+    capteUploading = false;
+  }
+}
+
+// =====================================================
+// CRUD OPERATIONS
+// =====================================================
+
+function openCreateModal(
+  type: "course" | "objective" | "standard" | "aiMapping",
+) {
+  modalMode = "create";
+  modalType = type;
+  editingItem = null;
+  formData = getEmptyFormData(type);
+  showModal = true;
+}
+
+function openCreateModalForCourse(course: any) {
+  modalMode = "create";
+  modalType = "objective";
+  editingItem = null;
+  formData = {
+    ...getEmptyFormData("objective"),
+    course_id: course.id,
+    course_code: course.CourseID,
+    course_year: normalizeProgramYear(course.Year),
+  };
+  logger.info("Opening create modal for course:", {
+    courseId: course.id,
+    courseCode: course.CourseID,
+    formData,
+  });
+  showModal = true;
+}
+
+function openEditModal(
+  item: any,
+  type: "course" | "objective" | "standard" | "aiMapping",
+) {
+  modalMode = "edit";
+  modalType = type;
+  editingItem = item;
+  formData = {
+    ...item,
+    ...(type === "course"
+      ? {
+          Year: normalizeProgramYear(item?.Year ?? item?.year) ?? "",
+          CatalogYear: String(item?.CatalogYear ?? item?.catalog_year ?? "").trim(),
+        }
+      : {}),
+  };
+  showModal = true;
+}
+
+function closeModal() {
+  showModal = false;
+  editingItem = null;
+  formData = {};
+}
+
+function getEmptyFormData(
+  type: "course" | "objective" | "standard" | "aiMapping",
+): Record<string, any> {
+  switch (type) {
+    case "course":
+      return { CourseID: "", CourseName: "", Timeline: "", Year: "", CatalogYear: "" };
+    case "objective":
+      return { Description: "" };
+    case "standard":
+      return {
+        objective_code: "",
+        objective_text: "",
+        year: "2024",
+      };
+    case "aiMapping":
+      return {
+        course_id: "",
+        course_name: "",
+        timeline: "",
+        year: "",
+        objective_number: "",
+        objective_text: "",
+        standard_id: "",
+        standard_code: "",
+        standard_text: "",
+        confidence: 0.8,
+        rationale: "",
+      };
+    default:
+      return {};
+  }
+}
+
+function getEndpoint(
+  type: "course" | "objective" | "standard" | "aiMapping",
+): string {
+  switch (type) {
+    case "course":
+      return "/courses";
+    case "objective":
+      return "/objectives";
+    case "standard":
+      return "/capte_standards_v2";
+    case "aiMapping":
+      return "/ai_mappings";
+  }
+}
+
+async function handleSave() {
+  saving = true;
+  error = null;
+
+  try {
+    // Minimal client-side validation (no strict format requirements)
+    if (modalType === 'course') {
+      if (!formData.CourseID?.trim()) { error = 'Course ID is required.'; saving = false; return; }
+      if (!formData.CourseName?.trim()) { error = 'Course Name is required.'; saving = false; return; }
+      if (!formData.Timeline?.trim()) { error = 'Timeline is required.'; saving = false; return; }
+      if (!normalizeProgramYear(formData.Year)) { error = 'Program year must be Year 1, Year 2, or Year 3.'; saving = false; return; }
+      if (!formData.CatalogYear?.trim()) { error = 'Catalog Year is required.'; saving = false; return; }
+    }
+
+    const endpoint = getEndpoint(modalType);
+
+    // For objectives, the URL uses course_id (parent doc) instead of objective doc ID
+    let url: string;
+    let endpointPath: string;
+    if (modalType === 'objective') {
+      const courseId = formData.course_id || editingItem?._course_id;
+      endpointPath = modalMode === "create"
+        ? `${endpoint}`
+        : `${endpoint}/${courseId}`;
+      url = modalMode === "create"
+        ? `${API_BASE}${endpointPath}`
+        : `${API_BASE}${endpointPath}`;
+    } else {
+      endpointPath = modalMode === "create"
+        ? `${endpoint}`
+        : `${endpoint}/${editingItem.id}`;
+      url = modalMode === "create"
+        ? `${API_BASE}${endpointPath}`
+        : `${API_BASE}${endpointPath}`;
+    }
+
+    // Extract only canonical fields to avoid leaking alias/internal fields to Firestore
+    let saveData: Record<string, any>;
+    if (modalType === 'course') {
+      saveData = {
+        CourseID: formData.CourseID.trim(),
+        CourseName: formData.CourseName.trim(),
+        Timeline: formData.Timeline,
+        Year: normalizeProgramYear(formData.Year),
+        CatalogYear: formData.CatalogYear.trim(),
+      };
+    } else if (modalType === 'objective') {
+      saveData = {
+        Description: formData.Description,
+        // For create: course_id tells the backend which course to add to
+        ...(formData.course_id ? { course_id: formData.course_id } : {}),
+        // For edit: objective_index tells the backend which array element to update
+        ...(editingItem?._objective_index !== undefined ? { objective_index: editingItem._objective_index } : {}),
+      };
+    } else {
+      // standard
+      saveData = {
+        objective_code: formData.objective_code,
+        objective_text: formData.objective_text,
+        year: formData.year,
+      };
+    }
+
+    const saveHeaders = await buildAuthenticatedApiHeaders(endpointPath, {
+      method: modalMode === "create" ? "POST" : "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!saveHeaders.has("Authorization")) {
+      throw new Error("Not authenticated");
+    }
+
+    logger.info(`Saving ${modalType}:`, {
+      url,
+      method: modalMode === "create" ? "POST" : "PUT",
+      data: saveData,
+    });
+
+    const response = await fetch(url, {
+      method: modalMode === "create" ? "POST" : "PUT",
+      headers: saveHeaders,
+      body: JSON.stringify(saveData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      const errorMsg =
+        errorData.message ||
+        errorData.error ||
+        `Failed to ${modalMode} ${modalType}`;
+      throw new Error(errorMsg);
+    }
+
+    const result = await response.json();
+    logger.info(`${modalType} ${modalMode}d successfully:`, result);
+
+    successMessage = `${modalType.charAt(0).toUpperCase() + modalType.slice(1)} ${modalMode === "create" ? "created" : "updated"} successfully!`;
+
+    // Store course_id before closing modal (create uses course_id, edit uses _course_id)
+    const courseIdToExpand = formData.course_id || editingItem?._course_id;
+
+    closeModal();
+
+    // Reload data to show the new/updated item
+    logger.info("Reloading data after successful save...");
+    await loadData(activeDataType);
+
+    // If we created an objective, re-expand the course to show it
+    if (
+      modalType === "objective" &&
+      modalMode === "create" &&
+      courseIdToExpand
+    ) {
+      logger.info("Re-expanding course:", courseIdToExpand);
+      const newExpandedCourses = new Set(expandedCourses);
+      newExpandedCourses.add(courseIdToExpand);
+      expandedCourses = newExpandedCourses;
+    }
+
+    logger.info("Save complete and data reloaded.");
+  } catch (err: any) {
+    error = err.message;
+    logger.error(`Error ${modalMode}ing ${modalType}:`, err);
+    // Show error in modal instead of closing
+    // error is already set above - modal will display it inline
+  } finally {
+    saving = false;
+  }
+}
+
+function confirmDelete(
+  item: any,
+  type: "course" | "objective" | "standard" | "aiMapping",
+) {
+  itemToDelete = item;
+  deleteType = type;
+  showDeleteConfirm = true;
+}
+
+function cancelDelete() {
+  showDeleteConfirm = false;
+  itemToDelete = null;
+}
+
+async function handleDelete() {
+  if (!itemToDelete) return;
+
+  deleting = true;
+  error = null;
+
+  try {
     const token = $authStore.token;
-    if (!token) {
-      error = "Authentication token expired. Please refresh the page.";
-      return;
+    if (!token) throw new Error("Not authenticated");
+
+    const endpoint = getEndpoint(deleteType);
+
+    // For objectives, use parent course_id and objective_index instead of doc ID
+    let deleteUrl: string;
+    if (deleteType === 'objective' && itemToDelete._course_id !== undefined) {
+      deleteUrl = `${API_BASE}${endpoint}/${itemToDelete._course_id}?objective_index=${itemToDelete._objective_index}`;
+    } else {
+      deleteUrl = `${API_BASE}${endpoint}/${itemToDelete.id}`;
     }
 
-    try {
-      const response = await fetch(`${API_BASE}/ai_mappings/${mapping.id}/approve`, {
-        method: "POST",
+    const response = await fetch(
+      deleteUrl,
+      {
+        method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
         },
-      });
+      },
+    );
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to approve mapping");
-      }
-
-      successMessage =
-        "Mapping approved and moved to Finalized_Mappings successfully.";
-      await loadData("aiMappings");
-    } catch (err: any) {
-      error = err.message;
-      logger.error("Error approving AI mapping:", err);
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || `Failed to delete ${deleteType}`);
     }
+
+    successMessage = `${deleteType.charAt(0).toUpperCase() + deleteType.slice(1)} deleted successfully!`;
+    cancelDelete();
+    await loadData(activeDataType);
+  } catch (err: any) {
+    error = err.message;
+    logger.error(`Error deleting ${deleteType}:`, err);
+  } finally {
+    deleting = false;
+  }
+}
+
+async function approveAiMapping(mapping: any) {
+  const token = $authStore.token;
+  if (!token) {
+    error = "Authentication token expired. Please refresh the page.";
+    return;
   }
 
-  async function clearCache() {
-    if (!confirm("Clear cache and refresh all data?")) return;
+  try {
+    const response = await fetch(`${API_BASE}/ai_mappings/${mapping.id}/approve`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
 
-    loading = true;
-    error = null;
-
-    try {
-      const token = $authStore.token;
-      if (!token) throw new Error("Not authenticated");
-
-      const response = await fetch(`${API_BASE}/cache/clear`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) throw new Error("Cache clear failed");
-
-      successMessage = "Cache cleared successfully.";
-      await loadData(activeDataType);
-    } catch (err: any) {
-      error = `Failed to clear cache: ${err.message}`;
-    } finally {
-      loading = false;
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || "Failed to approve mapping");
     }
-  }
 
-  function getModalTitle(): string {
-    const action = modalMode === "create" ? "Add New" : "Edit";
-    const type = modalType.charAt(0).toUpperCase() + modalType.slice(1);
-    return `${action} ${type}`;
+    successMessage =
+      "Mapping approved and moved to Finalized_Mappings successfully.";
+    await loadData("aiMappings");
+  } catch (err: any) {
+    error = err.message;
+    logger.error("Error approving AI mapping:", err);
   }
+}
+
+async function clearCache() {
+  if (!confirm("Clear cache and refresh all data?")) return;
+
+  loading = true;
+  error = null;
+
+  try {
+    const token = $authStore.token;
+    if (!token) throw new Error("Not authenticated");
+
+    const response = await fetch(`${API_BASE}/cache/clear`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) throw new Error("Cache clear failed");
+
+    successMessage = "Cache cleared successfully.";
+    await loadData(activeDataType);
+  } catch (err: any) {
+    error = `Failed to clear cache: ${err.message}`;
+  } finally {
+    loading = false;
+  }
+}
+
+function getModalTitle(): string {
+  const action = modalMode === "create" ? "Add New" : "Edit";
+  const type = modalType.charAt(0).toUpperCase() + modalType.slice(1);
+  return `${action} ${type}`;
+}
 </script>
 
 <div class="data-editor" style="transition: margin-right 0.3s; margin-right: {showKeyAlerts ? keyAlertWidth + 'px' : '0'}">
@@ -2490,7 +2591,7 @@
           </button>
           <button
             class="cache-btn"
-            onclick={clearSelectedCourseIds}
+            onclick={clearSelectedCourses}
             disabled={selectedCourseCount === 0}
           >
             Clear Selected ({selectedCourseCount})
@@ -3408,6 +3509,13 @@
           >
             Syllabus Upload
           </button>
+          <button
+            class="tab"
+            class:active={activeUploadType === "userManualUpload"}
+            onclick={() => (activeUploadType = "userManualUpload")}
+          >
+            User Manual
+          </button>
         </div>
 
         {#if activeUploadType === "csvUpload"}
@@ -3703,6 +3811,10 @@
               </div>
             {/if}
           </div>
+        {:else if activeUploadType === "userManualUpload"}
+          <div class="upload-panel">
+            <UserManualUpload />
+          </div>
         {/if}
       </div>
     {:else if activeDataType === "aiMappings"}
@@ -3754,8 +3866,8 @@
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="Timeline">Timeline</label>
-              <select id="Timeline" bind:value={formData.Timeline}>
+              <label for="Timeline">Timeline *</label>
+              <select id="Timeline" bind:value={formData.Timeline} required>
                 <option value="">Select...</option>
                 <option value="Semester I">Semester I</option>
                 <option value="Semester II">Semester II</option>
@@ -3770,6 +3882,18 @@
                   <option value={programYear}>Year {programYear}</option>
                 {/each}
               </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="CatalogYear">Catalog Year *</label>
+              <input
+                type="text"
+                id="CatalogYear"
+                bind:value={formData.CatalogYear}
+                placeholder="e.g., 2024"
+                required
+              />
             </div>
           </div>
         {:else if modalType === "objective"}

@@ -16,8 +16,8 @@ test.describe('Overview section', () => {
 		await expect(stdBtn).toBeVisible();
 	});
 
-	test('Course Mappings tab is clickable', async ({ page }) => {
-		const mappingsBtn = page.getByRole('button', { name: 'Course Mappings' });
+	test('Course Directory tab is clickable', async ({ page }) => {
+		const mappingsBtn = page.getByRole('button', { name: /Course (Directory|Mappings)/ });
 		await expect(mappingsBtn).toBeVisible();
 		await mappingsBtn.click();
 		// Should not crash, page still has content
@@ -26,7 +26,7 @@ test.describe('Overview section', () => {
 
 	test('switching between tabs does not crash', async ({ page }) => {
 		const stdBtn = page.getByRole('button', { name: 'Accreditation Standards' });
-		const mapBtn = page.getByRole('button', { name: 'Course Mappings' });
+		const mapBtn = page.getByRole('button', { name: /Course (Directory|Mappings)/ });
 
 		await mapBtn.click();
 		await expect(page.getByText('Overview')).toBeVisible();

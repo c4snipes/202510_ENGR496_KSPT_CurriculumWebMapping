@@ -15,6 +15,8 @@ import {
 	connectAuthEmulator,
 	signInWithEmailAndPassword
 } from 'firebase/auth';
+import { getStorage, connectStorageEmulator, type FirebaseStorage } from 'firebase/storage';
+import { getFirestore, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
 import { env } from '$env/dynamic/public';
 
 const USE_FIREBASE_EMULATORS =
@@ -28,13 +30,16 @@ const firebaseConfig = {
 	apiKey: env.PUBLIC_FIREBASE_API_KEY || 'AIzaSyCOnj38Tt7gOjSfNxtCfJ5PKi4SZdTKDo8',
 	authDomain: USE_FIREBASE_EMULATORS
 		? 'localhost'
-		: (env.PUBLIC_FIREBASE_AUTH_DOMAIN || 'engr49x-kspt.firebaseapp.com'),
-	projectId: env.PUBLIC_FIREBASE_PROJECT_ID || 'engr49x-kspt'
+		: env.PUBLIC_FIREBASE_AUTH_DOMAIN || 'engr49x-kspt.firebaseapp.com',
+	projectId: env.PUBLIC_FIREBASE_PROJECT_ID || 'engr49x-kspt',
+	storageBucket: env.PUBLIC_FIREBASE_STORAGE_BUCKET || 'engr49x-kspt.firebasestorage.app'
 };
 
 // Validate configuration
 if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
-	throw new Error('Missing Firebase configuration. Set webpage/.env.local with PUBLIC_FIREBASE_API_KEY, PUBLIC_FIREBASE_AUTH_DOMAIN, and PUBLIC_FIREBASE_PROJECT_ID.');
+	throw new Error(
+		'Missing Firebase configuration. Set webpage/.env.local with PUBLIC_FIREBASE_API_KEY, PUBLIC_FIREBASE_AUTH_DOMAIN, and PUBLIC_FIREBASE_PROJECT_ID.'
+	);
 }
 // Log configuration in development
 if (import.meta.env.DEV) {
@@ -45,10 +50,14 @@ if (import.meta.env.DEV) {
 // Reuse the existing app during local HMR to avoid duplicate-app crashes.
 export const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth: Auth = getAuth(app);
+export const storage: FirebaseStorage = getStorage(app);
+export const db: Firestore = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
 
 if (USE_FIREBASE_EMULATORS) {
 	connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+	connectFirestoreEmulator(db, '127.0.0.1', 8082);
+	connectStorageEmulator(storage, '127.0.0.1', 9199);
 } else if (env.PUBLIC_AUTH_EMULATOR_URL) {
 	connectAuthEmulator(auth, env.PUBLIC_AUTH_EMULATOR_URL, { disableWarnings: true });
 }

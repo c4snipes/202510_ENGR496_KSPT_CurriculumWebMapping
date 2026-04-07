@@ -15,6 +15,7 @@
 	import type { Snippet } from 'svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { ToastContainer } from '$lib/components/ui/toast';
+	import { getUserManualUrl } from '$lib/services/userManualService';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -105,6 +106,25 @@
 	}
 
 	const currentYear = new Date().getFullYear();
+
+	// ── Help / User Manual ─────────────────────────────────
+	let helpLoading = $state(false);
+
+	async function openUserManual() {
+		helpLoading = true;
+		try {
+			const url = await getUserManualUrl();
+			if (url) {
+				window.open(url, '_blank', 'noopener,noreferrer');
+			} else {
+				toast.warning('No user manual has been uploaded yet. Contact an admin.');
+			}
+		} catch {
+			toast.error('Could not load the user manual. Please try again.');
+		} finally {
+			helpLoading = false;
+		}
+	}
 </script>
 
 <!-- Navigation progress bar -->
@@ -117,9 +137,32 @@
 
 <!-- Header -->
 <header class="flex items-center justify-between gap-6 bg-neutral-900 border-b-2 border-black px-6 py-3">
-	<a href="/">
-		<img src="/PrimaryLogoUIndy_Stacked_Red.png" alt="UIndy Logo" class="h-12" />
-	</a>
+	<div class="flex items-center gap-3">
+		<a href="/">
+			<img src="/PrimaryLogoUIndy_Stacked_Red.png" alt="UIndy Logo" class="h-12" />
+		</a>
+		<button
+			class="help-btn"
+			onclick={openUserManual}
+			disabled={helpLoading}
+			title="Open User Manual"
+			aria-label="Help — open user manual"
+		>
+			{#if helpLoading}
+				<svg class="help-spinner" viewBox="0 0 24 24" fill="none">
+					<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+					<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+				</svg>
+			{:else}
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="help-icon">
+					<circle cx="12" cy="12" r="10" stroke-width="2"/>
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+					<line x1="12" y1="17" x2="12.01" y2="17" stroke-width="2" stroke-linecap="round"/>
+				</svg>
+			{/if}
+			Help
+		</button>
+	</div>
 
 	<div class="auth-section">
 		{#if $authStore.loading}
@@ -353,5 +396,49 @@
 		font-size: 0.875rem;
 		border-radius: 0.375rem;
 		box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+	}
+
+	/* ── Help button ──────────────────────────────────────── */
+	.help-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.35rem 0.75rem;
+		border-radius: 0.375rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		cursor: pointer;
+		background-color: #a51d36;
+		color: #ffffff;
+		border: 1.5px solid rgba(255,255,255,.25);
+		transition: background-color 0.18s, transform 0.15s, box-shadow 0.15s;
+		white-space: nowrap;
+	}
+
+	.help-btn:hover:not(:disabled) {
+		background-color: #c0253f;
+		transform: translateY(-1px);
+		box-shadow: 0 3px 8px rgba(165, 29, 54, 0.45);
+	}
+
+	.help-btn:active:not(:disabled) {
+		transform: translateY(0);
+	}
+
+	.help-btn:disabled {
+		opacity: 0.65;
+		cursor: not-allowed;
+	}
+
+	.help-icon {
+		width: 1rem;
+		height: 1rem;
+		vertical-align: middle;
+	}
+
+	.help-spinner {
+		width: 1rem;
+		height: 1rem;
+		animation: spin 0.9s linear infinite;
 	}
 </style>
