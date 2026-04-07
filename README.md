@@ -1,123 +1,131 @@
-# KSPT – CAPTE Curriculum Mapping Tool
+# KSPT — Codebase Structure & Application Architecture
 
-Krannert School of Physical Therapy accreditation standards tracker. Frontend is SvelteKit 5 (static build) with some component libraries and backend is Firebase Cloud Functions + Firestore + Google OAuth. 
+This document complements `development-README.md` by describing the “final” repository layout and how the frontend, backend, and data/AI pipelines fit together.
 
-## Quick Start (macOS/Linux)
-```bash
-npm run setup
-npm run dev
+## Repository structure (high level)
+
 ```
-Open the app at http://localhost:5173. Emulator UI defaults to http://localhost:4000 (dynamic if ports are taken).
-
-## Quick Start (Windows)
-```powershell
-npm run setup
-npm run dev
+.
+├── functions/                  # Firebase Cloud Functions (Express API + callable + triggers)
+│   ├── index.js                # Main Express app + routes + AI pipeline wiring
+│   ├── auth.js                 # Auth/user-management routes (mounted into the main app)
+│   └── middleware/             # Auth/RBAC, validation, rate limiting, audit logging
+├── webpage/                    # SvelteKit 5 app (adapter-static SPA build)
+│   ├── src/
+│   │   ├── routes/             # Pages (SvelteKit file-based routing)
+│   │   └── lib/                # Components, stores, services, API client, utilities
+│   └── e2e/                    # Playwright tests
+├── scripts/                    # Local dev + CI glue (ports, emulators, seeding, e2e server)
+├── docs/                       # Additional project documentation
+├── AI/AI analysis/ai_alignment # Cloud Run job code + local runner for Gemini-based alignment
+├── jsonCreators/               # One-off helpers to generate JSON from source files (offline tooling)
+├── firebase.json               # Hosting/functions/emulators config (prod defaults)
+├── firestore.rules             # Firestore security rules
+└── storage.rules               # Cloud Storage security rules
 ```
-If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope Process Bypass -Force` and retry.
 
-## Quick Start (Codespaces)
-```bash
-npm run setup
-npm run predev
-npm run dev
+## Runtime architecture (what runs where)
+
+```mermaid
+flowchart TB
+  browser[Browser] --> hosting[Firebase Hosting\nstatic SPA: webpage/build]
+  browser -->|HTTP| api[Cloud Functions\nExpress API: /api]
+  browser -->|Firebase SDK| auth[Firebase Auth\nGoogle OAuth]
+
+  api --> firestore[Cloud Firestore]
+  api --> gcs[Cloud Storage]
+
+  api -->|trigger| runjob[Cloud Run Job\nkspt-ai-alignment]
+  runjob -->|write JSON output| gcs
+  gcs -->|onFinalize| trigger[Cloud Function\nreconcileAiAlignmentOutput]
+  trigger --> firestore
 ```
-Codespaces binds emulators to `0.0.0.0` for port forwarding. Use forwarded ports from the Ports panel.
 
-## Architecture at a glance
-- **Frontend**: `webpage/` (SvelteKit 5 + Tailwind + shadcn) built as static assets.
-- **Backend**: `functions/` (Express on Firebase Functions) with middleware for auth, validation, rate limiting, audit logging.
-- **Database**: Firestore (collections: `Courses_Objectives`, `Capte_Standards`, `Client_Mappings`, `AI_Mappings`, `Finalized_Mappings`, `audit_log`, `Users`).
-- **Auth/Roles**: Firebase Auth with custom claim `role` (`admin` / `viewer`). Role fallback syncs from Firestore `Users` on first login.
-- **Testing**: Vitest (frontend + functions) and Playwright E2E (Chromium + Firefox).
-- **Dynamic ports**: All emulators ports are resolved at runtime (`scripts/ports.mjs find`) and written to `firebase-dev.json` + `scripts/.ports.json`.
+### Frontend (SvelteKit static SPA)
 
-## Prerequisites
-- Node.js >= 20, npm >= 9
-- Firebase CLI installed and authenticated (for dev seeding / emulators)
-- Java 17+ (Firestore emulator)
+- The frontend is a SvelteKit 5 app built with `@sveltejs/adapter-static` (see `webpage/svelte.config.js`).
+- Builds output to `webpage/build`, which is what Firebase Hosting serves (see `firebase.json`).
+- Hosting rewrites all paths to `index.html`, so routing is client-side.
 
-## Key scripts (root)
-- `npm run setup` — install deps + basic checks.
-- `npm run dev` — start Svelte dev + emulators (dynamic ports) from `webpage/`.
-- `npm run test` — functions + frontend unit tests.
-- `npm run test:e2e` — Playwright E2E (auto-starts emulators via dynamic ports).
-- `npm run test:e2e:ui` — Playwright UI mode (auto-starts emulators).
-- `npm run test:all` — unit tests then E2E (auto-starts emulators).
-- `npm run clean` / `npm run fresh-install` — remove artifacts, reinstall, install Playwright browsers.
+**Key frontend modules**
 
-## Key scripts (helpers)
-- `scripts/ports.mjs find` — resolve free ports, write `firebase-dev.json` + `scripts/.ports.json`.
-- `scripts/start-e2e-server.mjs` — waits for Firestore/Auth/Functions (or `--wait=svc1,svc2`) and serves `webpage/build` on port 4173 with dynamic `PUBLIC_API_BASE`; use `--wait-only` to just block until ready.
-- `scripts/run-with-emulators.mjs` — start emulators and run a command (default Playwright E2E); supports `seed`, `seed:dev`, `seed:ci`, `seed:users` subcommands. Use `EMULATORS_RUNNING=1` with `--no-emu` to run against already-running emulators without starting new ones.
-- `scripts/seed.mjs dev|ci|users` — unified seeding entrypoints (dev=prod clone to emulator; ci=fixture; users=Users-only). Requires emulators running.
-- `scripts/ensure-webpage-deps.mjs` — checks/reinstalls `webpage` dependencies required for tests/builds.
-- `scripts/doctor.js` — environment diagnostics.
+- API client: `webpage/src/lib/api.ts` (centralized `fetchFromAPI()` wrapper)
+  - Chooses API base via `PUBLIC_API_BASE` (override) or defaults to prod vs emulator URLs.
+  - Attaches Firebase ID tokens when signed in via `webpage/src/lib/stores/auth`.
+- Pages: `webpage/src/routes/` (notably `/admin` for administration features).
+- UI: `webpage/src/lib/components/` and `webpage/src/lib/components/ui/` (Tailwind + component libs).
 
-## Running locally (dev)
-```bash
-npm run setup           # once
-npm run dev             # starts emulators (dynamic ports) + seeds + Vite dev server
-```
-Ports chosen dynamically are stored in `scripts/.ports.json`. `firebase-dev.json` is regenerated to match.
+### Backend (Firebase Cloud Functions)
 
-## Testing
-- **Unit**: `npm test` (functions + webpage)
-- **E2E (managed emulators)**: `npm run test:e2e` (starts emulators, runs Playwright, shuts down)
-  - Faster reuse of existing build: `PW_SKIP_BUILD=1 npm run test:e2e`
-- **E2E UI (managed emulators)**: `npm run test:e2e:ui`
-- **All tests**: `npm run test:all`
+The backend is an Express app deployed as a single HTTPS function:
 
-Playwright serves the built app via `start-e2e-server.mjs` (static server at 4173) and injects `PUBLIC_API_BASE` pointing to the dynamic Functions emulator port.
-If emulators are already running, use `EMULATORS_RUNNING=1` with `--no-emu` when calling `run-with-emulators.mjs` directly.
+- Entry: `functions/index.js`
+- Exported HTTP function: `api` (deployed URL typically ends with `/api`)
 
-## CI/CD (workflows overview)
-- `build.yml` — Svelte check + production build on PRs.
-- `health.yml` — build metrics, dependency audit, unit tests on PRs.
-- `deploy.yml` — deploy to Firebase on push to `main`.
-- `triage.yml` — PR/issue labeling & reviewers.
-- `download_db.yml` — manual Firestore export.
-- `main.yml` — manual Firestore export (legacy workflow).
-- `show-firebase-config.yml` — print Firebase env exports for local dev (manual).
+**Core cross-cutting concerns**
 
-## Emulator defaults (resolved dynamically)
-Base defaults: UI 4000, Auth 9099, Firestore 8080, Functions 5001, Hub 4400. If occupied, `ports.mjs find` increments until free, writes the chosen values to `.ports.json` and `firebase-dev.json`. In Codespaces/Gitpod, emulators bind to `0.0.0.0` for port forwarding.
+- Auth/RBAC middleware: `functions/middleware/auth.js`
+  - Verifies Firebase ID tokens and enforces `role` via custom claims (`admin` / `viewer`).
+  - If a token is missing `role`, the middleware falls back to Firestore `Users` and backfills custom claims.
+  - Supports a local emulator-only admin bypass when enabled (`KSPT_LOCAL_ADMIN_BYPASS=1` + headers).
+- Validation: `functions/middleware/validation.js` (Joi schemas + request validator)
+- Rate limiting: `functions/middleware/rateLimiter.js` (API-wide + stricter admin paths)
+- Audit logging: `functions/middleware/auditLog.js` (writes to `audit_log`)
 
-## Devcontainer note
-`.devcontainer/devcontainer.json` forwards common stable ports (5173 Vite, 4173 E2E static server, 4000 Emulator UI) and auto-forwards other dynamic ports silently.
+**Other deployed backend entrypoints**
 
-## Codespace
-- `ports.mjs find` binds emulators to `0.0.0.0` automatically for port forwarding.
-- Run `npm run predev` (writes `firebase-dev.json` with dynamic ports) before `npm run dev` or `npm run test:e2e`.
-- `npm run test:e2e` starts emulators inside the workspace; forwarded ports appear dynamically.
-- If you prefer manual emulator start, run `firebase emulators:start --project engr49x-kspt --config firebase-dev.json --only firestore,functions,auth` in a separate terminal.
+- Callable function: `runAiMapping` (admin-only; consumes Gemini and returns a best-match standard)
+- Storage trigger: `reconcileAiAlignmentOutput`
+  - Watches for AI output JSON files in Cloud Storage and reconciles them back into Firestore (admin uploads).
 
-## Auth and roles
-- Firebase Auth ID token carries `role` via custom claims.
-- If missing, backend looks up Firestore `Users` (by email), backfills claims, and creates a `Users` doc for first-time sign-in.
-- Admin-only routes use `verifyToken` + `requireRole('admin')` (with rate limiting where noted).
+## Data architecture (Firestore & Storage)
 
-## Data/API surface (high level)
-- Read (optional auth): `/courses`, `/objectives`, `/capte_standards_v2`, `/client_mappings`, `/course_objectives`
-- Auth/admin: `GET /auth/me`; `GET/POST /admin/users` (list + pre-provision); `PUT /users/:uid/role`, `PUT /users/:uid/status`, `DELETE /users/:uid`
-- Audit: `GET /admin/audit-logs`, `GET /admin/audit-logs/stats`
-- Admin CRUD: `POST/PUT/DELETE /client_mappings`, `POST/PUT/DELETE /courses`, `POST/PUT/DELETE /objectives`, `POST/PUT/DELETE /capte_standards_v2`
-- Imports: `POST /courses/import-csv`, `POST /capte/import-pdf`
-- AI mappings: `GET/POST/PUT/DELETE /ai_mappings`, `POST /ai_mappings/:id/approve`
-- AI uploads: `GET /admin/ai-mappings`, `POST /admin/uploads`, `DELETE /admin/uploads/:id`, `POST /admin/uploads/batch-delete`
-- Cache: `POST /cache/clear`
-- Callable: `runAiMapping` (admin only).
+### Primary Firestore collections (as used by the current code)
 
-## Troubleshooting
-- **Timeout waiting for emulators**: ensure you ran `npm run dev` or use `npm run test:e2e` (managed emulators).
-- **Missing deps during tests/build**: run `npm run test` or `node scripts/ensure-webpage-deps.mjs` to reinstall `webpage` dependencies.
-- **Stale build during E2E**: rerun without `PW_SKIP_BUILD`, or rebuild via `npm run build --prefix webpage`.
-- **Ports conflict**: remove `scripts/.ports.json` and rerun `ports.mjs find` (or `npm run predev`).
+- `Courses_Objectives` — course records and their learning objectives
+- `Capte_Standards` — CAPTE standards (legacy collection name retained for compatibility)
+- `Capte_Standards_Sets` — standards “sets”/versions (e.g., a legacy 2024 set)
+- `Client_Mappings` — user-managed mappings/overrides
+- `AI_Mappings` — AI-proposed mappings (staging)
+- `Finalized_Mappings` — approved mappings
+- `Admin_Uploads` — admin-uploaded syllabi + analysis status/metadata
+- `Users` — email/uid/role/status backing store (also used to backfill custom claims)
+- `audit_log` — append-only audit entries for administrative/mutating actions
 
-## Directory guide
-- `webpage/` — SvelteKit app, lib components, stores, utils, tests, e2e.
-- `functions/` — Firebase Functions (Express API) + middleware + tests.
-- `scripts/` — port resolution, seeders, env checks, dependency fixups, e2e server, emulator runner.
-- `docs/` — project/API docs.
-- `AI/` — analysis/report tooling (ai_alignment).
-- `archive/` — legacy materials.
+### Cloud Storage layout (conceptual)
+
+- Admin uploads: `admin_uploads/...` (configurable via env like `AI_ALIGNMENT_INPUT_PREFIX`)
+- AI outputs: `ai_alignment/outputs/.../*.json` (configurable via `AI_ALIGNMENT_OUTPUT_PREFIX`)
+
+## AI alignment pipeline (uploads → Cloud Run → reconciliation)
+
+1. Admin uploads a syllabus (`.pdf`, `.doc`, `.docx`) from the `/admin` UI.
+2. Backend stores the file (Cloud Storage by default; filesystem when `KSPT_LOCAL_UPLOAD_MODE=1`) and writes an `Admin_Uploads` Firestore document.
+3. Backend triggers the Cloud Run Job (default name `kspt-ai-alignment`, region `us-central1`) to run the Gemini alignment process.
+4. The job writes JSON output to the configured output prefix in Cloud Storage.
+5. `reconcileAiAlignmentOutput` (Storage `onFinalize`) detects the new output file and updates the corresponding `Admin_Uploads` document with success/failure details.
+
+For the job source and container build configuration, see `AI/AI analysis/ai_alignment/README.md`.
+
+## Local development & testing architecture
+
+### Dynamic emulator ports
+
+Local dev uses dynamic emulator port assignment to avoid conflicts:
+
+- Port resolution: `scripts/ports.mjs` writes `scripts/.ports.json` and generates `firebase-dev.json`.
+- Dev runs: `npm run dev` (delegates to `webpage/`), which starts emulators + seeds + Vite.
+
+### E2E tests
+
+- Playwright config: `webpage/playwright.config.ts`
+- Orchestration: `scripts/run-with-emulators.mjs` + `scripts/start-e2e-server.mjs`
+  - Serves the built SPA and injects `PUBLIC_API_BASE` so tests hit the Functions emulator port.
+
+## Where to look next
+
+- General setup and commands: `README.md`
+- Frontend deep dive: `docs/webpage/FRONTEND.md`
+- API docs and OpenAPI spec: `docs/api/README.md` and `docs/api/openapi.yaml`
+- System diagram (alternate/older): `docs/api/ARCHITECTURE.md`
+
