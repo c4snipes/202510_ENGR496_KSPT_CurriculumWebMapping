@@ -1460,7 +1460,7 @@
 
       const parsedYear = normalizeProgramYear(yearRaw);
       if (!parsedYear) {
-        issues.push(`Line ${lineNumber}: Year "${yearRaw}" must be Year 1, Year 2, or Year 3.`);
+        issues.push(`Line ${lineNumber}: Year must be 1, 2, or 3.`);
         continue;
       }
 
