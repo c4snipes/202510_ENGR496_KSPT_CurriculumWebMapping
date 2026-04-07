@@ -1,11 +1,9 @@
 <!--
   @component Overview — Main viewer-facing data table
 
-  The primary read-only view for KSPT faculty. Displays four tabbed tables:
+  The primary read-only view for KSPT faculty. Displays two tabbed tables:
   - "By Accreditation Standard": CAPTE standards with descriptions and course links
-  - "Course Objectives Mappings": Courses with objectives, timelines, and CAPTE standard mappings
-  - "Course Directory": Combined course-level hub that merges objective-side and syllabus-side mappings
-  - "Course Syllabus Mappings": Approved AI syllabus mappings surfaced as read-only course rows
+  - "Course Mappings": Combined course-level hub that merges objective-side and syllabus-side mappings
 
   Features: pagination, row tone coloring (based on
   threshold compliance), expandable objective/description cells, mobile-responsive
@@ -35,8 +33,8 @@
 	import type {
 		CAPTEStandard,
 		ClientMapping,
-		ClientSyllabusMapping as ClientSyllabyMapping,
-		ClientSyllabusObjective as ClientSyllabyObjective,
+		ClientSyllabusMapping,
+		ClientSyllabusObjective,
 		Course,
 		CourseObjective
 	} from '$lib/types';
@@ -49,31 +47,20 @@ function toRecordArray<T = Record<string, unknown>>(value: unknown): T[] {
 	return (Array.isArray(value) ? value : []).filter(isNonNullRecord) as T[];
 }
 
-type BasicStandardMatch = { code?: string; description?: string | null };
-
-function normalizeCourseObjectives(
-	objectives: Array<CourseObjective | string>
-): CourseObjective[] {
-	return objectives.filter(
-		(objective): objective is CourseObjective =>
-			!!objective && typeof objective === 'object'
-	);
-}
-
 	let { onCapteYearsLoaded }: { onCapteYearsLoaded?: (years: string[]) => void } = $props();
 
-	let activeTab: 'accreditation' | 'course' | 'directory' | 'syllaby' = $state('accreditation');
+	let activeTab: 'accreditation' | 'directory' = $state('accreditation');
 
 	let standards: CAPTEStandard[] = $state([]);
 	let courses: Course[] = $state([]);
 	let objectives: (CourseObjective & { courseId: string })[] = $state([]);
 	let clientMappings: ClientMapping[] = $state([]);
-	let clientSyllabyMappings: ClientSyllabyMapping[] = $state([]);
+	let clientSyllabusMappings: ClientSyllabusMapping[] = $state([]);
 
-	type SyllabyStandardGroup = {
+	type SyllabusStandardGroup = {
 		code: string;
 		description: string | null;
-		objectives: ClientSyllabyObjective[];
+		objectives: ClientSyllabusObjective[];
 	};
 
 	type CourseDirectorySyllabusSource = {
@@ -82,7 +69,7 @@ function normalizeCourseObjectives(
 		semester: string;
 		standards: string[];
 		objectiveCount: number;
-		groupedMappings: SyllabyStandardGroup[];
+		groupedMappings: SyllabusStandardGroup[];
 	};
 
 	type CourseDirectoryEntry = {
@@ -102,7 +89,7 @@ function normalizeCourseObjectives(
 	let standardsStatus: FetchStatus = $state(null);
 	let coursesStatus: FetchStatus = $state(null);
 	let clientMappingsStatus: FetchStatus = $state(null);
-	let clientSyllabyMappingsStatus: FetchStatus = $state(null);
+	let clientSyllabusMappingsStatus: FetchStatus = $state(null);
 
 	let showRowColoring = $state(false);
 	let resolvedThresholds = $derived(
@@ -208,15 +195,15 @@ function normalizeCourseObjectives(
 		return toArray(course.Objectives).filter((objective) => objective != null) as Array<CourseObjective | string>;
 	}
 
-	function getSyllabyMappedStandards(mapping: ClientSyllabyMapping): string[] {
-		return getGroupedSyllabyMappings(mapping).map((group) => group.code);
+	function getSyllabusMappedStandards(mapping: ClientSyllabusMapping): string[] {
+		return getGroupedSyllabusMappings(mapping).map((group) => group.code);
 	}
 
-	function getSyllabyObjectives(mapping: ClientSyllabyMapping): ClientSyllabyObjective[] {
-		return toArray(mapping.Objectives).filter((objective) => objective != null) as ClientSyllabyObjective[];
+	function getSyllabusObjectives(mapping: ClientSyllabusMapping): ClientSyllabusObjective[] {
+		return toArray(mapping.Objectives).filter((objective) => objective != null) as ClientSyllabusObjective[];
 	}
 
-	function getSyllabyObjectiveSummary(objective: ClientSyllabyObjective): string {
+	function getSyllabusObjectiveSummary(objective: ClientSyllabusObjective): string {
 		return (
 			objective.Description?.trim() ||
 			objective.matched_standard?.rationale?.trim() ||
@@ -224,10 +211,10 @@ function normalizeCourseObjectives(
 		);
 	}
 
-	function getGroupedSyllabyMappings(mapping: ClientSyllabyMapping): SyllabyStandardGroup[] {
-		const groups = new Map<string, SyllabyStandardGroup>();
+	function getGroupedSyllabusMappings(mapping: ClientSyllabusMapping): SyllabusStandardGroup[] {
+		const groups = new Map<string, SyllabusStandardGroup>();
 
-		for (const objective of getSyllabyObjectives(mapping)) {
+		for (const objective of getSyllabusObjectives(mapping)) {
 			const codes = new Set<string>();
 
 			for (const code of toArray(objective.CAPTEStandards)) {
@@ -265,8 +252,7 @@ function normalizeCourseObjectives(
 		}
 
 		if (groups.size === 0) {
-			const matches = toArray(mapping.matched_standards) as BasicStandardMatch[];
-			for (const match of matches) {
+			for (const match of toArray(mapping.matched_standards)) {
 				if (!match?.code) continue;
 				groups.set(match.code, {
 					code: match.code,
@@ -281,7 +267,7 @@ function normalizeCourseObjectives(
 		);
 	}
 
-	function getSyllabySemester(mapping: ClientSyllabyMapping): string {
+	function getSyllabusSemester(mapping: ClientSyllabusMapping): string {
 		return String(mapping.Timeline ?? mapping.semester ?? '').trim();
 	}
 
@@ -308,7 +294,7 @@ function normalizeCourseObjectives(
 		expandedDirectoryDetailRows = next;
 	}
 
-	function normalizeClientSyllabyMappingsPayload(value: unknown): ClientSyllabyMapping[] {
+	function normalizeClientSyllabusMappingsPayload(value: unknown): ClientSyllabusMapping[] {
 		const arr = toRecordArray(value);
 		return arr.map((mapping) => ({
 			...(mapping as any),
@@ -324,15 +310,15 @@ function normalizeCourseObjectives(
 			matched_standards: (mapping as any).matched_standards
 				? toArray((mapping as any).matched_standards).filter((match) => match != null)
 				: []
-		})) as ClientSyllabyMapping[];
+		})) as ClientSyllabusMapping[];
 	}
 
 	const TTL_MS = 10 * 60 * 1000;
-	const SYLLABY_REFRESH_INTERVAL_MS = 15 * 1000;
+	const SYLLABUS_REFRESH_INTERVAL_MS = 15 * 1000;
 
 	let loading = $state(true);
 	let refreshing = $state(false);
-	let loadingSyllabyMappings = $state(false);
+	let loadingSyllabusMappings = $state(false);
 	let error = $state('');
 	let openIndex: number | null = $state(null);
 	let searchQuery = $state('');
@@ -394,55 +380,6 @@ function normalizeCourseObjectives(
 		downloadCsv('capte_standards.csv', csv);
 	}
 
-	function downloadCoursesCsv() {
-		const headers = ['Course Code', 'Course Name', 'Semester', 'Year', 'CAPTE Standards', 'Objectives'];
-		const rows = filteredCourses.map((c) => {
-			const capteStandards = getMappedStandards(c).join('; ');
-			const objectiveDescs = getMappedObjectives(c)
-				.map((o) => typeof o === 'string' ? o : (o.Description ?? ''))
-				.filter(Boolean)
-				.join('; ');
-			return [
-				escapeCsvCell(c.CourseID ?? ''),
-				escapeCsvCell(c.CourseName ?? ''),
-				escapeCsvCell(c.Timeline ?? ''),
-				escapeCsvCell(capteYear),
-				escapeCsvCell(capteStandards),
-				escapeCsvCell(objectiveDescs)
-			];
-		});
-		const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-		downloadCsv('course_mappings.csv', csv);
-	}
-
-	function downloadSyllabyMappingsCsv() {
-		const headers = [
-			'Course Code',
-			'Course Name',
-			'Semester',
-			'Section ID',
-			'Source Course',
-			'CAPTE Standards',
-			'Approved Mappings'
-		];
-		const rows = filteredSyllabyMappings.map((mapping) => [
-			escapeCsvCell(mapping.CourseID ?? ''),
-			escapeCsvCell(mapping.CourseName ?? ''),
-			escapeCsvCell(getSyllabySemester(mapping)),
-			escapeCsvCell(mapping.SectionID ?? ''),
-			escapeCsvCell(mapping.source_course ?? ''),
-			escapeCsvCell(getSyllabyMappedStandards(mapping).join('; ')),
-			escapeCsvCell(
-				getSyllabyObjectives(mapping)
-					.map((objective) => objective.Description ?? '')
-					.filter(Boolean)
-					.join('; ')
-			)
-		]);
-		const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-		downloadCsv('course_syllaby_mappings.csv', csv);
-	}
-
 	function downloadCourseDirectoryCsv() {
 		const headers = [
 			'Course Code',
@@ -467,7 +404,7 @@ function normalizeCourseObjectives(
 			escapeCsvCell(entry.combinedStandards.join('; '))
 		]);
 		const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-		downloadCsv('course_directory.csv', csv);
+		downloadCsv('course_mappings.csv', csv);
 	}
 
 	const text = (v: string | number | null | undefined, fallback = '—') =>
@@ -513,12 +450,8 @@ function normalizeCourseObjectives(
 
 
 
-	function setActiveTab(tab: 'accreditation' | 'course' | 'directory' | 'syllaby') {
+	function setActiveTab(tab: 'accreditation' | 'directory') {
 		activeTab = tab;
-		if (tab === 'course') {
-			selectedSemester = null;
-			selectedYear = null;
-		}
 	}
 
 	export function setFilters(filters: { semester?: string | null; year?: number | null }) {
@@ -531,27 +464,27 @@ function normalizeCourseObjectives(
 		load();
 	}
 
-	async function loadSyllabyMappings(forceRefresh = false) {
-		if (loadingSyllabyMappings) return;
-		loadingSyllabyMappings = true;
+	async function loadSyllabusMappings(forceRefresh = false) {
+		if (loadingSyllabusMappings) return;
+		loadingSyllabusMappings = true;
 
 		try {
-			await swrFetch<ClientSyllabyMapping[]>({
-				key: 'client_mappings_syllaby',
+			await swrFetch<ClientSyllabusMapping[]>({
+				key: 'client_mappings_syllabus',
 				ttlMs: TTL_MS,
-				fetcher: () => fetchFromAPI<ClientSyllabyMapping[]>('/client_mappings_syllaby'),
+				fetcher: () => fetchFromAPI<ClientSyllabusMapping[]>('/client_mappings_syllabus'),
 				setData: (v) => {
-					clientSyllabyMappings = normalizeClientSyllabyMappingsPayload(v);
+					clientSyllabusMappings = normalizeClientSyllabusMappingsPayload(v);
 				},
 				setStatus: (v) =>
-					(clientSyllabyMappingsStatus =
+					(clientSyllabusMappingsStatus =
 						typeof v === 'function'
-							? (v(clientSyllabyMappingsStatus as any) as FetchStatus)
+							? (v(clientSyllabusMappingsStatus as any) as FetchStatus)
 							: (v as FetchStatus)),
 				forceRefresh
 			});
 		} finally {
-			loadingSyllabyMappings = false;
+			loadingSyllabusMappings = false;
 		}
 	}
 
@@ -562,7 +495,7 @@ function normalizeCourseObjectives(
 			currentPage = 1;
 
 			refreshing = forceRefresh;
-			loading = !(standards.length || courses.length || objectives.length || clientSyllabyMappings.length);
+			loading = !(standards.length || courses.length || objectives.length || clientSyllabusMappings.length);
 
 			try {
 				await Promise.all([
@@ -623,7 +556,7 @@ function normalizeCourseObjectives(
 						setStatus: (v) => (clientMappingsStatus = typeof v === 'function' ? (v(clientMappingsStatus as any) as FetchStatus) : (v as FetchStatus)),
 						forceRefresh
 					}),
-					loadSyllabyMappings(forceRefresh)
+					loadSyllabusMappings(forceRefresh)
 				]);
 			} catch (e: unknown) {
 				error = e instanceof Error ? e.message : 'Failed to fetch';
@@ -648,47 +581,6 @@ function normalizeCourseObjectives(
 		if (!q) return true;
 		const desc = (s.objective_text ?? '').toLowerCase();
 		return code.includes(q) || desc.includes(q);
-	}));
-
-	let filteredCourses = $derived(courses.filter((c) => {
-		const q = debouncedSearchQuery.toLowerCase();
-		let match = true;
-		if (q) {
-			const code = (c.CourseID ?? '').toLowerCase();
-			const name = (c.CourseName ?? '').toLowerCase();
-			match = code.includes(q) || name.includes(q);
-		}
-		if (selectedSemester && c.Timeline !== selectedSemester) match = false;
-		if (selectedYear !== null && c.year !== selectedYear) match = false;
-		return match;
-	}));
-
-	let filteredSyllabyMappings = $derived(clientSyllabyMappings.filter((mapping) => {
-		const q = debouncedSearchQuery.toLowerCase();
-		const code = (mapping.CourseID ?? '').toLowerCase();
-		const name = (mapping.CourseName ?? '').toLowerCase();
-		const semester = getSyllabySemester(mapping).toLowerCase();
-		const section = (mapping.SectionID ?? '').toLowerCase();
-		const sourceCourse = (mapping.source_course ?? '').toLowerCase();
-		const standards = getSyllabyMappedStandards(mapping).join(' ').toLowerCase();
-		const objectiveDescriptions = getSyllabyObjectives(mapping)
-			.map((objective) => objective.Description ?? '')
-			.join(' ')
-			.toLowerCase();
-
-		const matchesSearch =
-			!q ||
-			code.includes(q) ||
-			name.includes(q) ||
-			semester.includes(q) ||
-			section.includes(q) ||
-			sourceCourse.includes(q) ||
-			standards.includes(q) ||
-			objectiveDescriptions.includes(q);
-
-		if (!matchesSearch) return false;
-		if (selectedSemester && getSyllabySemester(mapping) !== selectedSemester) return false;
-		return true;
 	}));
 
 	let courseDirectoryEntries = $derived.by(() => {
@@ -741,7 +633,7 @@ function normalizeCourseObjectives(
 			}
 		}
 
-		for (const mapping of clientSyllabyMappings) {
+		for (const mapping of clientSyllabusMappings) {
 			const reviewStatus = String(mapping?.review_status ?? 'approved').trim().toLowerCase();
 			if (reviewStatus && reviewStatus !== 'approved') continue;
 
@@ -755,7 +647,7 @@ function normalizeCourseObjectives(
 			if (!courseCode) continue;
 
 			const entry = ensureEntry(courseCode);
-			const semester = getSyllabySemester(mapping);
+			const semester = getSyllabusSemester(mapping);
 
 			entry.CourseID = entry.CourseID || courseCode;
 			entry.CourseName =
@@ -767,9 +659,9 @@ function normalizeCourseObjectives(
 				id: String(mapping?.id ?? ''),
 				title: String(mapping?.source_course ?? mapping?.CourseName ?? mapping?.id ?? '').trim() || 'Approved syllabus',
 				semester,
-				standards: getSyllabyMappedStandards(mapping),
-				objectiveCount: getSyllabyObjectives(mapping).length,
-				groupedMappings: getGroupedSyllabyMappings(mapping)
+				standards: getSyllabusMappedStandards(mapping),
+				objectiveCount: getSyllabusObjectives(mapping).length,
+				groupedMappings: getGroupedSyllabusMappings(mapping)
 			});
 		}
 
@@ -830,16 +722,6 @@ function normalizeCourseObjectives(
 		currentPage * itemsPerPage
 	));
 
-	let paginatedCourses = $derived(filteredCourses.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	));
-
-	let paginatedSyllabyMappings = $derived(filteredSyllabyMappings.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	));
-
 	let paginatedCourseDirectoryEntries = $derived(filteredCourseDirectoryEntries.slice(
 		(currentPage - 1) * itemsPerPage,
 		currentPage * itemsPerPage
@@ -856,13 +738,13 @@ function normalizeCourseObjectives(
 	});
 
 	$effect(() => {
-		if (typeof window === 'undefined' || activeTab !== 'syllaby') return;
+		if (typeof window === 'undefined' || activeTab !== 'syllabus') return;
 
-		void loadSyllabyMappings(true);
+		void loadSyllabusMappings(true);
 
 		const intervalId = window.setInterval(() => {
-			void loadSyllabyMappings(true);
-		}, SYLLABY_REFRESH_INTERVAL_MS);
+			void loadSyllabusMappings(true);
+		}, SYLLABUS_REFRESH_INTERVAL_MS);
 
 		return () => {
 			window.clearInterval(intervalId);
@@ -904,35 +786,13 @@ function normalizeCourseObjectives(
 		<button
 			type="button"
 			class="px-4 py-2 font-semibold transition-colors duration-200"
-			class:text-[#a51d36]={activeTab === 'course'}
-			class:border-b-2={activeTab === 'course'}
-			class:border-[#a51d36]={activeTab === 'course'}
-			class:text-gray-600={activeTab !== 'course'}
-			onclick={() => setActiveTab('course')}
-		>
-			Course Objectives Mappings
-		</button>
-		<button
-			type="button"
-			class="px-4 py-2 font-semibold transition-colors duration-200"
 			class:text-[#a51d36]={activeTab === 'directory'}
 			class:border-b-2={activeTab === 'directory'}
 			class:border-[#a51d36]={activeTab === 'directory'}
 			class:text-gray-600={activeTab !== 'directory'}
 			onclick={() => setActiveTab('directory')}
 		>
-			Course Directory
-		</button>
-		<button
-			type="button"
-			class="px-4 py-2 font-semibold transition-colors duration-200"
-			class:text-[#a51d36]={activeTab === 'syllaby'}
-			class:border-b-2={activeTab === 'syllaby'}
-			class:border-[#a51d36]={activeTab === 'syllaby'}
-			class:text-gray-600={activeTab !== 'syllaby'}
-			onclick={() => setActiveTab('syllaby')}
-		>
-			Course Syllaby Mappings
+			Course Mappings
 		</button>
 	</div>
 
@@ -949,7 +809,7 @@ function normalizeCourseObjectives(
 				Clear
 			</Button>
 		{/if}
-		{#if $isMobile && (activeTab === 'course' || activeTab === 'directory' || activeTab === 'syllaby')}
+		{#if $isMobile && activeTab === 'directory'}
 			<Button size="sm" class="bg-[#a51d36] hover:bg-[#8a1829] text-xs" onclick={toggleMobileDisplayMode}>
 				{mobileDisplayMode === 'compact' ? 'Details' : 'Compact'}
 			</Button>
@@ -959,19 +819,11 @@ function normalizeCourseObjectives(
 			onclick={() =>
 				activeTab === 'accreditation'
 					? downloadStandardsCsv()
-					: activeTab === 'course'
-						? downloadCoursesCsv()
-						: activeTab === 'directory'
-							? downloadCourseDirectoryCsv()
-						: downloadSyllabyMappingsCsv()}
+						: downloadCourseDirectoryCsv()}
 			title={
 				activeTab === 'accreditation'
 					? 'Download CAPTE standards as CSV'
-					: activeTab === 'course'
-						? 'Download course objectives mappings as CSV'
-						: activeTab === 'directory'
-							? 'Download course directory as CSV'
-						: 'Download course syllaby mappings as CSV'
+						: 'Download course mappings as CSV'
 			}
 		>
 			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1037,182 +889,6 @@ function normalizeCourseObjectives(
 				onItemsPerPageChange={(size) => { itemsPerPage = size; currentPage = 1; }}
 			/>
 		{/if}
-	{:else if activeTab === 'course'}
-		<div class="overflow-x-auto rounded-lg bg-white shadow">
-			<table class="w-full table-auto border-collapse">
-				<thead class="bg-[#a51d36] text-white">
-					<tr>
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<th class="w-20 p-2 text-left text-xs">Code</th>
-							<th class="p-2 text-left text-xs">Name</th>
-							<th class="w-24 p-2 text-left text-xs">Objectives</th>
-						{:else}
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Code</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Course Name</th>
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Semester</th>
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Year Offered</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Mapped CAPTE Standards</th>
-							<th class="min-w-[200px] p-1.5 text-right text-[10px] md:p-3 md:text-sm">Objectives</th>
-						{/if}
-					</tr>
-				</thead>
-				<tbody>
-					{#each paginatedCourses as c, i}
-						{@const courseIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const courseTone = classifyCourse(c, resolvedThresholds, standards.length, validStandardCodes, clientMappingByCourse)}
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(courseTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleDetailRow(courseIndex);
-								}}
-							>
-								<td class="p-2 text-xs font-semibold text-[#a51d36]">
-									{text(c.CourseID)}
-									<span class="ml-1 text-gray-400"
-										>{expandedDetailRows.has(courseIndex) ? '▲' : '▼'}</span
-									>
-								</td>
-								<td class="p-2 text-xs">{text(c.CourseName)}</td>
-								<td class="p-2 text-xs text-gray-600">
-									{#if getMappedObjectives(c).length}
-										{getMappedObjectives(c).length} obj
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedDetailRows.has(courseIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="3" class="p-3">
-										<div class="space-y-2 text-xs">
-											<div>
-												<span class="font-semibold text-gray-600">Semester:</span>
-												<span class="ml-1">{text(c.Timeline)}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Year Offered:</span>
-												<span class="ml-1">{formatProgramYear(c.Year ?? c.year)}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Standards:</span>
-												<span class="ml-1">
-													{#if getMappedStandards(c).length}
-														{#each getMappedStandards(c) as std, idx}
-															<button
-																class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-																onclick={(e) => {
-																	e.stopPropagation();
-																	setActiveTab('accreditation');
-																	searchQuery = std;
-																	debouncedSearchQuery = std;
-																}}
-																type="button"
-															>
-																{std}
-															</button>{#if idx < getMappedStandards(c).length - 1}, {/if}
-														{/each}
-													{:else}
-														—
-													{/if}
-												</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Objectives:</span>
-												{#if getMappedObjectives(c).length}
-													<ol class="mt-1 list-decimal space-y-1 pl-4">
-														{#each getMappedObjectives(c) as obj}
-															<li class="text-gray-700">
-																{typeof obj === 'string'
-																	? obj
-																	: (obj?.Description ?? '—')}
-															</li>
-														{/each}
-													</ol>
-												{:else}
-													<span class="ml-1">—</span>
-												{/if}
-											</div>
-										</div>
-									</td>
-								</tr>
-							{/if}
-						{:else}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(courseTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleObjectivesExpand(courseIndex);
-								}}
-							>
-								<td class="whitespace-nowrap p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
-									{text(c.CourseID)}
-								</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.CourseName)}</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(c.Timeline)}</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{formatProgramYear(c.Year ?? c.year)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
-									{#if getMappedStandards(c).length}
-										{#each getMappedStandards(c) as std, idx}
-											<button
-												class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-												onclick={(e) => {
-													e.stopPropagation();
-													setActiveTab('accreditation');
-													searchQuery = std;
-													debouncedSearchQuery = std;
-												}}
-												type="button"
-											>
-												{std}
-											</button>{#if idx < getMappedStandards(c).length - 1}, {/if}
-										{/each}
-									{:else}
-										—
-									{/if}
-								</td>
-								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm text-right">
-									{#if getMappedObjectives(c).length}
-										<span class="inline-flex items-center justify-end gap-1">
-											{getMappedObjectives(c).length} objective{getMappedObjectives(c).length !== 1 ? 's' : ''}
-											<span class="text-gray-400 text-xs">{expandedObjectives.has(courseIndex) ? '▲' : '▼'}</span>
-										</span>
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedObjectives.has(courseIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="6" class="p-3">
-										<ol class="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
-											{#each getMappedObjectives(c) as obj}
-												<li class="pl-1">{typeof obj === 'string' ? obj : (obj?.Description ?? '—')}</li>
-											{/each}
-										</ol>
-									</td>
-								</tr>
-							{/if}
-						{/if}
-					{/each}
-				</tbody>
-			</table>
-
-			{#if filteredCourses.length === 0}
-				<p class="py-8 text-center text-gray-400">No courses found</p>
-			{/if}
-		</div>
-
-		{#if filteredCourses.length > 0}
-			<Pagination
-				totalItems={filteredCourses.length}
-				currentPage={currentPage}
-				itemsPerPage={itemsPerPage}
-				onPageChange={(page) => currentPage = page}
-				onItemsPerPageChange={(size) => { itemsPerPage = size; currentPage = 1; }}
-			/>
-		{/if}
 	{:else if activeTab === 'directory'}
 		<div class="overflow-x-auto rounded-lg bg-white shadow">
 			<table class="w-full table-auto border-collapse">
@@ -1238,12 +914,11 @@ function normalizeCourseObjectives(
 						{@const directoryIndex = (currentPage - 1) * itemsPerPage + i}
 						{@const mappingTone = classifyCourse(
 							{
-								id: entry.CourseID,
 								CourseID: entry.CourseID,
 								CourseName: entry.CourseName,
 								Timeline: entry.Timeline,
 								year: entry.Year ?? 0,
-								Objectives: normalizeCourseObjectives(entry.courseObjectives)
+								Objectives: entry.courseObjectives
 							},
 							resolvedThresholds,
 							standards.length,
@@ -1472,7 +1147,7 @@ function normalizeCourseObjectives(
 																				{#if group.objectives.length}
 																					<ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
 																						{#each group.objectives as objective}
-																							<li class="pl-1">{getSyllabyObjectiveSummary(objective)}</li>
+																							<li class="pl-1">{getSyllabusObjectiveSummary(objective)}</li>
 																						{/each}
 																					</ol>
 																				{/if}
@@ -1497,265 +1172,13 @@ function normalizeCourseObjectives(
 			</table>
 
 			{#if filteredCourseDirectoryEntries.length === 0}
-				<p class="py-8 text-center text-gray-400">No course directory entries found</p>
+				<p class="py-8 text-center text-gray-400">No course mappings found</p>
 			{/if}
 		</div>
 
 		{#if filteredCourseDirectoryEntries.length > 0}
 			<Pagination
 				totalItems={filteredCourseDirectoryEntries.length}
-				currentPage={currentPage}
-				itemsPerPage={itemsPerPage}
-				onPageChange={(page) => currentPage = page}
-				onItemsPerPageChange={(size) => { itemsPerPage = size; currentPage = 1; }}
-			/>
-		{/if}
-	{:else}
-		<div class="overflow-x-auto rounded-lg bg-white shadow">
-			<table class="w-full table-auto border-collapse">
-				<thead class="bg-[#a51d36] text-white">
-					<tr>
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<th class="w-20 p-2 text-left text-xs">Code</th>
-							<th class="p-2 text-left text-xs">Name</th>
-							<th class="w-24 p-2 text-left text-xs">Mappings</th>
-						{:else}
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Code</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Course Name</th>
-							<th class="whitespace-nowrap p-1.5 text-left text-[10px] md:p-3 md:text-sm">Semester</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Source Syllabus</th>
-							<th class="p-1.5 text-left text-[10px] md:p-3 md:text-sm">Mapped CAPTE Standards</th>
-							<th class="min-w-[200px] p-1.5 text-right text-[10px] md:p-3 md:text-sm">Approved Mappings</th>
-						{/if}
-					</tr>
-				</thead>
-				<tbody>
-					{#each paginatedSyllabyMappings as mapping, i}
-						{@const mappingIndex = (currentPage - 1) * itemsPerPage + i}
-						{@const groupedMappings = getGroupedSyllabyMappings(mapping)}
-						{@const mappingTone = classifyCourse(
-							{
-								id: mapping.id ?? mapping.CourseID ?? '',
-								CourseID: mapping.CourseID ?? '',
-								CourseName: mapping.CourseName ?? mapping.source_course ?? '',
-								Timeline: getSyllabySemester(mapping),
-								year: 0,
-								Objectives: getSyllabyObjectives(mapping)
-							},
-							resolvedThresholds,
-							standards.length,
-							validStandardCodes
-						)}
-						{#if $isMobile && mobileDisplayMode === 'details'}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(mappingTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleDetailRow(mappingIndex);
-								}}
-							>
-								<td class="p-2 text-xs font-semibold text-[#a51d36]">
-									{text(mapping.CourseID)}
-									<span class="ml-1 text-gray-400">{expandedDetailRows.has(mappingIndex) ? '▲' : '▼'}</span>
-								</td>
-								<td class="p-2 text-xs">{text(mapping.CourseName ?? mapping.source_course)}</td>
-								<td class="p-2 text-xs text-gray-600">
-									{#if getSyllabyObjectives(mapping).length}
-										{getSyllabyObjectives(mapping).length} map
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedDetailRows.has(mappingIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="3" class="p-3">
-										<div class="space-y-2 text-xs">
-											<div>
-												<span class="font-semibold text-gray-600">Semester:</span>
-												<span class="ml-1">{text(getSyllabySemester(mapping))}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Source syllabus:</span>
-												<span class="ml-1">{text(mapping.source_course)}</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Standards:</span>
-												<span class="ml-1">
-													{#if getSyllabyMappedStandards(mapping).length}
-														{#each getSyllabyMappedStandards(mapping) as std, idx}
-															<button
-																class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-																onclick={(e) => {
-																	e.stopPropagation();
-																	setActiveTab('accreditation');
-																	searchQuery = std;
-																	debouncedSearchQuery = std;
-																}}
-																type="button"
-															>
-																{std}
-															</button>{#if idx < getSyllabyMappedStandards(mapping).length - 1}, {/if}
-														{/each}
-													{:else}
-														—
-													{/if}
-												</span>
-											</div>
-											<div>
-												<span class="font-semibold text-gray-600">Approved mappings by standard:</span>
-												{#if groupedMappings.length}
-													<div class="mt-2 space-y-3">
-														{#each groupedMappings as group}
-															<div class="rounded border border-gray-200 bg-white p-3">
-																<div class="flex flex-wrap items-start gap-2">
-																	<button
-																		class="font-semibold text-[#a51d36] hover:underline hover:text-[#8a1829]"
-																		onclick={(e) => {
-																			e.stopPropagation();
-																			setActiveTab('accreditation');
-																			searchQuery = group.code;
-																			debouncedSearchQuery = group.code;
-																		}}
-																		type="button"
-																	>
-																		{group.code}
-																	</button>
-																	{#if group.description}
-																		<span class="text-gray-600">{group.description}</span>
-																	{/if}
-																</div>
-																{#if group.objectives.length}
-																	<ol class="mt-2 list-decimal space-y-1 pl-4 text-gray-700">
-																		{#each group.objectives as objective}
-																			<li>{getSyllabyObjectiveSummary(objective)}</li>
-																		{/each}
-																	</ol>
-																{:else}
-																	<p class="mt-2 text-gray-500">No approved justification text was saved for this standard.</p>
-																{/if}
-															</div>
-														{/each}
-													</div>
-												{:else}
-													<span class="ml-1">—</span>
-												{/if}
-											</div>
-										</div>
-									</td>
-								</tr>
-							{/if}
-						{:else}
-							<tr
-								class="cursor-pointer border-b align-top hover:bg-gray-50 {rowClass(mappingTone)}"
-								onclick={(e) => {
-									if ((e.target as HTMLElement).closest('a, button, input, select')) return;
-									toggleObjectivesExpand(mappingIndex);
-								}}
-							>
-								<td class="whitespace-nowrap p-1.5 text-[10px] font-semibold text-[#a51d36] md:p-3 md:text-sm">
-									{text(mapping.CourseID)}
-								</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
-									{text(mapping.CourseName ?? mapping.source_course)}
-								</td>
-								<td class="whitespace-nowrap p-1.5 text-[10px] md:p-3 md:text-sm">{text(getSyllabySemester(mapping))}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">{text(mapping.source_course)}</td>
-								<td class="p-1.5 text-[10px] md:p-3 md:text-sm">
-									{#if getSyllabyMappedStandards(mapping).length}
-										{#each getSyllabyMappedStandards(mapping) as std, idx}
-											<button
-												class="text-[#a51d36] hover:underline hover:text-[#8a1829] font-medium"
-												onclick={(e) => {
-													e.stopPropagation();
-													setActiveTab('accreditation');
-													searchQuery = std;
-													debouncedSearchQuery = std;
-												}}
-												type="button"
-											>
-												{std}
-											</button>{#if idx < getSyllabyMappedStandards(mapping).length - 1}, {/if}
-										{/each}
-									{:else}
-										—
-									{/if}
-								</td>
-								<td class="p-1.5 text-[10px] text-gray-800 md:p-3 md:text-sm text-right">
-									{#if getSyllabyObjectives(mapping).length}
-										<span class="inline-flex items-center justify-end gap-1">
-											{getSyllabyObjectives(mapping).length} mapping{getSyllabyObjectives(mapping).length !== 1 ? 's' : ''}
-											<span class="text-gray-400 text-xs">{expandedObjectives.has(mappingIndex) ? '▲' : '▼'}</span>
-										</span>
-									{:else}
-										—
-									{/if}
-								</td>
-							</tr>
-							{#if expandedObjectives.has(mappingIndex)}
-								<tr class="border-b bg-gray-50">
-									<td colspan="6" class="space-y-3 p-3">
-										<div class="text-xs text-gray-500">
-											Semester: {text(getSyllabySemester(mapping))}
-										</div>
-										<div class="text-xs text-gray-500">
-											Source syllabus: {text(mapping.source_course)}
-										</div>
-										<div class="space-y-3">
-											<div class="text-xs font-semibold text-gray-600">
-												Approved mappings by standard
-											</div>
-											{#if groupedMappings.length}
-												{#each groupedMappings as group}
-													<div class="rounded border border-gray-200 bg-white p-3">
-														<div class="flex flex-wrap items-start gap-2 text-sm">
-															<button
-																class="font-semibold text-[#a51d36] hover:underline hover:text-[#8a1829]"
-																onclick={(e) => {
-																	e.stopPropagation();
-																	setActiveTab('accreditation');
-																	searchQuery = group.code;
-																	debouncedSearchQuery = group.code;
-																}}
-																type="button"
-															>
-																{group.code}
-															</button>
-															{#if group.description}
-																<span class="text-gray-600">{group.description}</span>
-															{/if}
-														</div>
-														{#if group.objectives.length}
-															<ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
-																{#each group.objectives as objective}
-																	<li class="pl-1">{getSyllabyObjectiveSummary(objective)}</li>
-																{/each}
-															</ol>
-														{:else}
-															<p class="mt-2 text-sm text-gray-500">No approved justification text was saved for this standard.</p>
-														{/if}
-													</div>
-												{/each}
-											{:else}
-												<p class="text-sm text-gray-500">—</p>
-											{/if}
-										</div>
-									</td>
-								</tr>
-							{/if}
-						{/if}
-					{/each}
-				</tbody>
-			</table>
-
-			{#if filteredSyllabyMappings.length === 0}
-				<p class="py-8 text-center text-gray-400">No approved syllabus mappings found</p>
-			{/if}
-		</div>
-
-		{#if filteredSyllabyMappings.length > 0}
-			<Pagination
-				totalItems={filteredSyllabyMappings.length}
 				currentPage={currentPage}
 				itemsPerPage={itemsPerPage}
 				onPageChange={(page) => currentPage = page}

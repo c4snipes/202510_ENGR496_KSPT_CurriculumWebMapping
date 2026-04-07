@@ -87,8 +87,8 @@ const PROGRAM_YEAR_OPTIONS: ProgramYear[] = [1, 2, 3];
 
 let activeDataType: DataType = $state("curriculum");
 let activeUploadType: UploadImportType = $state("csvUpload");
-let curriculumReviewMode = $state<CurriculumReviewMode>("view");
-let courseReviewMode = $state<CourseReviewMode>("view");
+let curriculumReviewMode = $state<CurriculumReviewMode>("edit");
+let courseReviewMode = $state<CourseReviewMode>("edit");
 let courses: any[] = $state([]);
 let objectives: any[] = $state([]);
 let standards: any[] = $state([]);
@@ -154,6 +154,10 @@ let rerunningCourseObjectiveAnalysis = $state(false);
 let rerunningCourseIds = $state<string[]>([]);
 let courseObjectiveRerunScope = $state<CourseObjectiveRerunScope>("visible");
 let selectedCourseIds = $state<Set<string>>(new Set());
+
+function clearSelectedCourses() {
+  selectedCourseIds = new Set();
+}
 
 const filteredCourses = $derived(
   searchQuery.trim()
