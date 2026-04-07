@@ -4830,15 +4830,18 @@ app.delete(
       }
 
       const courseData = doc.data();
+      const courseCode = String(courseData?.CourseID || "").trim();
+      const deletedMappings = await deleteClientMappingsForCourse(id, courseCode);
       await docRef.delete();
 
       console.log(
-        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.CourseID})`,
+        `✅ Course deleted by ${req.user.email}: ${id} (${courseData.CourseID}), removed ${deletedMappings.deleted} related client mapping(s)`,
       );
 
       res.json({
         success: true,
         message: `Course "${courseData.CourseID} - ${courseData.CourseName}" deleted successfully`,
+        deleted_client_mappings: deletedMappings.deleted,
       });
     } catch (err) {
       console.error("Error deleting course:", err);
@@ -5116,6 +5119,41 @@ async function syncObjectivesToClientMappings(
       error: err.message,
     };
   }
+}
+
+async function deleteClientMappingsForCourse(courseDocId, courseCode) {
+  const db = getDb();
+  const refsToDelete = new Map();
+
+  if (courseDocId) {
+    refsToDelete.set(
+      courseDocId,
+      db.collection("Client_Mappings").doc(courseDocId),
+    );
+  }
+
+  if (courseCode) {
+    const snapshot = await db
+      .collection("Client_Mappings")
+      .where("CourseID", "==", courseCode)
+      .get();
+
+    for (const doc of snapshot.docs) {
+      refsToDelete.set(doc.id, doc.ref);
+    }
+  }
+
+  if (!refsToDelete.size) {
+    return { deleted: 0 };
+  }
+
+  const batch = db.batch();
+  for (const ref of refsToDelete.values()) {
+    batch.delete(ref);
+  }
+  await batch.commit();
+
+  return { deleted: refsToDelete.size };
 }
 
 // =====================================================

@@ -439,12 +439,6 @@ const allVisibleCoursesSelected = $derived.by(() => {
 
 const courseDirectoryEntries = $derived.by(() => {
   const entryMap = new Map<string, any>();
-    if (courseObjectiveRerunScope === "all") {
-      return searchQuery.trim()
-        ? "Rerun All Filtered Course Analysis — Rechecks every course that matches the current search filter. This is broader and may cost more."
-        : "Rerun All Course Analysis — Rechecks every registered course in Courses. This is the broadest and most expensive option.";
-    }
-
   function ensureEntry(key: string) {
     if (!entryMap.has(key)) {
       entryMap.set(key, {
@@ -485,6 +479,7 @@ const courseDirectoryEntries = $derived.by(() => {
   for (const mapping of clientMappings) {
     const courseCode = String(mapping?.CourseID ?? mapping?.id ?? "").trim();
     if (!courseCode) continue;
+    if (!entryMap.has(courseCode)) continue;
 
     const entry = ensureEntry(courseCode);
     const mappedObjectives = toNormalizedArray(mapping?.Objectives).filter(
@@ -515,9 +510,10 @@ const courseDirectoryEntries = $derived.by(() => {
         mapping?.CourseName ??
         mapping?.id ??
         "",
-    ).trim();
+      ).trim();
 
     if (!courseCode) continue;
+    if (!entryMap.has(courseCode)) continue;
 
     const entry = ensureEntry(courseCode);
     const syllabusStandards = getSyllabusStandardCodes(mapping);
