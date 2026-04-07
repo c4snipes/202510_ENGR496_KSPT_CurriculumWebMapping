@@ -1399,9 +1399,100 @@ function parseCsvRows(text: string): string[][] {
     cell += char;
   }
 
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
+  function buildCoursesFromCsv(text: string): {
+    courses: any[];
+    issues: string[];
+    parsedRows: number;
+  } {
+    const rows = parseCsvRows(text).filter((row) =>
+      row.some((cell) => String(cell ?? "").trim() !== ""),
+    );
+    const issues: string[] = [];
+
+    if (rows.length < 2) {
+      return { courses: [], issues: ["CSV must include a header and at least one data row."], parsedRows: 0 };
+    }
+
+    const headers = rows[0].map((h) => normalizeHeader(String(h ?? "")));
+    const getIndex = (header: string) => headers.indexOf(header);
+
+    const yearIdx = getIndex("year");
+    const semesterIdx = getIndex("semester");
+    const codeIdx = getIndex("coursecode");
+    const nameIdx = getIndex("coursename");
+    const objectiveIdx = getIndex("courseobjective");
+
+    if (
+      yearIdx === -1 ||
+      semesterIdx === -1 ||
+      codeIdx === -1 ||
+      nameIdx === -1 ||
+      objectiveIdx === -1
+    ) {
+      return {
+        courses: [],
+        issues: [
+          'Missing required headers. Expected: "Year, Semester, Course Code, Course Name, Course Objective".',
+        ],
+        parsedRows: rows.length - 1,
+      };
+    }
+
+    const courseMap = new Map<string, any>();
+
+    for (let i = 1; i < rows.length; i += 1) {
+      const row = rows[i];
+      const lineNumber = i + 1;
+      const yearRaw = String(row[yearIdx] ?? "").trim();
+      const semester = String(row[semesterIdx] ?? "").trim();
+      const courseCode = String(row[codeIdx] ?? "").trim();
+      const courseName = String(row[nameIdx] ?? "").trim();
+      const objectiveText = String(row[objectiveIdx] ?? "").trim();
+
+      if (!yearRaw || !semester || !courseCode || !courseName || !objectiveText) {
+        issues.push(`Line ${lineNumber}: one or more required fields are empty.`);
+        continue;
+      }
+
+      const parsedYear = normalizeProgramYear(yearRaw);
+      if (!parsedYear) {
+        issues.push(`Line ${lineNumber}: Year must be 1, 2, or 3.`);
+        continue;
+      }
+
+      if (!courseMap.has(courseCode)) {
+        courseMap.set(courseCode, {
+          CourseID: courseCode,
+          CourseName: courseName,
+          Timeline: semester,
+          Year: parsedYear,
+          _objectiveList: [],
+        });
+      }
+
+      const course = courseMap.get(courseCode);
+      course._objectiveList.push(objectiveText);
+    }
+
+    const courses = Array.from(courseMap.values()).map((course: any) => {
+      
+      const objectives: Record<number, { Description: string }> = {};
+      for (let i = 0; i < course._objectiveList.length; i += 1) {
+        objectives[i + 1] = {
+          Description: course._objectiveList[i],
+        };
+      }
+
+      return {
+        CourseID: course.CourseID,
+        CourseName: course.CourseName,
+        Timeline: course.Timeline,
+        Year: course.Year,
+        Objectives: objectives,
+      };
+    });
+
+    return { courses, issues, parsedRows: rows.length - 1 };
   }
 
   return rows;
