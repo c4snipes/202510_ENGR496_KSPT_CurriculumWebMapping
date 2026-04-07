@@ -80,6 +80,9 @@ If emulators are already running, use `EMULATORS_RUNNING=1` with `--no-emu` when
 - `main.yml` — manual Firestore export (legacy workflow).
 - `show-firebase-config.yml` — print Firebase env exports for local dev (manual).
 
+## Maintenance
+- [Application Maintenance Guidance](./docs/Application_Maintenance_Guidance.md) — production deploy flow plus Firestore backup/restore procedures.
+
 ## Emulator defaults (resolved dynamically)
 Base defaults: UI 4000, Auth 9099, Firestore 8080, Functions 5001, Hub 4400. If occupied, `ports.mjs find` increments until free, writes the chosen values to `.ports.json` and `firebase-dev.json`. In Codespaces/Gitpod, emulators bind to `0.0.0.0` for port forwarding.
 
